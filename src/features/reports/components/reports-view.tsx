@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state';
 import type { ReportData } from '@/features/reports/schema';
 import type { WalletDto } from '@/features/wallets/schema';
@@ -83,16 +84,37 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
         ))}
         {preset === 'custom' && (
           <form
-            className="flex items-center gap-2"
+            key={`${from ?? ''}-${to ?? ''}`}
+            className="flex flex-wrap items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
-              navigate('custom', walletId, String(fd.get('from') ?? ''), String(fd.get('to') ?? ''));
+              const nextFrom = String(fd.get('from') ?? '');
+              const nextTo = String(fd.get('to') ?? '');
+              if (nextFrom && nextTo && nextFrom > nextTo) {
+                toast.error('Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.');
+                return;
+              }
+              navigate('custom', walletId, nextFrom, nextTo);
             }}
           >
-            <input type="date" name="from" defaultValue={from ?? ''} required className="rounded-lg border border-slate-300 px-2.5 py-1 text-sm" />
+            <input
+              type="date"
+              name="from"
+              aria-label="Từ ngày"
+              defaultValue={from ?? ''}
+              required
+              className="rounded-lg border border-slate-300 px-2.5 py-1 text-sm"
+            />
             <span className="text-slate-500">→</span>
-            <input type="date" name="to" defaultValue={to ?? ''} required className="rounded-lg border border-slate-300 px-2.5 py-1 text-sm" />
+            <input
+              type="date"
+              name="to"
+              aria-label="Đến ngày"
+              defaultValue={to ?? ''}
+              required
+              className="rounded-lg border border-slate-300 px-2.5 py-1 text-sm"
+            />
             <button type="submit" className="rounded-lg bg-teal-700 px-3 py-1 text-sm font-medium text-white">
               Áp dụng
             </button>
@@ -128,7 +150,28 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
         <h2 className="text-base font-semibold text-slate-900">Cơ cấu chi theo danh mục</h2>
         {report.expenseByCategory.length === 0 ? (
           <div className="mt-4">
-            <EmptyState title="Chưa có dữ liệu chi tiêu" description="Ghi chép chi tiêu để xem phân tích theo danh mục." />
+            <EmptyState
+              title="Chưa có dữ liệu chi tiêu"
+              description="Ghi chép chi tiêu để xem phân tích theo danh mục."
+              action={
+                walletId || preset !== 'this_month' ? (
+                  <button
+                    type="button"
+                    onClick={() => navigate('this_month')}
+                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    Xem tháng này (tất cả ví)
+                  </button>
+                ) : (
+                  <Link
+                    href="/transactions"
+                    className="inline-block rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    Xem giao dịch
+                  </Link>
+                )
+              }
+            />
           </div>
         ) : (
           <div className="mt-4 grid gap-6 lg:grid-cols-2">

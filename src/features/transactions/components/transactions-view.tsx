@@ -38,6 +38,7 @@ export function TransactionsView({
   const [cursor, setCursor] = useState(initialCursor);
   const [loadingMore, setLoadingMore] = useState(false);
   const [editing, setEditing] = useState<TransactionDto | null>(null);
+  const hasFilters = Boolean(filters.month || filters.walletId || filters.categoryId || filters.type);
 
   function updateFilter(key: string, value: string) {
     const params = new URLSearchParams();
@@ -163,6 +164,17 @@ export function TransactionsView({
         <EmptyState
           title="Không có giao dịch nào"
           description="Thử thay đổi bộ lọc hoặc bấm + để thêm giao dịch mới."
+          action={
+            hasFilters ? (
+              <button
+                type="button"
+                onClick={() => router.push('/transactions')}
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Xóa bộ lọc
+              </button>
+            ) : undefined
+          }
         />
       ) : (
         <div className="space-y-4">
