@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { ZodError } from 'zod';
 import { closeDb, db } from '@/db';
 import { categories, transactions } from '@/db/schema';
 import {
@@ -98,5 +99,46 @@ describe('wallets service', () => {
     await deleteWallet(u1, w1New.id);
     const active = await listWallets(u1);
     expect(active).toHaveLength(0);
+
+    // includeArchived = true returns archived wallets
+    const withArchived = await listWallets(u1, true);
+    expect(withArchived).toHaveLength(1);
+    expect(withArchived[0]!.id).toBe(w1.id);
+    expect(withArchived[0]!.archivedAt).not.toBeNull();
+  });
+
+  it('supports updating name and openingBalance, enforces update duplicate name conflict, and rejects non-UUID ids', async () => {
+    const userId = await createTestUser();
+    const w1 = await createWallet(userId, { name: 'ACB', type: 'bank', openingBalance: 100_000 });
+    await createWallet(userId, { name: 'TPBank', type: 'bank', openingBalance: 50_000 });
+
+    const [incCat] = await db
+      .insert(categories)
+      .values({ userId, name: 'Thưởng', kind: 'income', icon: 'gift', color: '#16a34a' })
+      .returning();
+    await db.insert(transactions).values({
+      userId,
+      type: 'income',
+      amount: 250_000,
+      walletId: w1.id,
+      categoryId: incCat!.id,
+      occurredAt: new Date(),
+    });
+
+    const updated = await updateWallet(userId, w1.id, {
+      name: 'ACB Salary',
+      openingBalance: 400_000,
+    });
+    expect(updated.name).toBe('ACB Salary');
+    expect(updated.openingBalance).toBe(400_000);
+    expect(updated.balance).toBe(650_000);
+
+    await expect(updateWallet(userId, w1.id, { name: 'TPBank' })).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+
+    await expect(updateWallet(userId, 'not-a-uuid', { name: 'X' })).rejects.toBeInstanceOf(ZodError);
+    await expect(archiveWallet(userId, 'not-a-uuid')).rejects.toBeInstanceOf(ZodError);
+    await expect(deleteWallet(userId, 'not-a-uuid')).rejects.toBeInstanceOf(ZodError);
   });
 });

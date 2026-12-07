@@ -1,6 +1,16 @@
+import { z } from 'zod';
 import { AppError } from '@/lib/result';
 import * as repo from './repository';
 import { createWalletSchema, updateWalletSchema, type WalletDto } from './schema';
+
+const walletIdSchema = z.string().uuid('ID ví không hợp lệ');
+
+async function ensureWalletExists(userId: string, walletId: string): Promise<void> {
+  const existing = await repo.findWalletById(userId, walletId);
+  if (!existing) {
+    throw new AppError('NOT_FOUND', 'Không tìm thấy ví.');
+  }
+}
 
 function isUniqueViolation(error: unknown): boolean {
   const pgErr = error as { code?: string; cause?: { code?: string } };
@@ -28,13 +38,11 @@ export async function updateWallet(
   id: string,
   rawInput: unknown,
 ): Promise<WalletDto> {
+  const walletId = walletIdSchema.parse(id);
   const input = updateWalletSchema.parse(rawInput);
-  const existing = await repo.findWalletById(userId, id);
-  if (!existing) {
-    throw new AppError('NOT_FOUND', 'Không tìm thấy ví.');
-  }
+  await ensureWalletExists(userId, walletId);
   try {
-    await repo.updateWalletRow(userId, id, input);
+    await repo.updateWalletRow(userId, walletId, input);
   } catch (error) {
     if (isUniqueViolation(error)) {
       throw new AppError('CONFLICT', 'Đã tồn tại ví có tên này.');
@@ -42,28 +50,24 @@ export async function updateWallet(
     throw error;
   }
   const all = await repo.listWalletsWithBalance(userId, true);
-  return all.find((w) => w.id === id)!;
+  return all.find((w) => w.id === walletId)!;
 }
 
 export async function archiveWallet(userId: string, id: string): Promise<void> {
-  const existing = await repo.findWalletById(userId, id);
-  if (!existing) {
-    throw new AppError('NOT_FOUND', 'Không tìm thấy ví.');
-  }
-  await repo.updateWalletRow(userId, id, { archivedAt: new Date() });
+  const walletId = walletIdSchema.parse(id);
+  await ensureWalletExists(userId, walletId);
+  await repo.updateWalletRow(userId, walletId, { archivedAt: new Date() });
 }
 
 export async function deleteWallet(userId: string, id: string): Promise<void> {
-  const existing = await repo.findWalletById(userId, id);
-  if (!existing) {
-    throw new AppError('NOT_FOUND', 'Không tìm thấy ví.');
-  }
-  const txCount = await repo.countWalletTransactions(userId, id);
+  const walletId = walletIdSchema.parse(id);
+  await ensureWalletExists(userId, walletId);
+  const txCount = await repo.countWalletTransactions(userId, walletId);
   if (txCount > 0) {
     throw new AppError(
       'CONFLICT',
       'Ví đã có giao dịch nên không thể xóa. Hãy chọn lưu trữ (ẩn) ví.',
     );
   }
-  await repo.deleteWalletRow(userId, id);
+  await repo.deleteWalletRow(userId, walletId);
 }
