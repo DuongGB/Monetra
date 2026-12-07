@@ -1,9 +1,11 @@
 'use client';
 
 import { Archive, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state';
+import { AlertDialog } from '@/components/ui/alert-dialog';
+import { Dialog } from '@/components/ui/dialog';
 import {
   archiveCategoryAction,
   createCategoryAction,
@@ -12,7 +14,19 @@ import {
 } from '@/features/categories/actions';
 import type { CategoryDto, CategoryKind } from '@/features/categories/schema';
 
-const PRESET_COLORS = ['#ef4444', '#f97316', '#eab308', '#16a34a', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#64748b'];
+const PRESET_COLORS = [
+  '#ef4444',
+  '#f97316',
+  '#eab308',
+  '#16a34a',
+  '#06b6d4',
+  '#3b82f6',
+  '#8b5cf6',
+  '#ec4899',
+  '#64748b',
+];
+
+type ConfirmState = { mode: 'archive' | 'delete'; category: CategoryDto } | null;
 
 export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
   const [kind, setKind] = useState<CategoryKind>('expense');
@@ -23,19 +37,10 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
   const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [confirmState, setConfirmState] = useState<ConfirmState>(null);
+  const [confirmPending, setConfirmPending] = useState(false);
 
   const visible = categories.filter((c) => c.kind === kind);
-
-  useEffect(() => {
-    if (!modalOpen) return;
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        setModalOpen(false);
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [modalOpen]);
 
   function openCreate() {
     setEditing(null);
@@ -69,9 +74,11 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
           setFieldErrors(res.error.fieldErrors);
           if (res.error.fieldErrors._form?.[0]) {
             setFormError(res.error.fieldErrors._form[0]);
+            toast.error(res.error.fieldErrors._form[0]);
           }
         } else {
           setFormError(res.error.message);
+          toast.error(res.error.message);
         }
         return;
       }
@@ -82,35 +89,55 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
     }
   }
 
-  async function onArchive(id: string) {
-    if (!confirm('Lưu trữ danh mục này?')) return;
-    const res = await archiveCategoryAction(id);
-    if (!res.ok) toast.error(res.error.message);
-    else toast.success('Đã lưu trữ danh mục.');
-  }
-
-  async function onDelete(id: string) {
-    if (!confirm('Xóa vĩnh viễn danh mục này?')) return;
-    const res = await deleteCategoryAction(id);
-    if (!res.ok) toast.error(res.error.message);
-    else toast.success('Đã xóa danh mục.');
+  async function handleConfirmAction() {
+    if (!confirmState) return;
+    setConfirmPending(true);
+    try {
+      if (confirmState.mode === 'archive') {
+        const res = await archiveCategoryAction(confirmState.category.id);
+        if (!res.ok) toast.error(res.error.message);
+        else {
+          toast.success('Đã lưu trữ danh mục.');
+          setConfirmState(null);
+        }
+      } else {
+        const res = await deleteCategoryAction(confirmState.category.id);
+        if (!res.ok) toast.error(res.error.message);
+        else {
+          toast.success('Đã xóa danh mục.');
+          setConfirmState(null);
+        }
+      }
+    } finally {
+      setConfirmPending(false);
+    }
   }
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-slate-900">Danh mục & nguồn thu</h1>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            Danh mục & nguồn thu
+          </h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Phân loại các khoản thu chi để báo cáo trực quan hơn
+          </p>
+        </div>
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
+          className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-teal-800 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 dark:bg-teal-600 dark:hover:bg-teal-500 dark:focus-visible:ring-offset-slate-950"
         >
           <Plus className="h-4 w-4" />
           Thêm mới
         </button>
       </header>
 
-      <div role="tablist" className="inline-flex rounded-xl bg-slate-200/70 p-1">
+      <div
+        role="tablist"
+        className="inline-flex rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800/80"
+      >
         {([
           ['expense', 'Danh mục chi'],
           ['income', 'Nguồn thu nhập'],
@@ -121,8 +148,10 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
             role="tab"
             aria-selected={kind === k}
             onClick={() => setKind(k)}
-            className={`rounded-lg px-4 py-1.5 text-sm font-medium ${
-              kind === k ? 'bg-white text-teal-700 shadow-xs' : 'text-slate-600'
+            className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+              kind === k
+                ? 'bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-400'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             {label}
@@ -133,21 +162,49 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
       {visible.length === 0 ? (
         <EmptyState title="Chưa có danh mục" description="Thêm danh mục để phân loại giao dịch." />
       ) : (
-        <ul className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {visible.map((c) => (
-            <li key={c.id} className="flex items-center justify-between px-4 py-3">
-              <div className="flex items-center gap-3">
-                <span className="h-4 w-4 rounded-full" style={{ backgroundColor: c.color }} />
-                <span className="text-sm font-medium text-slate-900">{c.name}</span>
+            <li
+              key={c.id}
+              className="card-surface flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 transition-all hover:border-teal-600/30 dark:border-slate-800/90 dark:bg-slate-900 dark:hover:border-teal-500/30"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                  style={{ backgroundColor: `${c.color}1A` }}
+                >
+                  <span
+                    className="h-3.5 w-3.5 rounded-full"
+                    style={{ backgroundColor: c.color }}
+                  />
+                </span>
+                <span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+                  {c.name}
+                </span>
               </div>
-              <div className="flex gap-1">
-                <button type="button" onClick={() => openEdit(c)} aria-label={`Sửa ${c.name}`} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100">
+              <div className="flex shrink-0 gap-1">
+                <button
+                  type="button"
+                  onClick={() => openEdit(c)}
+                  aria-label={`Sửa ${c.name}`}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                >
                   <Pencil className="h-4 w-4" />
                 </button>
-                <button type="button" onClick={() => onArchive(c.id)} aria-label={`Lưu trữ ${c.name}`} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setConfirmState({ mode: 'archive', category: c })}
+                  aria-label={`Lưu trữ ${c.name}`}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                >
                   <Archive className="h-4 w-4" />
                 </button>
-                <button type="button" onClick={() => onDelete(c.id)} aria-label={`Xóa ${c.name}`} className="rounded-lg p-1.5 text-red-600 hover:bg-red-50">
+                <button
+                  type="button"
+                  onClick={() => setConfirmState({ mode: 'delete', category: c })}
+                  aria-label={`Xóa ${c.name}`}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-rose-600 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/60"
+                >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -156,75 +213,110 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
         </ul>
       )}
 
-      {modalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={editing ? 'Sửa danh mục' : kind === 'expense' ? 'Thêm danh mục chi' : 'Thêm nguồn thu'}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-        >
-          <div className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
-            <h2 className="text-lg font-semibold text-slate-900">
-              {editing ? 'Sửa danh mục' : kind === 'expense' ? 'Thêm danh mục chi' : 'Thêm nguồn thu'}
-            </h2>
-            <form onSubmit={onSubmit} className="mt-4 space-y-4">
-              <div>
-                <label htmlFor="c-name" className="block text-sm font-medium text-slate-700">
-                  Tên
-                </label>
-                <input
-                  id="c-name"
-                  required
-                  maxLength={50}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-                {fieldErrors.name?.[0] && (
-                  <p role="alert" className="mt-1 text-xs text-red-600">
-                    {fieldErrors.name[0]}
-                  </p>
-                )}
-              </div>
-              <div>
-                <span className="block text-sm font-medium text-slate-700">Màu sắc</span>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {PRESET_COLORS.map((hex) => (
-                    <button
-                      key={hex}
-                      type="button"
-                      onClick={() => setColor(hex)}
-                      aria-label={`Chọn màu ${hex}`}
-                      className={`h-7 w-7 rounded-full border-2 ${
-                        color === hex ? 'border-slate-900 scale-110' : 'border-transparent'
-                      }`}
-                      style={{ backgroundColor: hex }}
-                    />
-                  ))}
-                </div>
-                {fieldErrors.color?.[0] && (
-                  <p role="alert" className="mt-1 text-xs text-red-600">
-                    {fieldErrors.color[0]}
-                  </p>
-                )}
-              </div>
-              {formError && (
-                <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-                  {formError}
-                </p>
-              )}
-              <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setModalOpen(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
-                  Hủy
-                </button>
-                <button type="submit" disabled={pending} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-60">
-                  {pending ? 'Đang lưu...' : 'Lưu'}
-                </button>
-              </div>
-            </form>
+      <Dialog
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={
+          editing ? 'Sửa danh mục' : kind === 'expense' ? 'Thêm danh mục chi' : 'Thêm nguồn thu'
+        }
+        disableClose={pending}
+      >
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div>
+            <label
+              htmlFor="c-name"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+            >
+              Tên
+            </label>
+            <input
+              id="c-name"
+              required
+              maxLength={50}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 transition-colors focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-teal-400"
+            />
+            {fieldErrors.name?.[0] && (
+              <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                {fieldErrors.name[0]}
+              </p>
+            )}
           </div>
-        </div>
-      )}
+          <div>
+            <span className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+              Màu sắc
+            </span>
+            <div className="mt-2.5 flex flex-wrap gap-2.5">
+              {PRESET_COLORS.map((hex) => (
+                <button
+                  key={hex}
+                  type="button"
+                  onClick={() => setColor(hex)}
+                  aria-label={`Chọn màu ${hex}`}
+                  aria-pressed={color === hex}
+                  className={`h-7 w-7 rounded-full transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900 ${
+                    color === hex
+                      ? 'scale-110 ring-2 ring-slate-900 ring-offset-2 dark:ring-slate-100 dark:ring-offset-slate-900'
+                      : 'hover:scale-105'
+                  }`}
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+            </div>
+            {fieldErrors.color?.[0] && (
+              <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                {fieldErrors.color[0]}
+              </p>
+            )}
+          </div>
+          {formError && (
+            <p
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-300"
+            >
+              {formError}
+            </p>
+          )}
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              disabled={pending}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={pending}
+              className="rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600 dark:hover:bg-teal-500"
+            >
+              {pending ? 'Đang lưu...' : 'Lưu'}
+            </button>
+          </div>
+        </form>
+      </Dialog>
+
+      <AlertDialog
+        open={Boolean(confirmState)}
+        onClose={() => setConfirmState(null)}
+        onConfirm={handleConfirmAction}
+        title={
+          confirmState?.mode === 'archive'
+            ? `Lưu trữ danh mục "${confirmState.category.name}"?`
+            : `Xóa vĩnh viễn danh mục "${confirmState?.category.name ?? ''}"?`
+        }
+        description={
+          confirmState?.mode === 'archive'
+            ? 'Danh mục sẽ bị ẩn khi tạo giao dịch mới nhưng các giao dịch cũ vẫn giữ nguyên.'
+            : 'Hành động này không thể hoàn tác. Chỉ có thể xóa danh mục chưa được sử dụng.'
+        }
+        confirmLabel={confirmState?.mode === 'archive' ? 'Lưu trữ' : 'Xóa danh mục'}
+        cancelLabel="Hủy"
+        variant={confirmState?.mode === 'archive' ? 'warning' : 'danger'}
+        pending={confirmPending}
+      />
     </div>
   );
 }
