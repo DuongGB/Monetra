@@ -1,7 +1,9 @@
 import type { NextConfig } from 'next';
+import { DEV_ALLOWED_ORIGINS } from './src/lib/dev-origins';
 import { SECURITY_HEADERS } from './src/lib/security-headers';
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: DEV_ALLOWED_ORIGINS,
   typedRoutes: false,
   experimental: {
     staleTimes: {
