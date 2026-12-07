@@ -1,5 +1,6 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
+import { getPostgresOptions } from './postgres-options';
 import * as schema from './schema';
 
 const connectionString =
@@ -15,7 +16,7 @@ const globalForDb = globalThis as unknown as {
   monetraSql?: ReturnType<typeof postgres>;
 };
 
-const client = globalForDb.monetraSql ?? postgres(connectionString, { max: 10 });
+const client = globalForDb.monetraSql ?? postgres(connectionString, getPostgresOptions(process.env.NODE_ENV));
 if (process.env.NODE_ENV !== 'production') {
   globalForDb.monetraSql = client;
 }

@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { validateDeployEnv } from '../../scripts/lib/validate-deploy-env.mjs';
+
+const valid = {
+  DATABASE_URL: 'postgresql://u:p@ep-x-pooler.ap-southeast-1.aws.neon.tech/db',
+  DATABASE_URL_UNPOOLED: 'postgresql://u:p@ep-x.ap-southeast-1.aws.neon.tech/db',
+  BETTER_AUTH_SECRET: 'a'.repeat(32),
+  BETTER_AUTH_URL: 'https://monetra.vercel.app',
+  ALLOWED_EMAILS: 'me@example.com',
+};
+
+describe('validateDeployEnv', () => {
+  it('accepts a complete production configuration', () => {
+    expect(validateDeployEnv(valid)).toEqual([]);
+  });
+
+  it.each(['DATABASE_URL', 'DATABASE_URL_UNPOOLED', 'BETTER_AUTH_URL', 'ALLOWED_EMAILS'])(
+    'reports %s when missing or blank',
+    (key) => {
+      expect(validateDeployEnv({ ...valid, [key]: undefined })).toContain(`${key} is required`);
+      expect(validateDeployEnv({ ...valid, [key]: '   ' })).toContain(`${key} is required`);
+    },
+  );
+
+  it('rejects a short BETTER_AUTH_SECRET', () => {
+    expect(validateDeployEnv({ ...valid, BETTER_AUTH_SECRET: 'short' })).toContain(
+      'BETTER_AUTH_SECRET must be at least 32 characters',
+    );
+  });
+
+  it('rejects a non-https BETTER_AUTH_URL', () => {
+    expect(validateDeployEnv({ ...valid, BETTER_AUTH_URL: 'http://monetra.vercel.app' })).toContain(
+      'BETTER_AUTH_URL must start with https://',
+    );
+  });
+
+  it('rejects ALLOWED_EMAILS containing no addresses', () => {
+    expect(validateDeployEnv({ ...valid, ALLOWED_EMAILS: ', ,' })).toContain(
+      'ALLOWED_EMAILS must contain at least one email',
+    );
+  });
+
+  it('reports every problem at once', () => {
+    expect(validateDeployEnv({}).length).toBeGreaterThanOrEqual(5);
+  });
+});
