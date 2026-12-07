@@ -70,8 +70,8 @@ src/
 ```
 
 ### 2.3 Quy tắc phân lớp
-- **Action:** lấy `userId` từ session phía server, parse input bằng Zod, gọi service, map kết quả sang `ActionResult`. Không chứa business logic.
-- **Service:** toàn bộ quy tắc nghiệp vụ và kiểm tra quyền sở hữu (ví/danh mục tham chiếu phải thuộc `userId`). Không biết về HTTP/form.
+- **Action:** lấy `userId` từ session phía server, gọi service, map kết quả/lỗi sang `ActionResult`, revalidate. Không chứa business logic.
+- **Service:** nhận input `unknown`, parse bằng Zod schema (DTO) ngay ở đầu hàm — để validation được test cùng service; chứa toàn bộ quy tắc nghiệp vụ và kiểm tra quyền sở hữu (ví/danh mục tham chiếu phải thuộc `userId`). Không biết về HTTP/form.
 - **Repository:** chỉ truy cập DB; mọi query có điều kiện `user_id = $userId`. Trả về DTO, không trả entity thô ra ngoài.
 - UI không import repository. Client Components không import code server.
 - **Không bao giờ** nhận `userId` từ client.
@@ -96,7 +96,7 @@ Bảng auth (`user`, `session`, `account`, `verification`) do Better Auth quản
 |---|---|---|
 | `id` | uuid | PK |
 | `user_id` | text | FK → user, NOT NULL |
-| `name` | varchar(50) | NOT NULL, unique theo (`user_id`, `kind`, `name`) |
+| `name` | varchar(50) | NOT NULL, unique theo (`user_id`, `kind`, `name`) với danh mục chưa lưu trữ |
 | `kind` | enum `expense \| income` | NOT NULL |
 | `icon` | varchar(50) | NOT NULL (tên icon lucide) |
 | `color` | varchar(7) | NOT NULL, hex `#RRGGBB` |
@@ -174,7 +174,7 @@ Không lưu cột số dư để tránh lệch khi sửa/xóa giao dịch. Một
 **Bộ lọc:** tháng này (mặc định), tháng trước, 3 tháng, 6 tháng, năm nay, khoảng tùy chọn; lọc theo ví (mặc định tất cả).
 
 **Khối nội dung:**
-1. **Tổng quan:** tổng thu, tổng chi, chênh lệch, tỉ lệ tiết kiệm = (thu − chi) / thu (hiện "—" nếu thu = 0). Mỗi chỉ số kèm % thay đổi so với kỳ liền trước có cùng độ dài (hiện "—" nếu kỳ trước = 0).
+1. **Tổng quan:** tổng thu, tổng chi, chênh lệch, tỉ lệ tiết kiệm = (thu − chi) / thu (hiện "—" nếu thu = 0). Mỗi chỉ số kèm % thay đổi so với kỳ liền trước có cùng độ dài (hiện "—" nếu kỳ trước = 0). Với preset theo tháng/năm, "kỳ liền trước" là cùng số tháng lịch ngay trước (tháng này → tháng trước, 3 tháng → 3 tháng trước đó, năm nay → năm trước); với khoảng tùy chọn là khoảng cùng số ngày ngay trước.
 2. **Cơ cấu chi theo danh mục:** donut + bảng xếp hạng (số tiền, % tổng chi, số giao dịch). Danh mục < 3% gộp thành "Khác" trên biểu đồ (bảng vẫn hiện đủ). Bấm vào danh mục → `/transactions` đã lọc sẵn.
 3. **Dòng chi chính:** top 5 danh mục, top 5 giao dịch chi lớn nhất.
 4. **Xu hướng:** cột thu/chi; chia theo ngày nếu kỳ ≤ 92 ngày, theo tháng nếu dài hơn.
@@ -201,7 +201,7 @@ type ErrorCode = 'VALIDATION' | 'UNAUTHORIZED' | 'NOT_FOUND' | 'CONFLICT' | 'INT
 - `INTERNAL`: lỗi không lường trước; log chi tiết ở server, client chỉ nhận thông báo chung.
 - Lỗi render: `error.tsx`, `not-found.tsx` theo route segment.
 - Form: disable nút submit khi đang gửi; toast báo kết quả; `revalidatePath` sau khi thay đổi dữ liệu.
-- Bảo vệ route: middleware chuyển hướng người chưa đăng nhập; mỗi action vẫn tự kiểm tra session (không chỉ dựa vào middleware).
+- Bảo vệ route: `proxy.ts` (Next.js 16 thay cho `middleware.ts`) chuyển hướng người chưa có session cookie; mỗi page/action vẫn tự kiểm tra session thật (không chỉ dựa vào proxy).
 
 ## 7. Testing
 
