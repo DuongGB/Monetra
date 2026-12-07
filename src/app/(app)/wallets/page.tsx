@@ -6,6 +6,6 @@ import { getSessionUserId } from '@/lib/session';
 export default async function WalletsPage() {
   const userId = await getSessionUserId();
   if (!userId) redirect('/login');
-  const wallets = await listWallets(userId);
+  const wallets = await listWallets(userId, true);
   return <WalletsView wallets={wallets} />;
 }

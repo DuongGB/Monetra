@@ -7,6 +7,7 @@ import {
   createWallet,
   deleteWallet,
   listWallets,
+  unarchiveWallet,
   updateWallet,
 } from '@/features/wallets/service';
 import { createTestUser, resetTestDb } from '../helpers/db';
@@ -105,6 +106,21 @@ describe('wallets service', () => {
     expect(withArchived).toHaveLength(1);
     expect(withArchived[0]!.id).toBe(w1.id);
     expect(withArchived[0]!.archivedAt).not.toBeNull();
+
+    // User 2 cannot unarchive User 1's wallet
+    await expect(unarchiveWallet(u2, w1.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    // Unarchiving fails with CONFLICT when an active wallet with the same name exists
+    const blocker = await createWallet(u1, { name: 'Momo', type: 'ewallet', openingBalance: 0 });
+    await expect(unarchiveWallet(u1, w1.id)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await deleteWallet(u1, blocker.id);
+
+    // Unarchiving succeeds once no active name conflict exists
+    await unarchiveWallet(u1, w1.id);
+    const restored = await listWallets(u1);
+    expect(restored).toHaveLength(1);
+    expect(restored[0]!.id).toBe(w1.id);
+    expect(restored[0]!.archivedAt).toBeNull();
   });
 
   it('supports updating name and openingBalance, enforces update duplicate name conflict, and rejects non-UUID ids', async () => {
@@ -139,6 +155,7 @@ describe('wallets service', () => {
 
     await expect(updateWallet(userId, 'not-a-uuid', { name: 'X' })).rejects.toBeInstanceOf(ZodError);
     await expect(archiveWallet(userId, 'not-a-uuid')).rejects.toBeInstanceOf(ZodError);
+    await expect(unarchiveWallet(userId, 'not-a-uuid')).rejects.toBeInstanceOf(ZodError);
     await expect(deleteWallet(userId, 'not-a-uuid')).rejects.toBeInstanceOf(ZodError);
   });
 });

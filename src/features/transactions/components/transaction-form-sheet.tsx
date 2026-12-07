@@ -1,8 +1,8 @@
 'use client';
 
-import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
+import { Dialog } from '@/components/ui/dialog';
 import type { CategoryDto } from '@/features/categories/schema';
 import { createTransactionAction, updateTransactionAction } from '@/features/transactions/actions';
 import type { TransactionDto, TransactionType } from '@/features/transactions/schema';
@@ -24,6 +24,9 @@ function toLocalDateTimeInput(date: Date): string {
   return new Date(date.getTime() + offsetMs).toISOString().slice(0, 16);
 }
 
+const INPUT_CLASS =
+  'mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400';
+
 export function TransactionFormSheet(props: TransactionFormSheetProps) {
   if (!props.open) return null;
 
@@ -31,6 +34,7 @@ export function TransactionFormSheet(props: TransactionFormSheetProps) {
 }
 
 function TransactionFormBody({
+  open,
   onClose,
   onSaved,
   wallets,
@@ -90,16 +94,6 @@ function TransactionFormBody({
 
   const parsedAmount = parseVndInput(amountRaw);
 
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
-
   function handleTypeChange(nextType: TransactionType) {
     setType(nextType);
     if (nextType !== 'transfer') {
@@ -123,7 +117,9 @@ function TransactionFormBody({
     setErrorMsg(null);
     setFieldErrors({});
     if (!parsedAmount) {
-      setErrorMsg('Số tiền không hợp lệ (ví dụ: 50k, 1.2tr, 150000).');
+      const msg = 'Số tiền không hợp lệ (ví dụ: 50k, 1.2tr, 150000).';
+      setErrorMsg(msg);
+      toast.error(msg);
       return;
     }
 
@@ -151,9 +147,11 @@ function TransactionFormBody({
           setFieldErrors(res.error.fieldErrors);
           if (res.error.fieldErrors._form?.[0]) {
             setErrorMsg(res.error.fieldErrors._form[0]);
+            toast.error(res.error.fieldErrors._form[0]);
           }
         } else {
           setErrorMsg(res.error.message);
+          toast.error(res.error.message);
         }
         return;
       }
@@ -161,100 +159,138 @@ function TransactionFormBody({
       onSaved?.(res.data);
       onClose();
     } catch {
-      setErrorMsg('Không thể kết nối máy chủ. Vui lòng thử lại.');
+      const msg = 'Không thể kết nối máy chủ. Vui lòng thử lại.';
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={editing ? 'Sửa giao dịch' : 'Thêm giao dịch'}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={editing ? 'Sửa giao dịch' : 'Thêm giao dịch'}
+      size="md"
+      mobileSheet
+      disableClose={pending}
     >
-      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">
-            {editing ? 'Sửa giao dịch' : 'Thêm giao dịch'}
-          </h2>
+      <div
+        role="tablist"
+        className="grid grid-cols-3 gap-1 rounded-xl bg-stone-100 p-1 dark:bg-stone-800/80"
+      >
+        {([
+          ['expense', 'Chi tiêu'],
+          ['income', 'Thu nhập'],
+          ['transfer', 'Chuyển ví'],
+        ] as const).map(([key, label]) => (
           <button
+            key={key}
             type="button"
-            onClick={onClose}
-            aria-label="Đóng"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+            role="tab"
+            aria-selected={type === key}
+            onClick={() => handleTypeChange(key)}
+            className={`rounded-lg py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
+              type === key
+                ? 'bg-white text-emerald-800 shadow-xs dark:bg-stone-900 dark:text-emerald-400'
+                : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
+            }`}
           >
-            <X className="h-5 w-5" />
+            {label}
           </button>
+        ))}
+      </div>
+
+      <form onSubmit={onSubmit} className="mt-4 space-y-4">
+        <div>
+          <label
+            htmlFor="tx-amount"
+            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+          >
+            Số tiền (hỗ trợ 50k, 1.2tr)
+          </label>
+          <input
+            id="tx-amount"
+            type="text"
+            inputMode="decimal"
+            required
+            autoFocus
+            value={amountRaw}
+            onChange={(e) => setAmountRaw(e.target.value)}
+            placeholder="Ví dụ: 50k"
+            className={`${INPUT_CLASS} text-base font-semibold tabular-nums`}
+          />
+          {parsedAmount && (
+            <p className="mt-1.5 text-xs font-medium text-emerald-800 tabular-nums dark:text-emerald-400">
+              = {formatVnd(parsedAmount)}
+            </p>
+          )}
+          {fieldErrors.amount?.[0] && (
+            <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+              {fieldErrors.amount[0]}
+            </p>
+          )}
         </div>
 
-        <div role="tablist" className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
-          {([
-            ['expense', 'Chi tiêu'],
-            ['income', 'Thu nhập'],
-            ['transfer', 'Chuyển ví'],
-          ] as const).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={type === key}
-              onClick={() => handleTypeChange(key)}
-              className={`rounded-lg py-2 text-sm font-medium transition ${
-                type === key ? 'bg-white text-teal-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <form onSubmit={onSubmit} className="mt-4 space-y-3.5">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div>
-            <label htmlFor="tx-amount" className="block text-sm font-medium text-slate-700">
-              Số tiền (hỗ trợ 50k, 1.2tr)
+            <label
+              htmlFor="tx-wallet"
+              className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+            >
+              {type === 'transfer' ? 'Từ ví' : 'Ví'}
             </label>
-            <input
-              id="tx-amount"
-              type="text"
-              inputMode="decimal"
+            <select
+              id="tx-wallet"
               required
-              autoFocus
-              value={amountRaw}
-              onChange={(e) => setAmountRaw(e.target.value)}
-              placeholder="Ví dụ: 50k"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base font-semibold focus:border-teal-600 focus:outline-none"
-            />
-            {parsedAmount && (
-              <p className="mt-1 text-xs text-teal-700">= {formatVnd(parsedAmount)}</p>
-            )}
-            {fieldErrors.amount?.[0] && (
-              <p role="alert" className="mt-1 text-xs text-red-600">
-                {fieldErrors.amount[0]}
+              value={walletId}
+              onChange={(e) => setWalletId(e.target.value)}
+              className={INPUT_CLASS}
+            >
+              {walletId === '' && (
+                <option value="" disabled>
+                  Chưa có ví nào
+                </option>
+              )}
+              {archivedWalletOption && (
+                <option value={archivedWalletOption.id}>{archivedWalletOption.name}</option>
+              )}
+              {wallets.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+            </select>
+            {fieldErrors.walletId?.[0] && (
+              <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                {fieldErrors.walletId[0]}
               </p>
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {type === 'transfer' ? (
             <div>
-              <label htmlFor="tx-wallet" className="block text-sm font-medium text-slate-700">
-                {type === 'transfer' ? 'Từ ví' : 'Ví'}
+              <label
+                htmlFor="tx-to-wallet"
+                className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+              >
+                Đến ví
               </label>
               <select
-                id="tx-wallet"
+                id="tx-to-wallet"
                 required
-                value={walletId}
-                onChange={(e) => setWalletId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                value={toWalletId}
+                onChange={(e) => setToWalletId(e.target.value)}
+                className={INPUT_CLASS}
               >
-                {walletId === '' && (
+                {toWalletId === '' && (
                   <option value="" disabled>
-                    Chưa có ví nào
+                    Chọn ví đích (cần ít nhất 2 ví)
                   </option>
                 )}
-                {archivedWalletOption && (
-                  <option value={archivedWalletOption.id}>{archivedWalletOption.name}</option>
+                {archivedToWalletOption && (
+                  <option value={archivedToWalletOption.id}>{archivedToWalletOption.name}</option>
                 )}
                 {wallets.map((w) => (
                   <option key={w.id} value={w.id}>
@@ -262,134 +298,112 @@ function TransactionFormBody({
                   </option>
                 ))}
               </select>
-              {fieldErrors.walletId?.[0] && (
-                <p role="alert" className="mt-1 text-xs text-red-600">
-                  {fieldErrors.walletId[0]}
+              {fieldErrors.toWalletId?.[0] && (
+                <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                  {fieldErrors.toWalletId[0]}
                 </p>
               )}
             </div>
-
-            {type === 'transfer' ? (
-              <div>
-                <label htmlFor="tx-to-wallet" className="block text-sm font-medium text-slate-700">
-                  Đến ví
-                </label>
-                <select
-                  id="tx-to-wallet"
-                  required
-                  value={toWalletId}
-                  onChange={(e) => setToWalletId(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                >
-                  {toWalletId === '' && (
-                    <option value="" disabled>
-                      Chọn ví đích (cần ít nhất 2 ví)
-                    </option>
-                  )}
-                  {archivedToWalletOption && (
-                    <option value={archivedToWalletOption.id}>{archivedToWalletOption.name}</option>
-                  )}
-                  {wallets.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name}
-                    </option>
-                  ))}
-                </select>
-                {fieldErrors.toWalletId?.[0] && (
-                  <p role="alert" className="mt-1 text-xs text-red-600">
-                    {fieldErrors.toWalletId[0]}
-                  </p>
+          ) : (
+            <div>
+              <label
+                htmlFor="tx-category"
+                className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+              >
+                {type === 'income' ? 'Nguồn thu' : 'Danh mục'}
+              </label>
+              <select
+                id="tx-category"
+                required
+                value={effectiveCategoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+                className={INPUT_CLASS}
+              >
+                {effectiveCategoryId === '' && (
+                  <option value="" disabled>
+                    {type === 'income' ? 'Chưa có nguồn thu' : 'Chưa có danh mục'}
+                  </option>
                 )}
-              </div>
-            ) : (
-              <div>
-                <label htmlFor="tx-category" className="block text-sm font-medium text-slate-700">
-                  {type === 'income' ? 'Nguồn thu' : 'Danh mục'}
-                </label>
-                <select
-                  id="tx-category"
-                  required
-                  value={effectiveCategoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                >
-                  {effectiveCategoryId === '' && (
-                    <option value="" disabled>
-                      {type === 'income' ? 'Chưa có nguồn thu' : 'Chưa có danh mục'}
-                    </option>
-                  )}
-                  {archivedCategoryOption && (
-                    <option value={archivedCategoryOption.id}>{archivedCategoryOption.name}</option>
-                  )}
-                  {filteredCategories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                {fieldErrors.categoryId?.[0] && (
-                  <p role="alert" className="mt-1 text-xs text-red-600">
-                    {fieldErrors.categoryId[0]}
-                  </p>
+                {archivedCategoryOption && (
+                  <option value={archivedCategoryOption.id}>{archivedCategoryOption.name}</option>
                 )}
-              </div>
-            )}
-          </div>
+                {filteredCategories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              {fieldErrors.categoryId?.[0] && (
+                <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                  {fieldErrors.categoryId[0]}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
 
-          <div>
-            <label htmlFor="tx-date" className="block text-sm font-medium text-slate-700">
-              Thời gian
-            </label>
-            <input
-              id="tx-date"
-              type="datetime-local"
-              required
-              value={occurredAt}
-              onChange={(e) => setOccurredAt(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            {fieldErrors.occurredAt?.[0] && (
-              <p role="alert" className="mt-1 text-xs text-red-600">
-                {fieldErrors.occurredAt[0]}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="tx-note" className="block text-sm font-medium text-slate-700">
-              Ghi chú
-            </label>
-            <input
-              id="tx-note"
-              type="text"
-              maxLength={255}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Tùy chọn..."
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-            {fieldErrors.note?.[0] && (
-              <p role="alert" className="mt-1 text-xs text-red-600">
-                {fieldErrors.note[0]}
-              </p>
-            )}
-          </div>
-
-          {errorMsg && (
-            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-              {errorMsg}
+        <div>
+          <label
+            htmlFor="tx-date"
+            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+          >
+            Thời gian
+          </label>
+          <input
+            id="tx-date"
+            type="datetime-local"
+            required
+            value={occurredAt}
+            onChange={(e) => setOccurredAt(e.target.value)}
+            className={INPUT_CLASS}
+          />
+          {fieldErrors.occurredAt?.[0] && (
+            <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+              {fieldErrors.occurredAt[0]}
             </p>
           )}
+        </div>
 
-          <button
-            type="submit"
-            disabled={pending}
-            className="w-full rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-60"
+        <div>
+          <label
+            htmlFor="tx-note"
+            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
           >
-            {pending ? 'Đang lưu...' : editing ? 'Cập nhật' : 'Lưu giao dịch'}
-          </button>
-        </form>
-      </div>
-    </div>
+            Ghi chú
+          </label>
+          <input
+            id="tx-note"
+            type="text"
+            maxLength={255}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Tùy chọn..."
+            className={INPUT_CLASS}
+          />
+          {fieldErrors.note?.[0] && (
+            <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+              {fieldErrors.note[0]}
+            </p>
+          )}
+        </div>
+
+        {errorMsg && (
+          <p
+            role="alert"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-300"
+          >
+            {errorMsg}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={pending}
+          className="w-full rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-emerald-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:focus-visible:ring-offset-stone-900"
+        >
+          {pending ? 'Đang lưu...' : editing ? 'Cập nhật' : 'Lưu giao dịch'}
+        </button>
+      </form>
+    </Dialog>
   );
 }

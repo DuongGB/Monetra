@@ -46,6 +46,17 @@ export async function archiveCategoryAction(id: string): Promise<ActionResult<nu
   }
 }
 
+export async function unarchiveCategoryAction(id: string): Promise<ActionResult<null>> {
+  try {
+    const userId = await requireSessionUserId();
+    await service.unarchiveCategory(userId, id);
+    revalidateCategoryPaths();
+    return ok(null);
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
 export async function deleteCategoryAction(id: string): Promise<ActionResult<null>> {
   try {
     const userId = await requireSessionUserId();

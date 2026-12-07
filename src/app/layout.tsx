@@ -1,6 +1,14 @@
 import type { Metadata, Viewport } from 'next';
-import { Toaster } from 'sonner';
+import { Be_Vietnam_Pro } from 'next/font/google';
+import { ThemeProvider } from '@/components/theme-provider';
 import './globals.css';
+
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'Monetra — Quản lý tài chính cá nhân',
@@ -10,15 +18,22 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#0f766e',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#14532d' },
+    { media: '(prefers-color-scheme: dark)', color: '#0c0b0a' },
+  ],
 };
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('monetra-theme');var d=t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi">
+    <html lang="vi" className={beVietnamPro.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen antialiased">
-        {children}
-        <Toaster position="top-center" richColors />
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

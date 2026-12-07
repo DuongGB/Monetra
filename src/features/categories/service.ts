@@ -77,6 +77,25 @@ export async function archiveCategory(userId: string, id: string): Promise<void>
   }
 }
 
+export async function unarchiveCategory(userId: string, id: string): Promise<void> {
+  const categoryId = categoryIdSchema.parse(id);
+  let updated: CategoryDto | null;
+  try {
+    updated = await repo.updateCategoryRow(userId, categoryId, { archivedAt: null });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new AppError(
+        'CONFLICT',
+        'Đã có danh mục đang dùng trùng tên này. Hãy đổi tên danh mục hiện tại trước khi khôi phục.',
+      );
+    }
+    throw error;
+  }
+  if (!updated) {
+    throw new AppError('NOT_FOUND', 'Không tìm thấy danh mục.');
+  }
+}
+
 export async function deleteCategory(userId: string, id: string): Promise<void> {
   const categoryId = categoryIdSchema.parse(id);
   await ensureCategoryExists(userId, categoryId);

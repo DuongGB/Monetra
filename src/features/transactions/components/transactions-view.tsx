@@ -1,10 +1,11 @@
 'use client';
 
-import { Pencil, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state';
+import { AlertDialog } from '@/components/ui/alert-dialog';
 import type { CategoryDto } from '@/features/categories/schema';
 import { deleteTransactionAction, loadMoreTransactionsAction } from '@/features/transactions/actions';
 import type { TransactionDto, TransactionType } from '@/features/transactions/schema';
@@ -26,6 +27,9 @@ interface TransactionsViewProps {
   };
 }
 
+const FILTER_CONTROL_CLASS =
+  'w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:focus:border-emerald-400';
+
 export function TransactionsView({
   initialItems,
   initialCursor,
@@ -38,6 +42,8 @@ export function TransactionsView({
   const [cursor, setCursor] = useState(initialCursor);
   const [loadingMore, setLoadingMore] = useState(false);
   const [editing, setEditing] = useState<TransactionDto | null>(null);
+  const [deletingTx, setDeletingTx] = useState<TransactionDto | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const hasFilters = Boolean(filters.month || filters.walletId || filters.categoryId || filters.type);
 
   function updateFilter(key: string, value: string) {
@@ -85,18 +91,23 @@ export function TransactionsView({
     }
   }
 
-  async function onDelete(id: string) {
-    if (!confirm('Xóa giao dịch này?')) return;
-    const res = await deleteTransactionAction(id);
-    if (!res.ok) {
-      toast.error(res.error.message);
-      return;
+  async function confirmDelete() {
+    if (!deletingTx) return;
+    setDeleting(true);
+    try {
+      const res = await deleteTransactionAction(deletingTx.id);
+      if (!res.ok) {
+        toast.error(res.error.message);
+        return;
+      }
+      setItems((prev) => prev.filter((t) => t.id !== deletingTx.id));
+      toast.success('Đã xóa giao dịch.');
+      setDeletingTx(null);
+    } finally {
+      setDeleting(false);
     }
-    setItems((prev) => prev.filter((t) => t.id !== id));
-    toast.success('Đã xóa giao dịch.');
   }
 
-  // Group by formatted local date dd/MM/yyyy
   const groups = new Map<string, { items: TransactionDto[]; net: number }>();
   for (const tx of items) {
     const key = formatDateVi(new Date(tx.occurredAt));
@@ -108,24 +119,41 @@ export function TransactionsView({
   }
 
   return (
-    <div className="space-y-5">
-      <header>
-        <h1 className="text-2xl font-bold text-slate-900">Giao dịch</h1>
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-50">
+            Giao dịch
+          </h1>
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+            Lịch sử thu chi và chuyển ví của bạn
+          </p>
+        </div>
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={() => router.push('/transactions')}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Xóa bộ lọc
+          </button>
+        )}
       </header>
 
-      <section className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-4">
+      <section className="card-surface grid gap-3 rounded-2xl border border-stone-200/80 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-stone-800/90 dark:bg-stone-900">
         <input
           type="month"
           aria-label="Lọc theo tháng"
           value={filters.month ?? ''}
           onChange={(e) => updateFilter('month', e.target.value)}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          className={FILTER_CONTROL_CLASS}
         />
         <select
           aria-label="Lọc theo ví"
           value={filters.walletId ?? ''}
           onChange={(e) => updateFilter('walletId', e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          className={FILTER_CONTROL_CLASS}
         >
           <option value="">Tất cả ví</option>
           {wallets.map((w) => (
@@ -138,7 +166,7 @@ export function TransactionsView({
           aria-label="Lọc theo danh mục"
           value={filters.categoryId ?? ''}
           onChange={(e) => updateFilter('categoryId', e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          className={FILTER_CONTROL_CLASS}
         >
           <option value="">Tất cả danh mục</option>
           {categories.map((c) => (
@@ -151,7 +179,7 @@ export function TransactionsView({
           aria-label="Lọc theo loại"
           value={filters.type ?? ''}
           onChange={(e) => updateFilter('type', e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          className={FILTER_CONTROL_CLASS}
         >
           <option value="">Tất cả loại</option>
           <option value="expense">Chi tiêu</option>
@@ -169,7 +197,7 @@ export function TransactionsView({
               <button
                 type="button"
                 onClick={() => router.push('/transactions')}
-                className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
               >
                 Xóa bộ lọc
               </button>
@@ -179,33 +207,70 @@ export function TransactionsView({
       ) : (
         <div className="space-y-4">
           {[...groups.entries()].map(([dateLabel, group]) => (
-            <section key={dateLabel} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              <div className="flex items-center justify-between bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-600">
-                <span>{dateLabel}</span>
-                <span>{formatVnd(group.net)}</span>
+            <section
+              key={dateLabel}
+              className="card-surface overflow-hidden rounded-2xl border border-stone-200/80 bg-white dark:border-stone-800/90 dark:bg-stone-900"
+            >
+              <div className="flex items-center justify-between border-b border-stone-100 bg-stone-50/80 px-4 py-2.5 text-xs font-semibold text-stone-600 dark:border-stone-800 dark:bg-stone-800/50 dark:text-stone-400">
+                <span className="tabular-nums">{dateLabel}</span>
+                <span
+                  className={`tabular-nums ${
+                    group.net > 0
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : group.net < 0
+                        ? 'text-rose-700 dark:text-rose-400'
+                        : 'text-stone-600 dark:text-stone-400'
+                  }`}
+                >
+                  {group.net > 0 ? '+' : ''}
+                  {formatVnd(group.net)}
+                </span>
               </div>
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-stone-100 dark:divide-stone-800/80">
                 {group.items.map((tx) => (
-                  <li key={tx.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-slate-900">
-                        {tx.type === 'transfer'
-                          ? `${tx.walletName} → ${tx.toWalletName}`
-                          : tx.categoryName}
-                      </p>
-                      <p className="truncate text-xs text-slate-500">
-                        {tx.walletName}
-                        {tx.note ? ` · ${tx.note}` : ''}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
+                  <li
+                    key={tx.id}
+                    className="flex items-center justify-between gap-3 px-4 py-3.5 text-sm transition-colors hover:bg-stone-50/70 dark:hover:bg-stone-800/40"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
                       <span
-                        className={`font-semibold ${
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                           tx.type === 'income'
-                            ? 'text-green-700'
+                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400'
                             : tx.type === 'expense'
-                              ? 'text-red-700'
-                              : 'text-slate-700'
+                              ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400'
+                              : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300'
+                        }`}
+                      >
+                        {tx.type === 'income' ? (
+                          <ArrowDownLeft className="h-4 w-4" />
+                        ) : tx.type === 'expense' ? (
+                          <ArrowUpRight className="h-4 w-4" />
+                        ) : (
+                          <ArrowLeftRight className="h-4 w-4" />
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium text-stone-900 dark:text-stone-100">
+                          {tx.type === 'transfer'
+                            ? `${tx.walletName} → ${tx.toWalletName}`
+                            : tx.categoryName}
+                        </p>
+                        <p className="truncate text-xs text-stone-500 dark:text-stone-400">
+                          {tx.walletName}
+                          {tx.note ? ` · ${tx.note}` : ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                      <span
+                        className={`font-semibold tabular-nums ${
+                          tx.type === 'income'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : tx.type === 'expense'
+                              ? 'text-rose-700 dark:text-rose-400'
+                              : 'text-stone-700 dark:text-stone-300'
                         }`}
                       >
                         {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : ''}
@@ -215,15 +280,15 @@ export function TransactionsView({
                         type="button"
                         onClick={() => setEditing(tx)}
                         aria-label="Sửa giao dịch"
-                        className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
-                        onClick={() => onDelete(tx.id)}
+                        onClick={() => setDeletingTx(tx)}
                         aria-label="Xóa giao dịch"
-                        className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-rose-600 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/60"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -235,12 +300,12 @@ export function TransactionsView({
           ))}
 
           {cursor && (
-            <div className="text-center">
+            <div className="pt-1 text-center">
               <button
                 type="button"
                 disabled={loadingMore}
                 onClick={onLoadMore}
-                className="rounded-xl border border-slate-300 bg-white px-5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
               >
                 {loadingMore ? 'Đang tải...' : 'Tải thêm'}
               </button>
@@ -259,6 +324,22 @@ export function TransactionsView({
         categories={categories}
         defaultWalletId={wallets[0]?.id ?? null}
         editing={editing}
+      />
+
+      <AlertDialog
+        open={Boolean(deletingTx)}
+        onClose={() => setDeletingTx(null)}
+        onConfirm={confirmDelete}
+        title="Xóa giao dịch này?"
+        description={
+          deletingTx
+            ? `Giao dịch ${formatVnd(deletingTx.amount)} sẽ bị xóa vĩnh viễn và số dư ví sẽ được tính lại.`
+            : ''
+        }
+        confirmLabel="Xóa giao dịch"
+        cancelLabel="Hủy"
+        variant="danger"
+        pending={deleting}
       />
     </div>
   );
