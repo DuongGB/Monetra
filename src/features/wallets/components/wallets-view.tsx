@@ -28,6 +28,8 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
   const [type, setType] = useState<WalletType>('bank');
   const [openingBalance, setOpeningBalance] = useState('0');
   const [pending, setPending] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!modalOpen) return;
@@ -45,6 +47,8 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
     setName('');
     setType('bank');
     setOpeningBalance('0');
+    setFieldErrors({});
+    setFormError(null);
     setModalOpen(true);
   }
 
@@ -53,23 +57,41 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
     setName(w.name);
     setType(w.type);
     setOpeningBalance(String(w.openingBalance));
+    setFieldErrors({});
+    setFormError(null);
     setModalOpen(true);
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setFieldErrors({});
+    setFormError(null);
+
+    const parsed = Number(openingBalance.trim());
+    if (!Number.isInteger(parsed)) {
+      setFieldErrors({ openingBalance: ['Số dư ban đầu phải là số nguyên (VND).'] });
+      return;
+    }
+
     setPending(true);
     try {
       const payload = {
         name,
         type,
-        openingBalance: Number(openingBalance.replace(/[.,\s]/g, '')) || 0,
+        openingBalance: parsed,
       };
       const res = editing
         ? await updateWalletAction(editing.id, payload)
         : await createWalletAction(payload);
       if (!res.ok) {
-        toast.error(res.error.message);
+        if (res.error.fieldErrors && Object.keys(res.error.fieldErrors).length > 0) {
+          setFieldErrors(res.error.fieldErrors);
+          if (res.error.fieldErrors._form?.[0]) {
+            setFormError(res.error.fieldErrors._form[0]);
+          }
+        } else {
+          setFormError(res.error.message);
+        }
         return;
       }
       toast.success(editing ? 'Đã cập nhật ví.' : 'Đã thêm ví mới.');
@@ -187,6 +209,11 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   placeholder="Vietcombank"
                 />
+                {fieldErrors.name?.[0] && (
+                  <p role="alert" className="mt-1 text-xs text-red-600">
+                    {fieldErrors.name[0]}
+                  </p>
+                )}
               </div>
               <div>
                 <label htmlFor="w-type" className="block text-sm font-medium text-slate-700">
@@ -204,6 +231,11 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
                     </option>
                   ))}
                 </select>
+                {fieldErrors.type?.[0] && (
+                  <p role="alert" className="mt-1 text-xs text-red-600">
+                    {fieldErrors.type[0]}
+                  </p>
+                )}
               </div>
               <div>
                 <label htmlFor="w-opening" className="block text-sm font-medium text-slate-700">
@@ -216,7 +248,17 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
                   onChange={(e) => setOpeningBalance(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
+                {fieldErrors.openingBalance?.[0] && (
+                  <p role="alert" className="mt-1 text-xs text-red-600">
+                    {fieldErrors.openingBalance[0]}
+                  </p>
+                )}
               </div>
+              {formError && (
+                <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {formError}
+                </p>
+              )}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"

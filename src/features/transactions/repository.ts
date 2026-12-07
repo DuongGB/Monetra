@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt, or } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull, lt, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db';
 import { categories, transactions, wallets } from '@/db/schema';
@@ -121,7 +121,8 @@ export async function findLastUsedWalletId(userId: string): Promise<string | nul
   const [row] = await db
     .select({ walletId: transactions.walletId })
     .from(transactions)
-    .where(eq(transactions.userId, userId))
+    .innerJoin(wallets, eq(transactions.walletId, wallets.id))
+    .where(and(eq(transactions.userId, userId), isNull(wallets.archivedAt)))
     .orderBy(desc(transactions.createdAt))
     .limit(1);
   return row?.walletId ?? null;

@@ -21,6 +21,8 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
   const [name, setName] = useState('');
   const [color, setColor] = useState('#ef4444');
   const [pending, setPending] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const [formError, setFormError] = useState<string | null>(null);
 
   const visible = categories.filter((c) => c.kind === kind);
 
@@ -39,6 +41,8 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
     setEditing(null);
     setName('');
     setColor(kind === 'expense' ? '#ef4444' : '#16a34a');
+    setFieldErrors({});
+    setFormError(null);
     setModalOpen(true);
   }
 
@@ -46,18 +50,29 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
     setEditing(c);
     setName(c.name);
     setColor(c.color);
+    setFieldErrors({});
+    setFormError(null);
     setModalOpen(true);
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setFieldErrors({});
+    setFormError(null);
     setPending(true);
     try {
       const res = editing
         ? await updateCategoryAction(editing.id, { name, color })
         : await createCategoryAction({ name, kind, icon: 'tag', color });
       if (!res.ok) {
-        toast.error(res.error.message);
+        if (res.error.fieldErrors && Object.keys(res.error.fieldErrors).length > 0) {
+          setFieldErrors(res.error.fieldErrors);
+          if (res.error.fieldErrors._form?.[0]) {
+            setFormError(res.error.fieldErrors._form[0]);
+          }
+        } else {
+          setFormError(res.error.message);
+        }
         return;
       }
       toast.success(editing ? 'Đã cập nhật danh mục.' : 'Đã thêm danh mục.');
@@ -165,6 +180,11 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
                   onChange={(e) => setName(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
+                {fieldErrors.name?.[0] && (
+                  <p role="alert" className="mt-1 text-xs text-red-600">
+                    {fieldErrors.name[0]}
+                  </p>
+                )}
               </div>
               <div>
                 <span className="block text-sm font-medium text-slate-700">Màu sắc</span>
@@ -182,7 +202,17 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
                     />
                   ))}
                 </div>
+                {fieldErrors.color?.[0] && (
+                  <p role="alert" className="mt-1 text-xs text-red-600">
+                    {fieldErrors.color[0]}
+                  </p>
+                )}
               </div>
+              {formError && (
+                <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {formError}
+                </p>
+              )}
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setModalOpen(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">
                   Hủy

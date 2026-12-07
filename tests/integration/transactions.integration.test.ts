@@ -209,4 +209,40 @@ describe('transactions service', () => {
     const page2 = await listTransactions(u1, { limit: 2, cursor: page1.nextCursor! });
     expect(page2.items.map((t) => t.amount)).toEqual([30_000, 20_000]);
   });
+
+  it('getLastUsedWalletId skips archived wallets', async () => {
+    const u1 = await createTestUser('u1');
+    const w1 = await createWallet(u1, { name: 'VCB', type: 'bank', openingBalance: 0 });
+    const w2 = await createWallet(u1, { name: 'Tiền mặt', type: 'cash', openingBalance: 0 });
+    const c1 = await createCategory(u1, {
+      name: 'Ăn uống',
+      kind: 'expense',
+      icon: 'utensils',
+      color: '#ef4444',
+    });
+
+    await createTransaction(u1, {
+      type: 'expense',
+      amount: 20_000,
+      walletId: w1.id,
+      categoryId: c1.id,
+      occurredAt: new Date('2026-04-01T10:00:00Z'),
+    });
+    await new Promise((r) => setTimeout(r, 15));
+    await createTransaction(u1, {
+      type: 'expense',
+      amount: 30_000,
+      walletId: w2.id,
+      categoryId: c1.id,
+      occurredAt: new Date('2026-04-02T10:00:00Z'),
+    });
+
+    expect(await getLastUsedWalletId(u1)).toBe(w2.id);
+
+    await archiveWallet(u1, w2.id);
+    expect(await getLastUsedWalletId(u1)).toBe(w1.id);
+
+    await archiveWallet(u1, w1.id);
+    expect(await getLastUsedWalletId(u1)).toBeNull();
+  });
 });

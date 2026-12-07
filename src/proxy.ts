@@ -11,9 +11,6 @@ export function proxy(request: NextRequest) {
   if (!hasCookie && !isAuthRoute) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
-  if (hasCookie && isAuthRoute) {
-    return NextResponse.redirect(new URL('/', request.url));
-  }
   return NextResponse.next();
 }
 

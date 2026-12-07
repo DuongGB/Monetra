@@ -251,8 +251,9 @@ export function TransactionsView({
 
       <TransactionFormSheet
         open={Boolean(editing)}
-        onClose={() => {
-          setEditing(null);
+        onClose={() => setEditing(null)}
+        onSaved={(updated) => {
+          setItems((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
           router.refresh();
         }}
         wallets={wallets}
