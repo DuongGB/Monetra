@@ -20,7 +20,7 @@ Dành cho: bạn + vài người thân. Chi phí: 0đ (free tier).
 |---|---|
 | `DATABASE_URL` | Chuỗi Pooled từ Neon |
 | `DATABASE_URL_UNPOOLED` | Chuỗi Direct từ Neon |
-| `BETTER_AUTH_SECRET` | Chạy `openssl rand -base64 32` (hoặc PowerShell: `[Convert]::ToBase64String((1..32 \| % {Get-Random -Max 256}))`) |
+| `BETTER_AUTH_SECRET` | Chạy `openssl rand -base64 32` (hoặc PowerShell: `$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)`) |
 | `BETTER_AUTH_URL` | `https://<tên-project>.vercel.app` (không có `/` ở cuối) |
 | `ALLOWED_EMAILS` | `ban@gmail.com,nguoithan@gmail.com` |
 
@@ -39,12 +39,12 @@ Dành cho: bạn + vài người thân. Chi phí: 0đ (free tier).
 - [ ] Đăng ký bằng email **không** có trong whitelist → thấy "Email này không được phép đăng ký."
 - [ ] Đăng ký bằng email trong whitelist → vào được app, có ví "Tiền mặt" và danh mục mặc định.
 - [ ] Thêm / sửa / xoá một giao dịch; mở Báo cáo thấy số liệu đúng.
-- [ ] Đăng nhập sai mật khẩu 6 lần trong 1 phút → bị chặn tạm thời (thông báo quá nhiều yêu cầu).
+- [ ] Đăng nhập sai mật khẩu 6 lần trong 1 phút → bị chặn tạm thời (HTTP 429, thông báo `"Too many requests. Please try again later."`).
 - [ ] Trên điện thoại: mở link → "Thêm vào màn hình chính" → mở như app.
 
 ## 5. Thêm người dùng
 
-Vercel → Settings → Environment Variables → sửa `ALLOWED_EMAILS` → **Deployments → Redeploy** bản mới nhất. Người đó vào `/register` để tạo tài khoản.
+Vercel → Settings → Environment Variables → sửa `ALLOWED_EMAILS` → **Deployments → Redeploy** bản mới nhất. Người đó vào `/register` để tạo tài khoản. (Lưu ý: xoá email khỏi `ALLOWED_EMAILS` chỉ chặn đăng ký mới qua `/register`, không khoá tài khoản hoặc phiên đăng nhập đang tồn tại.)
 
 ## 6. Backup & restore
 
@@ -54,7 +54,7 @@ Neon có khôi phục theo thời điểm trong cửa sổ ngắn của free tie
 
 Khôi phục vào một database trống:
 
-    pg_restore --clean --no-owner --dbname "<DATABASE_URL_UNPOOLED>" "monetra-YYYY-MM-DD.dump"
+    pg_restore --clean --if-exists --no-owner --dbname "<DATABASE_URL_UNPOOLED>" "monetra-YYYY-MM-DD.dump"
 
 Lưu file backup ở nơi an toàn (ổ cá nhân/cloud riêng) — nó chứa toàn bộ dữ liệu tài chính.
 
