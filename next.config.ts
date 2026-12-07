@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { SECURITY_HEADERS } from './src/lib/security-headers';
 
 const nextConfig: NextConfig = {
   typedRoutes: false,
@@ -7,6 +8,9 @@ const nextConfig: NextConfig = {
       dynamic: 60,
       static: 300,
     },
+  },
+  async headers() {
+    return [{ source: '/:path*', headers: SECURITY_HEADERS }];
   },
 };
 
