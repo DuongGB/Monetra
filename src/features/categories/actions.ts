@@ -6,23 +6,15 @@ import { requireSessionUserId } from '@/lib/session';
 import type { CategoryDto } from './schema';
 import * as service from './service';
 
-function revalidateCategoryListPaths() {
-  revalidatePath('/categories');
-  revalidatePath('/transactions');
-}
-
 function revalidateCategoryPaths() {
-  revalidatePath('/categories');
-  revalidatePath('/transactions');
-  revalidatePath('/reports');
-  revalidatePath('/');
+  revalidatePath('/', 'layout');
 }
 
 export async function createCategoryAction(input: unknown): Promise<ActionResult<CategoryDto>> {
   try {
     const userId = await requireSessionUserId();
     const cat = await service.createCategory(userId, input);
-    revalidateCategoryListPaths();
+    revalidateCategoryPaths();
     return ok(cat);
   } catch (error) {
     return toActionError(error);
@@ -58,7 +50,7 @@ export async function deleteCategoryAction(id: string): Promise<ActionResult<nul
   try {
     const userId = await requireSessionUserId();
     await service.deleteCategory(userId, id);
-    revalidateCategoryListPaths();
+    revalidateCategoryPaths();
     return ok(null);
   } catch (error) {
     return toActionError(error);
