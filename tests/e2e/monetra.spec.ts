@@ -18,8 +18,15 @@ test('register, manage wallets, record income/expense/transfer, and verify repor
   await page.getByLabel('Tên ví').fill('Vietcombank');
   await page.getByLabel('Số dư ban đầu (VND)').fill('1000000');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  await expect(page.getByText('Vietcombank')).toBeVisible();
-  await expect(page.getByText('1.000.000 ₫').first()).toBeVisible();
+
+  const vcbCard = page.locator('div.rounded-2xl', {
+    has: page.getByRole('heading', { name: 'Vietcombank', exact: true }),
+  });
+  const cashCard = page.locator('div.rounded-2xl', {
+    has: page.getByRole('heading', { name: 'Tiền mặt', exact: true }),
+  });
+  await expect(vcbCard).toBeVisible();
+  await expect(vcbCard.getByText('1.000.000 ₫', { exact: true })).toBeVisible();
 
   // Add an expense (50k) from Vietcombank via quick-add button
   await page.getByRole('button', { name: 'Thêm giao dịch' }).first().click();
@@ -27,7 +34,7 @@ test('register, manage wallets, record income/expense/transfer, and verify repor
   await page.getByLabel('Ví', { exact: true }).selectOption({ label: 'Vietcombank' });
   await page.getByRole('button', { name: 'Lưu giao dịch' }).click();
   await expect(page.getByText('Đã lưu giao dịch.').first()).toBeVisible();
-  await expect(page.getByText('950.000 ₫').first()).toBeVisible();
+  await expect(vcbCard.getByText('950.000 ₫', { exact: true })).toBeVisible();
 
   // Add an income (200k) to Vietcombank
   await page.getByRole('button', { name: 'Thêm giao dịch' }).first().click();
@@ -35,7 +42,7 @@ test('register, manage wallets, record income/expense/transfer, and verify repor
   await page.getByLabel(/Số tiền/).fill('200k');
   await page.getByLabel('Ví', { exact: true }).selectOption({ label: 'Vietcombank' });
   await page.getByRole('button', { name: 'Lưu giao dịch' }).click();
-  await expect(page.getByText('1.150.000 ₫').first()).toBeVisible();
+  await expect(vcbCard.getByText('1.150.000 ₫', { exact: true })).toBeVisible();
 
   // Transfer 150k from Vietcombank to Tiền mặt
   await page.getByRole('button', { name: 'Thêm giao dịch' }).first().click();
@@ -44,13 +51,19 @@ test('register, manage wallets, record income/expense/transfer, and verify repor
   await page.getByLabel('Từ ví', { exact: true }).selectOption({ label: 'Vietcombank' });
   await page.getByLabel('Đến ví', { exact: true }).selectOption({ label: 'Tiền mặt' });
   await page.getByRole('button', { name: 'Lưu giao dịch' }).click();
-  await expect(page.getByText('1.000.000 ₫').first()).toBeVisible();
-  await expect(page.getByText('150.000 ₫').first()).toBeVisible();
+  await expect(vcbCard.getByText('1.000.000 ₫', { exact: true })).toBeVisible();
+  await expect(cashCard.getByText('150.000 ₫', { exact: true })).toBeVisible();
 
   // Check reports shows 200.000 ₫ income, 50.000 ₫ expense, 150.000 ₫ net, and 100% breakdown (transfer excluded)
   await page.goto('/reports');
-  await expect(page.getByText('200.000 ₫').first()).toBeVisible();
-  await expect(page.getByText('50.000 ₫').first()).toBeVisible();
-  await expect(page.getByText('150.000 ₫').first()).toBeVisible();
-  await expect(page.getByText('100%').first()).toBeVisible();
+  const incomeCard = page.locator('div.rounded-2xl', { hasText: 'Tổng thu' });
+  const expenseCard = page.locator('div.rounded-2xl', { hasText: 'Tổng chi' });
+  const netCard = page.locator('div.rounded-2xl', { hasText: 'Chênh lệch' });
+  await expect(incomeCard.getByText('200.000 ₫', { exact: true })).toBeVisible();
+  await expect(expenseCard.getByText('50.000 ₫', { exact: true })).toBeVisible();
+  await expect(netCard.getByText('150.000 ₫', { exact: true })).toBeVisible();
+
+  const breakdownTable = page.locator('table');
+  await expect(breakdownTable.getByText('50.000 ₫', { exact: true })).toBeVisible();
+  await expect(breakdownTable.getByText('100%', { exact: true })).toBeVisible();
 });
