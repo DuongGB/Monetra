@@ -1,9 +1,11 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { APIError } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { seedDefaultUserData } from '@/db/seed-user';
+import { EMAIL_NOT_ALLOWED_MESSAGE, isEmailAllowed } from '@/lib/allowed-emails';
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -17,6 +19,15 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
+        before: async (newUser) => {
+          const allowed = isEmailAllowed(newUser.email, {
+            raw: process.env.ALLOWED_EMAILS,
+            isProduction: process.env.NODE_ENV === 'production',
+          });
+          if (!allowed) {
+            throw new APIError('FORBIDDEN', { message: EMAIL_NOT_ALLOWED_MESSAGE });
+          }
+        },
         after: async (createdUser) => {
           await seedDefaultUserData(createdUser.id);
         },
