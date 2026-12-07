@@ -3,6 +3,7 @@ import { allocatePercentages, calcChangePercent, calcSavingsRate } from '@/lib/p
 import * as repo from './repository';
 import {
   type CategoryBreakdownItem,
+  type DashboardSummary,
   type ReportData,
   type ReportFilter,
   reportFilterSchema,
@@ -60,31 +61,31 @@ export async function getReportData(
     filter.from && filter.to ? { from: filter.from, to: filter.to } : undefined,
   );
 
-  const [curr, prev, expRows, incRows, topExpenses, trend] = await Promise.all([
-    repo.getPeriodTotals(userId, range.start, range.end, filter.walletId),
+  const [prev, breakdowns, topExpenses, trend] = await Promise.all([
     repo.getPeriodTotals(userId, range.prevStart, range.prevEnd, filter.walletId),
-    repo.getBreakdownByCategory(userId, 'expense', range.start, range.end, filter.walletId),
-    repo.getBreakdownByCategory(userId, 'income', range.start, range.end, filter.walletId),
+    repo.getCategoryBreakdowns(userId, range.start, range.end, filter.walletId),
     repo.getTopExpenses(userId, range.start, range.end, filter.walletId, 5),
     repo.getTrendSeries(userId, range.start, range.end, range.granularity, filter.walletId),
   ]);
 
-  const net = curr.income - curr.expense;
+  const currIncome = breakdowns.income.reduce((sum, r) => sum + r.amount, 0);
+  const currExpense = breakdowns.expense.reduce((sum, r) => sum + r.amount, 0);
+  const net = currIncome - currExpense;
   const prevNet = prev.income - prev.expense;
-  const expenseByCategory = attachPercents(expRows);
-  const incomeByCategory = attachPercents(incRows);
+  const expenseByCategory = attachPercents(breakdowns.expense);
+  const incomeByCategory = attachPercents(breakdowns.income);
 
   return {
     granularity: range.granularity,
     start: range.start,
     end: range.end,
     summary: {
-      income: curr.income,
-      expense: curr.expense,
+      income: currIncome,
+      expense: currExpense,
       net,
-      savingsRate: calcSavingsRate(curr.income, curr.expense),
-      incomeChangePercent: calcChangePercent(curr.income, prev.income),
-      expenseChangePercent: calcChangePercent(curr.expense, prev.expense),
+      savingsRate: calcSavingsRate(currIncome, currExpense),
+      incomeChangePercent: calcChangePercent(currIncome, prev.income),
+      expenseChangePercent: calcChangePercent(currExpense, prev.expense),
       netChangePercent: calcChangePercent(net, prevNet),
     },
     expenseByCategory,
@@ -93,5 +94,26 @@ export async function getReportData(
     topExpenses,
     incomeByCategory,
     trend,
+  };
+}
+
+export async function getDashboardSummary(
+  userId: string,
+  now: Date = new Date(),
+): Promise<DashboardSummary> {
+  const range = getPeriodRange('this_month', now);
+  const breakdowns = await repo.getCategoryBreakdowns(userId, range.start, range.end);
+  const income = breakdowns.income.reduce((sum, r) => sum + r.amount, 0);
+  const expense = breakdowns.expense.reduce((sum, r) => sum + r.amount, 0);
+  const expenseByCategory = attachPercents(breakdowns.expense);
+
+  return {
+    summary: {
+      income,
+      expense,
+      net: income - expense,
+    },
+    expenseByCategory,
+    expenseChartSlices: groupSmallSlices(expenseByCategory, 3),
   };
 }

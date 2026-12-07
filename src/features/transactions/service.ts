@@ -18,23 +18,47 @@ async function validateReferences(
   userId: string,
   input: TransactionInput,
   requireActive: boolean,
-) {
-  const wallet = await findWalletById(userId, input.walletId);
-  if (!wallet) throw new AppError('NOT_FOUND', 'Không tìm thấy ví nguồn.');
-  if (requireActive && wallet.archivedAt) {
-    throw new AppError('VALIDATION', 'Ví nguồn đã được lưu trữ.');
-  }
-
+): Promise<{
+  walletName: string;
+  toWalletId: string | null;
+  toWalletName: string | null;
+  categoryId: string | null;
+  categoryName: string | null;
+  categoryIcon: string | null;
+  categoryColor: string | null;
+}> {
   if (input.type === 'transfer') {
-    const toWallet = await findWalletById(userId, input.toWalletId);
+    const [wallet, toWallet] = await Promise.all([
+      findWalletById(userId, input.walletId),
+      findWalletById(userId, input.toWalletId),
+    ]);
+    if (!wallet) throw new AppError('NOT_FOUND', 'Không tìm thấy ví nguồn.');
+    if (requireActive && wallet.archivedAt) {
+      throw new AppError('VALIDATION', 'Ví nguồn đã được lưu trữ.');
+    }
     if (!toWallet) throw new AppError('NOT_FOUND', 'Không tìm thấy ví đích.');
     if (requireActive && toWallet.archivedAt) {
       throw new AppError('VALIDATION', 'Ví đích đã được lưu trữ.');
     }
-    return { toWalletId: input.toWalletId, categoryId: null };
+    return {
+      walletName: wallet.name,
+      toWalletId: toWallet.id,
+      toWalletName: toWallet.name,
+      categoryId: null,
+      categoryName: null,
+      categoryIcon: null,
+      categoryColor: null,
+    };
   }
 
-  const category = await findCategoryById(userId, input.categoryId);
+  const [wallet, category] = await Promise.all([
+    findWalletById(userId, input.walletId),
+    findCategoryById(userId, input.categoryId),
+  ]);
+  if (!wallet) throw new AppError('NOT_FOUND', 'Không tìm thấy ví nguồn.');
+  if (requireActive && wallet.archivedAt) {
+    throw new AppError('VALIDATION', 'Ví nguồn đã được lưu trữ.');
+  }
   if (!category) throw new AppError('NOT_FOUND', 'Không tìm thấy danh mục.');
   if (category.kind !== input.type) {
     throw new AppError('VALIDATION', 'Loại danh mục không khớp với loại giao dịch.');
@@ -42,7 +66,15 @@ async function validateReferences(
   if (requireActive && category.archivedAt) {
     throw new AppError('VALIDATION', 'Danh mục đã được lưu trữ.');
   }
-  return { toWalletId: null, categoryId: input.categoryId };
+  return {
+    walletName: wallet.name,
+    toWalletId: null,
+    toWalletName: null,
+    categoryId: category.id,
+    categoryName: category.name,
+    categoryIcon: category.icon,
+    categoryColor: category.color,
+  };
 }
 
 export async function listTransactions(
@@ -63,6 +95,7 @@ export async function createTransaction(
 ): Promise<TransactionDto> {
   const input = transactionInputSchema.parse(rawInput);
   const refs = await validateReferences(userId, input, true);
+  const note = input.note?.trim() || null;
   const id = await repo.insertTransaction(userId, {
     type: input.type,
     amount: input.amount,
@@ -70,9 +103,23 @@ export async function createTransaction(
     toWalletId: refs.toWalletId,
     categoryId: refs.categoryId,
     occurredAt: input.occurredAt,
-    note: input.note?.trim() || null,
+    note,
   });
-  return (await repo.findTransactionDtoById(userId, id))!;
+  return {
+    id,
+    type: input.type,
+    amount: input.amount,
+    walletId: input.walletId,
+    walletName: refs.walletName,
+    toWalletId: refs.toWalletId,
+    toWalletName: refs.toWalletName,
+    categoryId: refs.categoryId,
+    categoryName: refs.categoryName,
+    categoryIcon: refs.categoryIcon,
+    categoryColor: refs.categoryColor,
+    occurredAt: input.occurredAt,
+    note,
+  };
 }
 
 export async function updateTransaction(
@@ -81,21 +128,37 @@ export async function updateTransaction(
   rawInput: unknown,
 ): Promise<TransactionDto> {
   const txId = transactionIdSchema.parse(id);
-  const existing = await repo.findTransactionDtoById(userId, txId);
-  if (!existing) throw new AppError('NOT_FOUND', 'Không tìm thấy giao dịch.');
+  const exists = await repo.transactionExists(userId, txId);
+  if (!exists) throw new AppError('NOT_FOUND', 'Không tìm thấy giao dịch.');
 
   const input = transactionInputSchema.parse(rawInput);
   const refs = await validateReferences(userId, input, false);
-  await repo.updateTransactionRow(userId, txId, {
+  const note = input.note?.trim() || null;
+  const updated = await repo.updateTransactionRow(userId, txId, {
     type: input.type,
     amount: input.amount,
     walletId: input.walletId,
     toWalletId: refs.toWalletId,
     categoryId: refs.categoryId,
     occurredAt: input.occurredAt,
-    note: input.note?.trim() || null,
+    note,
   });
-  return (await repo.findTransactionDtoById(userId, txId))!;
+  if (!updated) throw new AppError('NOT_FOUND', 'Không tìm thấy giao dịch.');
+  return {
+    id: txId,
+    type: input.type,
+    amount: input.amount,
+    walletId: input.walletId,
+    walletName: refs.walletName,
+    toWalletId: refs.toWalletId,
+    toWalletName: refs.toWalletName,
+    categoryId: refs.categoryId,
+    categoryName: refs.categoryName,
+    categoryIcon: refs.categoryIcon,
+    categoryColor: refs.categoryColor,
+    occurredAt: input.occurredAt,
+    note,
+  };
 }
 
 export async function deleteTransaction(userId: string, id: string): Promise<void> {

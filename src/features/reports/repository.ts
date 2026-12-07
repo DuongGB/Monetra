@@ -39,6 +39,59 @@ export async function getPeriodTotals(
   return { income, expense };
 }
 
+export interface CategoryBreakdownRow {
+  categoryId: string;
+  name: string;
+  icon: string;
+  color: string;
+  amount: number;
+  count: number;
+}
+
+export async function getCategoryBreakdowns(
+  userId: string,
+  start: Date,
+  end: Date,
+  walletId?: string,
+): Promise<{ expense: CategoryBreakdownRow[]; income: CategoryBreakdownRow[] }> {
+  const rows = await db
+    .select({
+      type: transactions.type,
+      categoryId: categories.id,
+      name: categories.name,
+      icon: categories.icon,
+      color: categories.color,
+      amount: sql<string>`SUM(${transactions.amount})`,
+      count: sql<string>`COUNT(*)`,
+    })
+    .from(transactions)
+    .innerJoin(categories, eq(transactions.categoryId, categories.id))
+    .where(baseScope(userId, start, end, walletId))
+    .groupBy(transactions.type, categories.id)
+    .orderBy(desc(sql`SUM(${transactions.amount})`));
+
+  const expense: CategoryBreakdownRow[] = [];
+  const income: CategoryBreakdownRow[] = [];
+
+  for (const r of rows) {
+    const item: CategoryBreakdownRow = {
+      categoryId: r.categoryId,
+      name: r.name,
+      icon: r.icon,
+      color: r.color,
+      amount: Number(r.amount),
+      count: Number(r.count),
+    };
+    if (r.type === 'expense') {
+      expense.push(item);
+    } else if (r.type === 'income') {
+      income.push(item);
+    }
+  }
+
+  return { expense, income };
+}
+
 export async function getBreakdownByCategory(
   userId: string,
   kind: 'expense' | 'income',

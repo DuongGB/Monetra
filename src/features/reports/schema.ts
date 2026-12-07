@@ -69,3 +69,13 @@ export interface ReportData {
   incomeByCategory: CategoryBreakdownItem[];
   trend: TrendPoint[];
 }
+
+export interface DashboardSummary {
+  summary: {
+    income: number;
+    expense: number;
+    net: number;
+  };
+  expenseByCategory: CategoryBreakdownItem[];
+  expenseChartSlices: CategoryBreakdownItem[];
+}

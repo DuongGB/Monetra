@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { EmptyState } from '@/components/empty-state';
 import { ExpenseDonut } from '@/features/reports/components/expense-donut';
-import { getReportData } from '@/features/reports/service';
+import { getDashboardSummary } from '@/features/reports/service';
 import { listTransactions } from '@/features/transactions/service';
 import { listWallets } from '@/features/wallets/service';
 import { formatDateVi } from '@/lib/date';
@@ -15,7 +15,7 @@ export default async function DashboardPage() {
 
   const [wallets, report, recent] = await Promise.all([
     listWallets(userId),
-    getReportData(userId, { preset: 'this_month' }),
+    getDashboardSummary(userId),
     listTransactions(userId, { limit: 5 }),
   ]);
 

@@ -254,7 +254,6 @@ export function TransactionsView({
         onClose={() => setEditing(null)}
         onSaved={(updated) => {
           setItems((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
-          router.refresh();
         }}
         wallets={wallets}
         categories={categories}

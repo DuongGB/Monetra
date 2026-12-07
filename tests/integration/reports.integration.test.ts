@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import { closeDb } from '@/db';
 import { createCategory } from '@/features/categories/service';
-import { getReportData } from '@/features/reports/service';
+import { getDashboardSummary, getReportData } from '@/features/reports/service';
 import { createTransaction } from '@/features/transactions/service';
 import { createWallet } from '@/features/wallets/service';
 import { createTestUser, resetTestDb } from '../helpers/db';
@@ -203,5 +203,68 @@ describe('reports service', () => {
     const report = await getReportData(u1, { preset: 'this_month' }, new Date('2026-03-20T05:00:00Z'));
     expect(report.summary.savingsRate).toBeNull();
     expect(report.summary.incomeChangePercent).toBeNull();
+  });
+
+  it('getDashboardSummary matches this_month totals and excludes transfers', async () => {
+    const u1 = await createTestUser('u1');
+    const w1 = await createWallet(u1, { name: 'VCB', type: 'bank', openingBalance: 0 });
+    const w2 = await createWallet(u1, { name: 'Tiền mặt', type: 'cash', openingBalance: 0 });
+    const catSalary = await createCategory(u1, { name: 'Lương', kind: 'income', icon: 'briefcase', color: '#16a34a' });
+    const catFood = await createCategory(u1, { name: 'Ăn uống', kind: 'expense', icon: 'utensils', color: '#ef4444' });
+    const catTiny = await createCategory(u1, { name: 'Lặt vặt', kind: 'expense', icon: 'tag', color: '#64748b' });
+
+    await createTransaction(u1, {
+      type: 'income',
+      amount: 12_000_000,
+      walletId: w1.id,
+      categoryId: catSalary.id,
+      occurredAt: new Date('2026-03-05T03:00:00Z'),
+    });
+    await createTransaction(u1, {
+      type: 'expense',
+      amount: 4_900_000,
+      walletId: w1.id,
+      categoryId: catFood.id,
+      occurredAt: new Date('2026-03-10T05:00:00Z'),
+    });
+    await createTransaction(u1, {
+      type: 'expense',
+      amount: 100_000, // 2% -> grouped into Khác
+      walletId: w2.id,
+      categoryId: catTiny.id,
+      occurredAt: new Date('2026-03-12T05:00:00Z'),
+    });
+    await createTransaction(u1, {
+      type: 'transfer',
+      amount: 3_000_000,
+      walletId: w1.id,
+      toWalletId: w2.id,
+      occurredAt: new Date('2026-03-15T05:00:00Z'),
+    });
+    // Previous month should be excluded
+    await createTransaction(u1, {
+      type: 'expense',
+      amount: 2_000_000,
+      walletId: w1.id,
+      categoryId: catFood.id,
+      occurredAt: new Date('2026-02-15T05:00:00Z'),
+    });
+
+    const now = new Date('2026-03-20T05:00:00Z');
+    const [dashboard, fullReport] = await Promise.all([
+      getDashboardSummary(u1, now),
+      getReportData(u1, { preset: 'this_month' }, now),
+    ]);
+
+    expect(dashboard.summary).toEqual({
+      income: 12_000_000,
+      expense: 5_000_000,
+      net: 7_000_000,
+    });
+    expect(dashboard.summary.income).toBe(fullReport.summary.income);
+    expect(dashboard.summary.expense).toBe(fullReport.summary.expense);
+    expect(dashboard.summary.net).toBe(fullReport.summary.net);
+    expect(dashboard.expenseByCategory).toEqual(fullReport.expenseByCategory);
+    expect(dashboard.expenseChartSlices).toEqual(fullReport.expenseChartSlices);
   });
 });

@@ -88,6 +88,15 @@ export async function listTransactionRows(
   };
 }
 
+export async function transactionExists(userId: string, id: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: transactions.id })
+    .from(transactions)
+    .where(and(eq(transactions.userId, userId), eq(transactions.id, id)))
+    .limit(1);
+  return Boolean(row);
+}
+
 export async function findTransactionDtoById(
   userId: string,
   id: string,

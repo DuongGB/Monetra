@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state';
 import type { ReportData } from '@/features/reports/schema';
@@ -36,6 +37,8 @@ function formatDelta(val: number | null): string {
 
 export function ReportsView({ report, wallets, preset, from, to, walletId }: ReportsViewProps) {
   const router = useRouter();
+  const [customOpen, setCustomOpen] = useState(preset === 'custom');
+  const isCustomActive = customOpen || preset === 'custom';
 
   function navigate(nextPreset: PeriodPreset, nextWalletId?: string, nextFrom?: string, nextTo?: string) {
     const params = new URLSearchParams();
@@ -68,21 +71,31 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
-        {PRESETS.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => navigate(key, walletId, from, to)}
-            className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${
-              preset === key
-                ? 'bg-teal-700 text-white'
-                : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-        {preset === 'custom' && (
+        {PRESETS.map(([key, label]) => {
+          const isActive = key === 'custom' ? isCustomActive : !customOpen && preset === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => {
+                if (key === 'custom') {
+                  setCustomOpen(true);
+                  return;
+                }
+                setCustomOpen(false);
+                navigate(key, walletId);
+              }}
+              className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${
+                isActive
+                  ? 'bg-teal-700 text-white'
+                  : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+        {isCustomActive && (
           <form
             key={`${from ?? ''}-${to ?? ''}`}
             className="flex flex-wrap items-center gap-2"
@@ -157,7 +170,10 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
                 walletId || preset !== 'this_month' ? (
                   <button
                     type="button"
-                    onClick={() => navigate('this_month')}
+                    onClick={() => {
+                      setCustomOpen(false);
+                      navigate('this_month');
+                    }}
                     className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                   >
                     Xem tháng này (tất cả ví)
@@ -192,6 +208,7 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
                       <td className="py-2.5">
                         <Link
                           href={`/transactions?categoryId=${row.categoryId}${walletId ? `&walletId=${walletId}` : ''}`}
+                          prefetch={false}
                           className="flex items-center gap-2 font-medium text-slate-900 hover:text-teal-700"
                         >
                           <span className="h-3 w-3 rounded-full" style={{ backgroundColor: row.color }} />

@@ -90,6 +90,46 @@ export async function updateWalletRow(
   return row ?? null;
 }
 
+export async function getWalletTransactionDelta(
+  userId: string,
+  walletId: string,
+): Promise<number> {
+  const [row] = await db
+    .select({
+      delta: sql<string>`COALESCE(SUM(
+        CASE
+          WHEN ${transactions.type} = 'income' AND ${transactions.walletId} = ${walletId} THEN ${transactions.amount}
+          WHEN ${transactions.type} = 'expense' AND ${transactions.walletId} = ${walletId} THEN -${transactions.amount}
+          WHEN ${transactions.type} = 'transfer' AND ${transactions.walletId} = ${walletId} THEN -${transactions.amount}
+          WHEN ${transactions.type} = 'transfer' AND ${transactions.toWalletId} = ${walletId} THEN ${transactions.amount}
+          ELSE 0
+        END
+      ), 0)`,
+    })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        or(eq(transactions.walletId, walletId), eq(transactions.toWalletId, walletId)),
+      ),
+    );
+  return Number(row?.delta ?? 0);
+}
+
+export async function hasWalletTransactions(userId: string, walletId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ one: sql<number>`1` })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        or(eq(transactions.walletId, walletId), eq(transactions.toWalletId, walletId)),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
+}
+
 export async function countWalletTransactions(userId: string, walletId: string): Promise<number> {
   const [row] = await db
     .select({ count: sql<string>`COUNT(*)` })

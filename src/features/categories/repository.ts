@@ -65,6 +65,18 @@ export async function updateCategoryRow(
   return toCategoryDto(row);
 }
 
+export async function hasCategoryTransactions(
+  userId: string,
+  categoryId: string,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ one: sql<number>`1` })
+    .from(transactions)
+    .where(and(eq(transactions.userId, userId), eq(transactions.categoryId, categoryId)))
+    .limit(1);
+  return Boolean(row);
+}
+
 export async function countCategoryTransactions(userId: string, categoryId: string): Promise<number> {
   const [row] = await db
     .select({ count: sql<string>`COUNT(*)` })
