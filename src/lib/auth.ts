@@ -16,6 +16,20 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
   },
+  rateLimit: {
+    storage: 'database',
+    window: 60,
+    max: 100,
+    customRules: {
+      '/sign-in/email': { window: 60, max: 5 },
+      '/sign-up/email': { window: 60, max: 3 },
+    },
+  },
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: ['x-real-ip', 'x-vercel-forwarded-for'],
+    },
+  },
   databaseHooks: {
     user: {
       create: {

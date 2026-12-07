@@ -45,15 +45,15 @@ Custom domain, preview environments with their own DB, automated backups, Sentry
   - Production (`NODE_ENV === 'production'`) and list empty/unset → **deny all** (fail-closed).
   - Non-production and list unset → allow all (keeps existing E2E/integration tests working).
   - Non-production and list set → enforce the list (lets tests exercise the rule).
-- Enforcement in `src/lib/auth.ts` via `databaseHooks.user.create.before`: when not allowed, throw `new APIError('FORBIDDEN', { message: 'EMAIL_NOT_ALLOWED' })` (imported from `better-auth/api`). The `after` hook (`seedDefaultUserData`) therefore never runs for rejected emails.
-- `features/auth/components/auth-form.tsx` maps this error to the Vietnamese message: "Email này không được phép đăng ký".
+- Enforcement in `src/lib/auth.ts` via `databaseHooks.user.create.before`: when not allowed, the hook throws `new APIError('FORBIDDEN', { message: 'Email này không được phép đăng ký.' })` (imported from `better-auth/api`). The `after` hook (`seedDefaultUserData`) therefore never runs for rejected emails.
+- `auth-form.tsx` already displays `res.error.message`, so it is unchanged.
 
 ### 2.2 Rate limiting
 
-- `rateLimit: { enabled: true, storage: 'database', window: 60, max: 100, customRules: { '/sign-in/email': { window: 60, max: 5 }, '/sign-up/email': { window: 60, max: 3 } } }`.
+- `rateLimit: { storage: 'database', window: 60, max: 100, customRules: { '/sign-in/email': { window: 60, max: 5 }, '/sign-up/email': { window: 60, max: 3 } } }`.
 - Requires a `rateLimit` table; add it to `src/db/schema/auth.ts` following Better Auth's schema for 1.7.x, then `pnpm db:generate` creates an **additive** migration.
 - Client IP on Vercel: `advanced.ipAddress.ipAddressHeaders: ['x-real-ip', 'x-vercel-forwarded-for']` (both set by Vercel's edge, not trusted from the client). Verified in the smoke test (§5.3).
-- `enabled: true` is explicit so integration tests can cover it; tests that sign up many users must not trip limits (use distinct IP headers or disable via test config if needed — decided during planning after reading the test setup).
+- `enabled` left at Better Auth's default (production only); verified by the manual smoke test.
 
 ### 2.3 Unchanged
 
@@ -157,7 +157,6 @@ Vercel Logs only.
 | `drizzle/*` | Generated additive migration |
 | `src/db/index.ts` | Production pool config |
 | `drizzle.config.ts` | Prefer unpooled URL |
-| `src/features/auth/components/auth-form.tsx` | Error message mapping |
 | `scripts/vercel-build.mjs` (+ validation module) | New |
 | `package.json` | `vercel-build` script |
 | `vercel.json` | New |

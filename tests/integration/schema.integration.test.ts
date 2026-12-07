@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, db } from '@/db';
 import { categories, transactions, wallets } from '@/db/schema';
@@ -71,5 +72,12 @@ describe('database schema constraints', () => {
         openingBalance: 0,
       }),
     ).rejects.toThrow();
+  });
+
+  it('has a rate_limit table with the columns Better Auth expects', async () => {
+    const rows = await db.execute<{ column_name: string }>(
+      sql`SELECT column_name FROM information_schema.columns WHERE table_name = 'rate_limit' ORDER BY column_name`,
+    );
+    expect(rows.map((r) => r.column_name)).toEqual(['count', 'id', 'key', 'last_request']);
   });
 });
