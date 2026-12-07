@@ -84,6 +84,34 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
         </div>
       </aside>
 
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden">
+        <Link href="/" className="text-lg font-bold text-teal-700">
+          Monetra
+        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/categories"
+            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
+              pathname === '/categories'
+                ? 'bg-teal-50 text-teal-800'
+                : 'text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <Tags className="h-4 w-4" />
+            Danh mục
+          </Link>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
+          >
+            <LogOut className="h-4 w-4" />
+            Đăng xuất
+          </button>
+        </div>
+      </header>
+
       {/* Main content */}
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 md:px-8 md:py-7">{children}</main>
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import type { CategoryDto } from '@/features/categories/schema';
 import { createTransactionAction, updateTransactionAction } from '@/features/transactions/actions';
@@ -63,6 +63,16 @@ function TransactionFormBody({
 
   const parsedAmount = parseVndInput(amountRaw);
 
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   function handleTypeChange(nextType: TransactionType) {
     setType(nextType);
     if (nextType !== 'transfer') {
@@ -120,7 +130,7 @@ function TransactionFormBody({
       aria-label={editing ? 'Sửa giao dịch' : 'Thêm giao dịch'}
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
     >
-      <div className="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
+      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-slate-900">
             {editing ? 'Sửa giao dịch' : 'Thêm giao dịch'}
@@ -189,6 +199,11 @@ function TransactionFormBody({
                 onChange={(e) => setWalletId(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
               >
+                {walletId === '' && (
+                  <option value="" disabled>
+                    Chưa có ví nào
+                  </option>
+                )}
                 {wallets.map((w) => (
                   <option key={w.id} value={w.id}>
                     {w.name}
@@ -209,6 +224,11 @@ function TransactionFormBody({
                   onChange={(e) => setToWalletId(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                 >
+                  {toWalletId === '' && (
+                    <option value="" disabled>
+                      Chọn ví đích (cần ít nhất 2 ví)
+                    </option>
+                  )}
                   {wallets.map((w) => (
                     <option key={w.id} value={w.id}>
                       {w.name}
@@ -228,6 +248,11 @@ function TransactionFormBody({
                   onChange={(e) => setCategoryId(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                 >
+                  {effectiveCategoryId === '' && (
+                    <option value="" disabled>
+                      {type === 'income' ? 'Chưa có nguồn thu' : 'Chưa có danh mục'}
+                    </option>
+                  )}
                   {filteredCategories.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
