@@ -56,10 +56,10 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-50">
             Báo cáo & phân tích
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
             Cơ cấu thu chi và xu hướng dòng tiền theo thời gian
           </p>
         </div>
@@ -67,7 +67,7 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           aria-label="Lọc theo ví"
           value={walletId ?? ''}
           onChange={(e) => navigate(preset, e.target.value || undefined, from, to)}
-          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 transition-colors focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-teal-400"
+          className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm text-stone-900 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-emerald-400"
         >
           <option value="">Tất cả ví</option>
           {wallets.map((w) => (
@@ -93,10 +93,10 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
                 setCustomOpen(false);
                 navigate(key, walletId);
               }}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
                 isActive
-                  ? 'bg-teal-700 text-white shadow-xs dark:bg-teal-600'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-600'
+                  : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
               }`}
             >
               {label}
@@ -125,20 +125,20 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
               aria-label="Từ ngày"
               defaultValue={from ?? ''}
               required
-              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
             />
-            <span className="text-slate-400">→</span>
+            <span className="text-stone-400">→</span>
             <input
               type="date"
               name="to"
               aria-label="Đến ngày"
               defaultValue={to ?? ''}
               required
-              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
             />
             <button
               type="submit"
-              className="rounded-xl bg-teal-700 px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500"
+              className="rounded-xl bg-emerald-900 px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-emerald-950 dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               Áp dụng
             </button>
@@ -147,9 +147,9 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
       </div>
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="card-surface rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800/90 dark:bg-slate-900">
+        <div className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tổng thu</p>
+            <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Tổng thu</p>
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/10 dark:bg-emerald-950/70 dark:text-emerald-400">
               <ArrowDownLeft className="h-4 w-4" />
             </span>
@@ -157,14 +157,14 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           <p className="mt-2.5 text-xl font-bold tracking-tight text-emerald-700 tabular-nums dark:text-emerald-400">
             {formatVnd(report.summary.income)}
           </p>
-          <p className="mt-1 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+          <p className="mt-1 text-xs text-stone-500 tabular-nums dark:text-stone-400">
             So với kỳ trước: {formatDelta(report.summary.incomeChangePercent)}
           </p>
         </div>
 
-        <div className="card-surface rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800/90 dark:bg-slate-900">
+        <div className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tổng chi</p>
+            <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Tổng chi</p>
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-50 text-rose-700 ring-1 ring-rose-600/10 dark:bg-rose-950/70 dark:text-rose-400">
               <ArrowUpRight className="h-4 w-4" />
             </span>
@@ -172,42 +172,42 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           <p className="mt-2.5 text-xl font-bold tracking-tight text-rose-700 tabular-nums dark:text-rose-400">
             {formatVnd(report.summary.expense)}
           </p>
-          <p className="mt-1 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+          <p className="mt-1 text-xs text-stone-500 tabular-nums dark:text-stone-400">
             So với kỳ trước: {formatDelta(report.summary.expenseChangePercent)}
           </p>
         </div>
 
-        <div className="card-surface rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800/90 dark:bg-slate-900">
+        <div className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Chênh lệch</p>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-700 ring-1 ring-slate-600/10 dark:bg-slate-800 dark:text-slate-300">
+            <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Chênh lệch</p>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-stone-700 ring-1 ring-stone-600/10 dark:bg-stone-800 dark:text-stone-300">
               <Scale className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-slate-50">
+          <p className="mt-2.5 text-xl font-bold tracking-tight text-stone-900 tabular-nums dark:text-stone-50">
             {formatVnd(report.summary.net)}
           </p>
-          <p className="mt-1 text-xs text-slate-500 tabular-nums dark:text-slate-400">
+          <p className="mt-1 text-xs text-stone-500 tabular-nums dark:text-stone-400">
             So với kỳ trước: {formatDelta(report.summary.netChangePercent)}
           </p>
         </div>
 
-        <div className="card-surface rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800/90 dark:bg-slate-900">
+        <div className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Tỉ lệ tiết kiệm</p>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-50 text-teal-700 ring-1 ring-teal-600/10 dark:bg-teal-950/70 dark:text-teal-400">
+            <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Tỉ lệ tiết kiệm</p>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-800 ring-1 ring-emerald-700/10 dark:bg-emerald-950/70 dark:text-emerald-400">
               <PiggyBank className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl font-bold tracking-tight text-teal-700 tabular-nums dark:text-teal-400">
+          <p className="mt-2.5 text-xl font-bold tracking-tight text-emerald-800 tabular-nums dark:text-emerald-400">
             {report.summary.savingsRate === null ? '—' : `${report.summary.savingsRate}%`}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Trên tổng thu nhập kỳ này</p>
+          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">Trên tổng thu nhập kỳ này</p>
         </div>
       </section>
 
-      <section className="card-surface rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800/90 dark:bg-slate-900">
-        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-50">
+      <section className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
+        <h2 className="text-base font-semibold text-stone-900 dark:text-stone-50">
           Cơ cấu chi theo danh mục
         </h2>
         {report.expenseByCategory.length === 0 ? (
@@ -223,14 +223,14 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
                       setCustomOpen(false);
                       navigate('this_month');
                     }}
-                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
                   >
                     Xem tháng này (tất cả ví)
                   </button>
                 ) : (
                   <Link
                     href="/transactions"
-                    className="inline-block rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    className="inline-block rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
                   >
                     Xem giao dịch
                   </Link>
@@ -246,7 +246,7 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
             />
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                <thead className="border-b border-stone-200 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400">
                   <tr>
                     <th className="py-2.5 font-medium">Danh mục</th>
                     <th className="py-2.5 text-right font-medium">Số GD</th>
@@ -254,17 +254,17 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
                     <th className="py-2.5 text-right font-medium">%</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                <tbody className="divide-y divide-stone-100 dark:divide-stone-800/80">
                   {report.expenseByCategory.map((row) => (
                     <tr
                       key={row.categoryId}
-                      className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                      className="transition-colors hover:bg-stone-50 dark:hover:bg-stone-800/50"
                     >
                       <td className="py-2.5 pr-2">
                         <Link
                           href={`/transactions?categoryId=${row.categoryId}${walletId ? `&walletId=${walletId}` : ''}`}
                           prefetch={false}
-                          className="flex items-center gap-2 font-medium text-slate-900 hover:text-teal-700 dark:text-slate-100 dark:hover:text-teal-400"
+                          className="flex items-center gap-2 font-medium text-stone-900 hover:text-emerald-800 dark:text-stone-100 dark:hover:text-emerald-400"
                         >
                           <span
                             className="h-3 w-3 shrink-0 rounded-full"
@@ -273,13 +273,13 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
                           <span>{row.name}</span>
                         </Link>
                       </td>
-                      <td className="py-2.5 text-right text-slate-600 tabular-nums dark:text-slate-400">
+                      <td className="py-2.5 text-right text-stone-600 tabular-nums dark:text-stone-400">
                         {row.count}
                       </td>
-                      <td className="py-2.5 text-right font-medium text-slate-900 tabular-nums dark:text-slate-100">
+                      <td className="py-2.5 text-right font-medium text-stone-900 tabular-nums dark:text-stone-100">
                         {formatVnd(row.amount)}
                       </td>
-                      <td className="py-2.5 text-right font-semibold text-teal-700 tabular-nums dark:text-teal-400">
+                      <td className="py-2.5 text-right font-semibold text-emerald-800 tabular-nums dark:text-emerald-400">
                         {row.percent}%
                       </td>
                     </tr>
@@ -291,12 +291,12 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
         )}
       </section>
 
-      <section className="card-surface rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800/90 dark:bg-slate-900">
-        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-50">
+      <section className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
+        <h2 className="text-base font-semibold text-stone-900 dark:text-stone-50">
           Xu hướng thu & chi
         </h2>
         {report.trend.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-3 text-sm text-stone-500 dark:text-stone-400">
             Chưa có dữ liệu trong kỳ này.
           </p>
         ) : (
@@ -307,21 +307,21 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card-surface rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800/90 dark:bg-slate-900">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-50">
+        <section className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
+          <h2 className="text-base font-semibold text-stone-900 dark:text-stone-50">
             Top 5 giao dịch chi lớn nhất
           </h2>
           {report.topExpenses.length === 0 ? (
-            <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Chưa có giao dịch chi.</p>
+            <p className="mt-3 text-sm text-stone-500 dark:text-stone-400">Chưa có giao dịch chi.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-slate-100 text-sm dark:divide-slate-800/80">
+            <ul className="mt-3 divide-y divide-stone-100 text-sm dark:divide-stone-800/80">
               {report.topExpenses.map((tx) => (
                 <li key={tx.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-slate-900 dark:text-slate-100">
+                    <p className="truncate font-medium text-stone-900 dark:text-stone-100">
                       {tx.categoryName}
                     </p>
-                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                    <p className="truncate text-xs text-stone-500 dark:text-stone-400">
                       {formatDateVi(new Date(tx.occurredAt))} · {tx.walletName}
                       {tx.note ? ` · ${tx.note}` : ''}
                     </p>
@@ -335,19 +335,19 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           )}
         </section>
 
-        <section className="card-surface rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800/90 dark:bg-slate-900">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-50">
+        <section className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
+          <h2 className="text-base font-semibold text-stone-900 dark:text-stone-50">
             Nguồn thu nhập
           </h2>
           {report.incomeByCategory.length === 0 ? (
-            <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-3 text-sm text-stone-500 dark:text-stone-400">
               Chưa có khoản thu trong kỳ này.
             </p>
           ) : (
-            <ul className="mt-3 divide-y divide-slate-100 text-sm dark:divide-slate-800/80">
+            <ul className="mt-3 divide-y divide-stone-100 text-sm dark:divide-stone-800/80">
               {report.incomeByCategory.map((inc) => (
                 <li key={inc.categoryId} className="flex items-center justify-between gap-3 py-2.5">
-                  <span className="flex min-w-0 items-center gap-2 font-medium text-slate-900 dark:text-slate-100">
+                  <span className="flex min-w-0 items-center gap-2 font-medium text-stone-900 dark:text-stone-100">
                     <span
                       className="h-3 w-3 shrink-0 rounded-full"
                       style={{ backgroundColor: inc.color }}

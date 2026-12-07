@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Ghi chép chi tiêu, quản lý ví và phân tích dòng tiền cá nhân.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#f8fafc',
-    theme_color: '#0f766e',
+    background_color: '#f8f7f4',
+    theme_color: '#14532d',
   };
 }

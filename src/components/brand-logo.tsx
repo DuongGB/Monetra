@@ -13,7 +13,7 @@ export function BrandLogo({ size = 'md', inverted = false }: BrandLogoProps) {
         className={`inline-flex ${iconClass} items-center justify-center shadow-xs ${
           inverted
             ? 'bg-white/15 text-white ring-1 ring-white/20'
-            : 'bg-teal-700 text-white dark:bg-teal-500 dark:text-slate-950'
+            : 'bg-emerald-900 text-white dark:bg-emerald-500 dark:text-stone-950'
         }`}
         aria-hidden="true"
       >
@@ -23,7 +23,7 @@ export function BrandLogo({ size = 'md', inverted = false }: BrandLogoProps) {
       </span>
       <span
         className={`${textClass} font-bold tracking-tight ${
-          inverted ? 'text-white' : 'text-slate-900 dark:text-slate-50'
+          inverted ? 'text-white' : 'text-stone-900 dark:text-stone-50'
         }`}
       >
         Monetra

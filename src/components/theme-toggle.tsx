@@ -21,7 +21,7 @@ export function ThemeToggle({ variant = 'icon' }: ThemeToggleProps) {
       <div
         role="group"
         aria-label="Chọn giao diện"
-        className="grid grid-cols-3 gap-0.5 rounded-full bg-slate-100 p-1 dark:bg-slate-800/90"
+        className="grid grid-cols-3 gap-0.5 rounded-full bg-stone-100 p-1 dark:bg-stone-800/90"
       >
         {OPTIONS.map((opt) => {
           const active = theme === opt.value;
@@ -31,10 +31,10 @@ export function ThemeToggle({ variant = 'icon' }: ThemeToggleProps) {
               type="button"
               onClick={() => setTheme(opt.value)}
               aria-pressed={active}
-              className={`rounded-full px-2 py-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+              className={`rounded-full px-2 py-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:focus-visible:ring-emerald-400 ${
                 active
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-950 dark:text-slate-100'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                  ? 'bg-white text-stone-900 shadow-xs dark:bg-stone-950 dark:text-stone-100'
+                  : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
               }`}
             >
               {opt.label}
@@ -51,7 +51,7 @@ export function ThemeToggle({ variant = 'icon' }: ThemeToggleProps) {
       onClick={toggleTheme}
       aria-label={resolvedTheme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
       title={resolvedTheme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/90 bg-white text-slate-600 shadow-2xs transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200/90 bg-white text-stone-600 shadow-2xs transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-stone-100 dark:focus-visible:ring-emerald-400"
     >
       {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
     </button>

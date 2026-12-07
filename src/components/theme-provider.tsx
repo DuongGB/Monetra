@@ -119,7 +119,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         toastOptions={{
           classNames: {
             toast:
-              'rounded-xl border border-slate-200 dark:border-slate-800 shadow-lg font-sans text-sm',
+              'rounded-xl border border-stone-200 dark:border-stone-800 shadow-lg font-sans text-sm',
             title: 'font-medium',
             description: 'text-xs opacity-90',
           },

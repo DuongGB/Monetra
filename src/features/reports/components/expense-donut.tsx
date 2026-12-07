@@ -50,10 +50,10 @@ export function ExpenseDonut({ items, centerLabel, compact = false }: ExpenseDon
       </ResponsiveContainer>
       {centerLabel && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400">
             Tổng chi
           </span>
-          <span className="mt-0.5 max-w-[116px] truncate text-sm font-bold text-slate-900 tabular-nums dark:text-slate-50">
+          <span className="mt-0.5 max-w-[116px] truncate text-sm font-bold text-stone-900 tabular-nums dark:text-stone-50">
             {centerLabel}
           </span>
         </div>

@@ -11,21 +11,21 @@ export default function AppErrorBoundary({
   return (
     <div
       role="alert"
-      className="mx-auto my-12 max-w-md rounded-2xl border border-rose-200 bg-white p-6 text-center shadow-2xs dark:border-rose-900/60 dark:bg-slate-900"
+      className="mx-auto my-12 max-w-md rounded-2xl border border-rose-200 bg-white p-6 text-center shadow-2xs dark:border-rose-900/60 dark:bg-stone-900"
     >
       <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/70 dark:text-rose-400">
         <AlertTriangle className="h-5 w-5" />
       </div>
-      <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-50">
+      <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-50">
         Không thể tải dữ liệu
       </h2>
-      <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+      <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
         Đã xảy ra lỗi ngoài ý muốn. Vui lòng thử lại.
       </p>
       <button
         type="button"
         onClick={reset}
-        className="mt-5 rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500"
+        className="mt-5 rounded-xl bg-emerald-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-950 dark:bg-emerald-600 dark:hover:bg-emerald-500"
       >
         Thử lại
       </button>

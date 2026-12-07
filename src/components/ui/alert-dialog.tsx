@@ -66,9 +66,9 @@ export function AlertDialog({
           onClose();
         }
       }}
-      className="animate-overlay-in fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
+      className="animate-overlay-in fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-[2px]"
     >
-      <div className="animate-dialog-in w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+      <div className="animate-dialog-in w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl dark:border-stone-800 dark:bg-stone-900">
         <div className="flex items-start gap-3.5">
           <div
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
@@ -82,11 +82,11 @@ export function AlertDialog({
           <div className="min-w-0 flex-1">
             <h2
               id={titleId}
-              className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-50"
+              className="text-base font-semibold tracking-tight text-stone-900 dark:text-stone-50"
             >
               {title}
             </h2>
-            <p id={descriptionId} className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+            <p id={descriptionId} className="mt-1.5 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
               {description}
             </p>
           </div>
@@ -98,7 +98,7 @@ export function AlertDialog({
             type="button"
             disabled={pending}
             onClick={onClose}
-            className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            className="inline-flex items-center justify-center rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
           >
             {cancelLabel}
           </button>
@@ -109,7 +109,7 @@ export function AlertDialog({
             className={`inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-medium text-white transition-colors focus-visible:outline-none focus-visible:ring-2 disabled:opacity-60 ${
               isDanger
                 ? 'bg-rose-600 hover:bg-rose-700 focus-visible:ring-rose-500 dark:bg-rose-600 dark:hover:bg-rose-500'
-                : 'bg-teal-700 hover:bg-teal-800 focus-visible:ring-teal-500 dark:bg-teal-600 dark:hover:bg-teal-500'
+                : 'bg-emerald-900 hover:bg-emerald-950 focus-visible:ring-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500'
             }`}
           >
             {pending ? 'Đang xử lý...' : confirmLabel}

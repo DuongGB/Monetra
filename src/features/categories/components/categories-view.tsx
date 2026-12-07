@@ -117,17 +117,17 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+          <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-50">
             Danh mục & nguồn thu
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
             Phân loại các khoản thu chi để báo cáo trực quan hơn
           </p>
         </div>
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-teal-800 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 dark:bg-teal-600 dark:hover:bg-teal-500 dark:focus-visible:ring-offset-slate-950"
+          className="inline-flex items-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-emerald-950 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:focus-visible:ring-offset-stone-950"
         >
           <Plus className="h-4 w-4" />
           Thêm mới
@@ -136,7 +136,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
 
       <div
         role="tablist"
-        className="inline-flex rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800/80"
+        className="inline-flex rounded-xl bg-stone-200/70 p-1 dark:bg-stone-800/80"
       >
         {([
           ['expense', 'Danh mục chi'],
@@ -148,10 +148,10 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
             role="tab"
             aria-selected={kind === k}
             onClick={() => setKind(k)}
-            className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+            className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
               kind === k
-                ? 'bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-400'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                ? 'bg-white text-emerald-800 shadow-xs dark:bg-stone-900 dark:text-emerald-400'
+                : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
             }`}
           >
             {label}
@@ -166,7 +166,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
           {visible.map((c) => (
             <li
               key={c.id}
-              className="card-surface flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 transition-all hover:border-teal-600/30 dark:border-slate-800/90 dark:bg-slate-900 dark:hover:border-teal-500/30"
+              className="card-surface flex items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white px-4 py-3.5 transition-all hover:border-emerald-800/30 dark:border-stone-800/90 dark:bg-stone-900 dark:hover:border-emerald-500/30"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <span
@@ -178,7 +178,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
                     style={{ backgroundColor: c.color }}
                   />
                 </span>
-                <span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+                <span className="truncate text-sm font-medium text-stone-900 dark:text-stone-100">
                   {c.name}
                 </span>
               </div>
@@ -187,7 +187,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
                   type="button"
                   onClick={() => openEdit(c)}
                   aria-label={`Sửa ${c.name}`}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
@@ -195,7 +195,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
                   type="button"
                   onClick={() => setConfirmState({ mode: 'archive', category: c })}
                   aria-label={`Lưu trữ ${c.name}`}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
                 >
                   <Archive className="h-4 w-4" />
                 </button>
@@ -225,7 +225,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
           <div>
             <label
               htmlFor="c-name"
-              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              className="block text-sm font-medium text-stone-700 dark:text-stone-300"
             >
               Tên
             </label>
@@ -235,7 +235,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
               maxLength={50}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 transition-colors focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-teal-400"
+              className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm text-stone-900 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:focus:border-emerald-400"
             />
             {fieldErrors.name?.[0] && (
               <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
@@ -244,7 +244,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
             )}
           </div>
           <div>
-            <span className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+            <span className="block text-sm font-medium text-stone-700 dark:text-stone-300">
               Màu sắc
             </span>
             <div className="mt-2.5 flex flex-wrap gap-2.5">
@@ -255,9 +255,9 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
                   onClick={() => setColor(hex)}
                   aria-label={`Chọn màu ${hex}`}
                   aria-pressed={color === hex}
-                  className={`h-7 w-7 rounded-full transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900 ${
+                  className={`h-7 w-7 rounded-full transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-stone-900 ${
                     color === hex
-                      ? 'scale-110 ring-2 ring-slate-900 ring-offset-2 dark:ring-slate-100 dark:ring-offset-slate-900'
+                      ? 'scale-110 ring-2 ring-stone-900 ring-offset-2 dark:ring-stone-100 dark:ring-offset-stone-900'
                       : 'hover:scale-105'
                   }`}
                   style={{ backgroundColor: hex }}
@@ -283,14 +283,14 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
               type="button"
               onClick={() => setModalOpen(false)}
               disabled={pending}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={pending}
-              className="rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-teal-800 disabled:opacity-60 dark:bg-teal-600 dark:hover:bg-teal-500"
+              className="rounded-xl bg-emerald-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-950 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               {pending ? 'Đang lưu...' : 'Lưu'}
             </button>

@@ -25,7 +25,7 @@ function toLocalDateTimeInput(date: Date): string {
 }
 
 const INPUT_CLASS =
-  'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-teal-400';
+  'mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400';
 
 export function TransactionFormSheet(props: TransactionFormSheetProps) {
   if (!props.open) return null;
@@ -178,7 +178,7 @@ function TransactionFormBody({
     >
       <div
         role="tablist"
-        className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/80"
+        className="grid grid-cols-3 gap-1 rounded-xl bg-stone-100 p-1 dark:bg-stone-800/80"
       >
         {([
           ['expense', 'Chi tiêu'],
@@ -191,10 +191,10 @@ function TransactionFormBody({
             role="tab"
             aria-selected={type === key}
             onClick={() => handleTypeChange(key)}
-            className={`rounded-lg py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+            className={`rounded-lg py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
               type === key
-                ? 'bg-white text-teal-700 shadow-xs dark:bg-slate-900 dark:text-teal-400'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                ? 'bg-white text-emerald-800 shadow-xs dark:bg-stone-900 dark:text-emerald-400'
+                : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
             }`}
           >
             {label}
@@ -206,7 +206,7 @@ function TransactionFormBody({
         <div>
           <label
             htmlFor="tx-amount"
-            className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
           >
             Số tiền (hỗ trợ 50k, 1.2tr)
           </label>
@@ -222,7 +222,7 @@ function TransactionFormBody({
             className={`${INPUT_CLASS} text-base font-semibold tabular-nums`}
           />
           {parsedAmount && (
-            <p className="mt-1.5 text-xs font-medium text-teal-700 tabular-nums dark:text-teal-400">
+            <p className="mt-1.5 text-xs font-medium text-emerald-800 tabular-nums dark:text-emerald-400">
               = {formatVnd(parsedAmount)}
             </p>
           )}
@@ -237,7 +237,7 @@ function TransactionFormBody({
           <div>
             <label
               htmlFor="tx-wallet"
-              className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+              className="block text-sm font-medium text-stone-700 dark:text-stone-300"
             >
               {type === 'transfer' ? 'Từ ví' : 'Ví'}
             </label>
@@ -273,7 +273,7 @@ function TransactionFormBody({
             <div>
               <label
                 htmlFor="tx-to-wallet"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-stone-700 dark:text-stone-300"
               >
                 Đến ví
               </label>
@@ -308,7 +308,7 @@ function TransactionFormBody({
             <div>
               <label
                 htmlFor="tx-category"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+                className="block text-sm font-medium text-stone-700 dark:text-stone-300"
               >
                 {type === 'income' ? 'Nguồn thu' : 'Danh mục'}
               </label>
@@ -345,7 +345,7 @@ function TransactionFormBody({
         <div>
           <label
             htmlFor="tx-date"
-            className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
           >
             Thời gian
           </label>
@@ -367,7 +367,7 @@ function TransactionFormBody({
         <div>
           <label
             htmlFor="tx-note"
-            className="block text-sm font-medium text-slate-700 dark:text-slate-300"
+            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
           >
             Ghi chú
           </label>
@@ -399,7 +399,7 @@ function TransactionFormBody({
         <button
           type="submit"
           disabled={pending}
-          className="w-full rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-teal-800 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-teal-600 dark:hover:bg-teal-500 dark:focus-visible:ring-offset-slate-900"
+          className="w-full rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-emerald-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:focus-visible:ring-offset-stone-900"
         >
           {pending ? 'Đang lưu...' : editing ? 'Cập nhật' : 'Lưu giao dịch'}
         </button>
