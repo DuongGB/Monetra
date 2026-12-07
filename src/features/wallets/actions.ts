@@ -7,10 +7,7 @@ import type { WalletDto } from './schema';
 import * as service from './service';
 
 function revalidateWalletPaths() {
-  revalidatePath('/');
-  revalidatePath('/wallets');
-  revalidatePath('/transactions');
-  revalidatePath('/reports');
+  revalidatePath('/', 'layout');
 }
 
 export async function createWalletAction(input: unknown): Promise<ActionResult<WalletDto>> {
@@ -42,6 +39,17 @@ export async function archiveWalletAction(id: string): Promise<ActionResult<null
   try {
     const userId = await requireSessionUserId();
     await service.archiveWallet(userId, id);
+    revalidateWalletPaths();
+    return ok(null);
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+export async function unarchiveWalletAction(id: string): Promise<ActionResult<null>> {
+  try {
+    const userId = await requireSessionUserId();
+    await service.unarchiveWallet(userId, id);
     revalidateWalletPaths();
     return ok(null);
   } catch (error) {

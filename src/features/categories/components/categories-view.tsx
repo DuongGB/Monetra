@@ -1,6 +1,6 @@
 'use client';
 
-import { Archive, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state';
@@ -10,6 +10,7 @@ import {
   archiveCategoryAction,
   createCategoryAction,
   deleteCategoryAction,
+  unarchiveCategoryAction,
   updateCategoryAction,
 } from '@/features/categories/actions';
 import type { CategoryDto, CategoryKind } from '@/features/categories/schema';
@@ -39,8 +40,11 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmState>(null);
   const [confirmPending, setConfirmPending] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
 
-  const visible = categories.filter((c) => c.kind === kind);
+  const visible = categories.filter((c) => c.kind === kind && !c.archivedAt);
+  const archivedVisible = categories.filter((c) => c.kind === kind && Boolean(c.archivedAt));
 
   function openCreate() {
     setEditing(null);
@@ -110,6 +114,17 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
       }
     } finally {
       setConfirmPending(false);
+    }
+  }
+
+  async function handleRestore(category: CategoryDto) {
+    setRestoringId(category.id);
+    try {
+      const res = await unarchiveCategoryAction(category.id);
+      if (!res.ok) toast.error(res.error.message);
+      else toast.success('Đã khôi phục danh mục.');
+    } finally {
+      setRestoringId(null);
     }
   }
 
@@ -211,6 +226,79 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {archivedVisible.length > 0 && (
+        <section className="space-y-3 border-t border-stone-200/80 pt-5 dark:border-stone-800/80">
+          <button
+            type="button"
+            onClick={() => setShowArchived((v) => !v)}
+            aria-expanded={showArchived}
+            className="inline-flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-stone-400 dark:hover:bg-stone-800/70 dark:hover:text-stone-100"
+          >
+            <Archive className="h-4 w-4" />
+            <span>Đã lưu trữ ({archivedVisible.length})</span>
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-150 ${showArchived ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {showArchived && (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {archivedVisible.map((c) => {
+                const isRestoring = restoringId === c.id;
+                return (
+                  <li
+                    key={c.id}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-stone-300/90 bg-stone-50/80 px-4 py-3.5 opacity-85 transition-opacity hover:opacity-100 dark:border-stone-700/80 dark:bg-stone-900/50"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl opacity-75"
+                        style={{ backgroundColor: `${c.color}1A` }}
+                      >
+                        <span
+                          className="h-3.5 w-3.5 rounded-full"
+                          style={{ backgroundColor: c.color }}
+                        />
+                      </span>
+                      <div className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-stone-700 dark:text-stone-200">
+                          {c.name}
+                        </span>
+                        <span className="inline-block text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                          Đã lưu trữ
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => handleRestore(c)}
+                        disabled={isRestoring}
+                        aria-label={`Khôi phục ${c.name}`}
+                        title="Khôi phục danh mục"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-emerald-700 transition-colors hover:bg-emerald-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/60"
+                      >
+                        <ArchiveRestore className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmState({ mode: 'delete', category: c })}
+                        disabled={isRestoring}
+                        aria-label={`Xóa ${c.name}`}
+                        title="Xóa vĩnh viễn"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/60"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       )}
 
       <Dialog

@@ -7,6 +7,7 @@ import {
   createCategory,
   deleteCategory,
   listCategories,
+  unarchiveCategory,
   updateCategory,
 } from '@/features/categories/service';
 import { createTestUser, resetTestDb } from '../helpers/db';
@@ -80,6 +81,26 @@ describe('categories service', () => {
     expect(withArchivedExpense).toHaveLength(1);
     expect(withArchivedExpense[0]!.id).toBe(exp.id);
     expect(withArchivedExpense[0]!.archivedAt).not.toBeNull();
+
+    // User 2 cannot unarchive User 1's category
+    await expect(unarchiveCategory(u2, exp.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    // Unarchiving fails with CONFLICT when an active category of same kind & name exists
+    const blocker = await createCategory(u1, {
+      name: 'Khác',
+      kind: 'expense',
+      icon: 'tag',
+      color: '#64748b',
+    });
+    await expect(unarchiveCategory(u1, exp.id)).rejects.toMatchObject({ code: 'CONFLICT' });
+    await deleteCategory(u1, blocker.id);
+
+    // Unarchiving succeeds once no active conflict exists
+    await unarchiveCategory(u1, exp.id);
+    const restoredExpense = await listCategories(u1, { kind: 'expense' });
+    expect(restoredExpense).toHaveLength(1);
+    expect(restoredExpense[0]!.id).toBe(exp.id);
+    expect(restoredExpense[0]!.archivedAt).toBeNull();
   });
 
   it('supports updating fields, enforces update duplicate name conflict, respects includeArchived, and rejects non-UUID ids', async () => {
@@ -135,6 +156,7 @@ describe('categories service', () => {
 
     await expect(updateCategory(u1, 'not-a-uuid', { name: 'X' })).rejects.toBeInstanceOf(ZodError);
     await expect(archiveCategory(u1, 'not-a-uuid')).rejects.toBeInstanceOf(ZodError);
+    await expect(unarchiveCategory(u1, 'not-a-uuid')).rejects.toBeInstanceOf(ZodError);
     await expect(deleteCategory(u1, 'not-a-uuid')).rejects.toBeInstanceOf(ZodError);
   });
 });

@@ -1,6 +1,17 @@
 'use client';
 
-import { Archive, Banknote, CreditCard, Landmark, Pencil, Plus, Smartphone, Trash2 } from 'lucide-react';
+import {
+  Archive,
+  ArchiveRestore,
+  Banknote,
+  ChevronDown,
+  CreditCard,
+  Landmark,
+  Pencil,
+  Plus,
+  Smartphone,
+  Trash2,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -11,6 +22,7 @@ import {
   archiveWalletAction,
   createWalletAction,
   deleteWalletAction,
+  unarchiveWalletAction,
   updateWalletAction,
 } from '@/features/wallets/actions';
 import type { WalletDto, WalletType } from '@/features/wallets/schema';
@@ -46,6 +58,11 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<ConfirmState>(null);
   const [confirmPending, setConfirmPending] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
+
+  const activeWallets = wallets.filter((w) => !w.archivedAt);
+  const archivedWallets = wallets.filter((w) => Boolean(w.archivedAt));
 
   function openCreate() {
     setEditing(null);
@@ -134,6 +151,17 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
     }
   }
 
+  async function handleRestore(wallet: WalletDto) {
+    setRestoringId(wallet.id);
+    try {
+      const res = await unarchiveWalletAction(wallet.id);
+      if (!res.ok) toast.error(res.error.message);
+      else toast.success('Đã khôi phục ví.');
+    } finally {
+      setRestoringId(null);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -161,14 +189,14 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
         </button>
       </header>
 
-      {wallets.length === 0 ? (
+      {activeWallets.length === 0 ? (
         <EmptyState
           title="Chưa có ví nào"
           description="Tạo ví tiền mặt, ngân hàng hoặc ví điện tử để theo dõi số dư."
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {wallets.map((w) => {
+          {activeWallets.map((w) => {
             const Icon = WALLET_TYPE_ICONS[w.type];
             return (
               <div
@@ -226,6 +254,87 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
             );
           })}
         </div>
+      )}
+
+      {archivedWallets.length > 0 && (
+        <section className="space-y-3 border-t border-stone-200/80 pt-5 dark:border-stone-800/80">
+          <button
+            type="button"
+            onClick={() => setShowArchived((v) => !v)}
+            aria-expanded={showArchived}
+            className="inline-flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-stone-400 dark:hover:bg-stone-800/70 dark:hover:text-stone-100"
+          >
+            <Archive className="h-4 w-4" />
+            <span>Đã lưu trữ ({archivedWallets.length})</span>
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-150 ${showArchived ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {showArchived && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {archivedWallets.map((w) => {
+                const Icon = WALLET_TYPE_ICONS[w.type];
+                const isRestoring = restoringId === w.id;
+                return (
+                  <div
+                    key={w.id}
+                    className="rounded-2xl border border-dashed border-stone-300/90 bg-stone-50/80 p-5 opacity-85 transition-opacity hover:opacity-100 dark:border-stone-700/80 dark:bg-stone-900/50"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stone-200/70 text-stone-500 dark:bg-stone-800 dark:text-stone-400">
+                          <Icon className="h-5 w-5" />
+                        </span>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="inline-block rounded-full bg-stone-200/80 px-2.5 py-0.5 text-xs font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300">
+                              {WALLET_TYPE_LABELS[w.type]}
+                            </span>
+                            <span className="inline-block rounded-full bg-amber-100/80 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                              Đã lưu trữ
+                            </span>
+                          </div>
+                          <h2 className="mt-1.5 text-lg font-semibold text-stone-700 dark:text-stone-200">
+                            {w.name}
+                          </h2>
+                        </div>
+                      </div>
+                      <div className="flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleRestore(w)}
+                          disabled={isRestoring}
+                          aria-label={`Khôi phục ${w.name}`}
+                          title="Khôi phục ví"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-emerald-700 transition-colors hover:bg-emerald-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/60"
+                        >
+                          <ArchiveRestore className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmState({ mode: 'delete', wallet: w })}
+                          disabled={isRestoring}
+                          aria-label={`Xóa ${w.name}`}
+                          title="Xóa vĩnh viễn"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/60"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                    <p className="mt-4 text-2xl font-bold tracking-tight text-stone-700 tabular-nums dark:text-stone-200">
+                      {formatVnd(w.balance)}
+                    </p>
+                    <p className="mt-1 text-xs text-stone-500 tabular-nums dark:text-stone-400">
+                      Số dư đầu: {formatVnd(w.openingBalance)}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       )}
 
       <Dialog

@@ -76,6 +76,25 @@ export async function archiveWallet(userId: string, id: string): Promise<void> {
   }
 }
 
+export async function unarchiveWallet(userId: string, id: string): Promise<void> {
+  const walletId = walletIdSchema.parse(id);
+  let updated: Awaited<ReturnType<typeof repo.updateWalletRow>>;
+  try {
+    updated = await repo.updateWalletRow(userId, walletId, { archivedAt: null });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new AppError(
+        'CONFLICT',
+        'Đã có ví đang dùng trùng tên này. Hãy đổi tên ví hiện tại trước khi khôi phục.',
+      );
+    }
+    throw error;
+  }
+  if (!updated) {
+    throw new AppError('NOT_FOUND', 'Không tìm thấy ví.');
+  }
+}
+
 export async function deleteWallet(userId: string, id: string): Promise<void> {
   const walletId = walletIdSchema.parse(id);
   await ensureWalletExists(userId, walletId);
