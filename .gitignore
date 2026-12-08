@@ -12,4 +12,3 @@ next-env.d.ts
 .superpowers
 .codegraph
 .vercel
-.env*

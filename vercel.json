@@ -4,8 +4,7 @@
   "buildCommand": "pnpm vercel-build",
   "git": {
     "deploymentEnabled": {
-      "*": false,
-      "main": true
+      "*": false
     }
   }
 }
