@@ -233,6 +233,7 @@ export function AppShell({
             href="/settings"
             tabIndex={sidebarHidden ? -1 : undefined}
             aria-current={pathname === '/settings' ? 'page' : undefined}
+            title="Cài đặt tài khoản"
             className={`flex items-center gap-2.5 rounded-xl px-2 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
               pathname === '/settings'
                 ? 'bg-accent-50/90 dark:bg-accent-950/60'
@@ -268,34 +269,34 @@ export function AppShell({
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200/80 bg-white/80 px-4 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-2.5 backdrop-blur-xl md:hidden dark:border-stone-800/80 dark:bg-stone-950/80">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-stone-200/80 bg-white/80 px-3 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-2.5 backdrop-blur-xl sm:px-4 md:hidden dark:border-stone-800/80 dark:bg-stone-950/80">
         <Link
           href="/"
-          className="touch-manipulation rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
+          className="shrink-0 touch-manipulation rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
         >
           <BrandLogo size="sm" />
         </Link>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           <Link
             href="/categories"
             aria-current={pathname === '/categories' ? 'page' : undefined}
             aria-label="Danh mục"
             title="Danh mục"
-            className={`inline-flex h-10 w-10 touch-manipulation items-center justify-center gap-1.5 rounded-xl text-xs font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 min-[420px]:w-auto min-[420px]:px-2.5 dark:focus-visible:ring-accent-400 ${
+            className={`inline-flex h-8 w-8 shrink-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl text-xs font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 min-[400px]:h-9 min-[400px]:w-9 min-[500px]:w-auto min-[500px]:px-2.5 dark:focus-visible:ring-accent-400 ${
               pathname === '/categories'
                 ? 'bg-accent-50 text-accent-900 dark:bg-accent-950/70 dark:text-accent-300'
                 : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
             }`}
           >
             <Tags className="h-4 w-4" />
-            <span className="hidden min-[420px]:inline">Danh mục</span>
+            <span className="hidden min-[500px]:inline">Danh mục</span>
           </Link>
           <Link
             href="/guide"
             aria-current={pathname === '/guide' ? 'page' : undefined}
             aria-label="Hướng dẫn sử dụng"
             title="Hướng dẫn sử dụng"
-            className={`inline-flex h-10 w-10 touch-manipulation items-center justify-center rounded-xl border shadow-2xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
+            className={`inline-flex h-8 w-8 shrink-0 touch-manipulation items-center justify-center rounded-xl border shadow-2xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 min-[400px]:h-9 min-[400px]:w-9 dark:focus-visible:ring-accent-400 ${
               pathname === '/guide'
                 ? 'border-accent-200 bg-accent-50 text-accent-900 dark:border-accent-900/70 dark:bg-accent-950/70 dark:text-accent-300'
                 : 'border-stone-200/90 bg-white text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
@@ -303,13 +304,13 @@ export function AppShell({
           >
             <CircleHelp className="h-4 w-4" />
           </Link>
-          <PrivacyToggleButton variant="icon" />
+          <PrivacyToggleButton variant="icon" size="sm" />
           <Link
             href="/settings"
             aria-current={pathname === '/settings' ? 'page' : undefined}
             aria-label="Cài đặt"
             title="Cài đặt"
-            className={`inline-flex h-10 w-10 touch-manipulation items-center justify-center rounded-xl border shadow-2xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
+            className={`inline-flex h-8 w-8 shrink-0 touch-manipulation items-center justify-center rounded-xl border shadow-2xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 min-[400px]:h-9 min-[400px]:w-9 dark:focus-visible:ring-accent-400 ${
               pathname === '/settings'
                 ? 'border-accent-200 bg-accent-50 text-accent-900 dark:border-accent-900/70 dark:bg-accent-950/70 dark:text-accent-300'
                 : 'border-stone-200/90 bg-white text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
@@ -317,13 +318,13 @@ export function AppShell({
           >
             <Settings className="h-4 w-4" />
           </Link>
-          <ThemeToggle variant="icon" />
+          <ThemeToggle variant="icon" size="sm" />
           <button
             type="button"
             onClick={() => setSignOutOpen(true)}
             aria-label="Đăng xuất"
             title="Đăng xuất"
-            className="inline-flex h-10 w-10 touch-manipulation items-center justify-center rounded-xl border border-stone-200/90 bg-white text-stone-600 shadow-2xs transition-all hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800 dark:focus-visible:ring-accent-400"
+            className="inline-flex h-8 w-8 shrink-0 touch-manipulation items-center justify-center rounded-xl border border-stone-200/90 bg-white text-stone-600 shadow-2xs transition-all hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 min-[400px]:h-9 min-[400px]:w-9 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800 dark:focus-visible:ring-accent-400"
           >
             <LogOut className="h-4 w-4" />
           </button>
