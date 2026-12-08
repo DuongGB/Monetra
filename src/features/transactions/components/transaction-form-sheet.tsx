@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { DateTimeInputVi } from '@/components/ui/date-input-vi';
 import { Dialog } from '@/components/ui/dialog';
 import type { CategoryDto } from '@/features/categories/schema';
+import type { DefaultTransactionType } from '@/features/settings/schema';
 import { createTransactionAction, updateTransactionAction } from '@/features/transactions/actions';
 import type { TransactionDto, TransactionType } from '@/features/transactions/schema';
 import type { WalletDto } from '@/features/wallets/schema';
@@ -17,6 +18,7 @@ interface TransactionFormSheetProps {
   wallets: WalletDto[];
   categories: CategoryDto[];
   defaultWalletId: string | null;
+  defaultTransactionType?: DefaultTransactionType;
   editing?: TransactionDto | null;
 }
 
@@ -26,7 +28,7 @@ function toLocalDateTimeInput(date: Date): string {
 }
 
 const INPUT_CLASS =
-  'mt-1.5 min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 sm:min-h-0 sm:py-2 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400';
+  'mt-1.5 min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:min-h-0 sm:py-2 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400';
 
 export function TransactionFormSheet(props: TransactionFormSheetProps) {
   if (!props.open) return null;
@@ -41,6 +43,7 @@ function TransactionFormBody({
   wallets,
   categories,
   defaultWalletId,
+  defaultTransactionType,
   editing,
 }: TransactionFormSheetProps) {
   const validDefaultWalletId =
@@ -48,7 +51,7 @@ function TransactionFormBody({
   const initialWalletId = editing?.walletId ?? validDefaultWalletId ?? wallets[0]?.id ?? '';
   const initialToWalletId =
     editing?.toWalletId ?? wallets.find((w) => w.id !== initialWalletId)?.id ?? '';
-  const initialType: TransactionType = editing?.type ?? 'expense';
+  const initialType: TransactionType = editing?.type ?? defaultTransactionType ?? 'expense';
   const initialCategoryId =
     editing?.categoryId ?? categories.find((c) => c.kind === initialType)?.id ?? '';
 
@@ -198,8 +201,8 @@ function TransactionFormBody({
             role="tab"
             aria-selected={type === key}
             onClick={() => handleTypeChange(key)}
-            className={`touch-manipulation rounded-lg py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:py-2 ${type === key
-                ? 'bg-white text-emerald-800 shadow-xs dark:bg-stone-900 dark:text-emerald-400'
+            className={`touch-manipulation rounded-lg py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 sm:py-2 dark:focus-visible:ring-accent-400 ${type === key
+                ? 'bg-white text-accent-800 shadow-xs dark:bg-stone-900 dark:text-accent-400'
                 : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
               }`}
           >
@@ -228,7 +231,7 @@ function TransactionFormBody({
             className={`${INPUT_CLASS} text-base font-semibold tabular-nums`}
           />
           {parsedAmount && (
-            <p className="mt-1.5 text-xs font-medium text-emerald-800 tabular-nums dark:text-emerald-400">
+            <p className="mt-1.5 text-xs font-medium text-accent-800 tabular-nums dark:text-accent-400">
               = {formatVnd(parsedAmount)}
             </p>
           )}
@@ -404,7 +407,7 @@ function TransactionFormBody({
         <button
           type="submit"
           disabled={pending}
-          className="min-h-11 w-full touch-manipulation rounded-xl bg-emerald-900 px-4 py-3 text-sm font-semibold text-white shadow-xs transition-all hover:bg-emerald-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60 sm:min-h-0 sm:py-2.5 dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:focus-visible:ring-offset-stone-900"
+          className="min-h-11 w-full touch-manipulation rounded-xl bg-accent-900 px-4 py-3 text-sm font-semibold text-white shadow-xs transition-all hover:bg-accent-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 disabled:opacity-60 sm:min-h-0 sm:py-2.5 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900"
         >
           {pending ? 'Đang lưu...' : editing ? 'Cập nhật' : 'Lưu giao dịch'}
         </button>

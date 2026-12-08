@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { BalanceAmount, PrivacyToggleButton } from '@/components/balance-amount';
 import { EmptyState } from '@/components/empty-state';
 import { ExpenseDonut } from '@/features/reports/components/expense-donut';
 import { getDashboardSummary } from '@/features/reports/service';
@@ -66,17 +67,26 @@ export default async function DashboardPage() {
 
       {/* Top Bento Row: Hero Wealth Card + Wallets Quick List */}
       <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
-        <section className="relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-emerald-900/15 bg-gradient-to-br from-[#0f3d23] via-[#14532d] to-[#166534] p-5 text-white shadow-lg shadow-emerald-950/10 sm:p-6 lg:col-span-7 dark:border-emerald-500/20 dark:from-[#072614] dark:via-[#0d3a1f] dark:to-[#14532d]">
+        <section
+          style={{
+            backgroundImage:
+              'linear-gradient(to bottom right, var(--hero-from), var(--hero-via), var(--hero-to))',
+          }}
+          className="relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-accent-900/15 p-5 text-white shadow-lg shadow-accent-950/10 sm:p-6 lg:col-span-7 dark:border-accent-500/20"
+        >
           <div aria-hidden="true" className="hero-grid-overlay pointer-events-none absolute inset-0" />
 
           <div className="relative z-10">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-emerald-50 ring-1 ring-white/15">
-              <Wallet className="h-3.5 w-3.5" />
-              <span>Tổng số dư · {wallets.length} ví đang dùng</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/95 ring-1 ring-white/15">
+                <Wallet className="h-3.5 w-3.5" />
+                <span>Tổng số dư · {wallets.length} ví đang dùng</span>
+              </div>
+              <PrivacyToggleButton variant="hero" />
             </div>
 
             <p className="mt-3.5 text-[1.875rem] leading-tight font-bold tracking-tight tabular-nums sm:mt-4 sm:text-[2.5rem]">
-              {formatVnd(totalBalance)}
+              <BalanceAmount amount={totalBalance} />
             </p>
           </div>
 
@@ -87,7 +97,7 @@ export default async function DashboardPage() {
                 style={{ width: `${savingsBarWidth}%` }}
               />
             </div>
-            <div className="flex items-center justify-between gap-2 text-xs font-medium text-emerald-100">
+            <div className="flex items-center justify-between gap-2 text-xs font-medium text-white/80">
               <span className="tabular-nums">
                 Tỉ lệ tiết kiệm: {savingsRate === null ? '—' : `${savingsRate}%`}
               </span>
@@ -109,7 +119,7 @@ export default async function DashboardPage() {
             </h2>
             <Link
               href="/wallets"
-              className="text-xs font-medium text-emerald-800 hover:underline dark:text-emerald-400"
+              className="text-xs font-medium text-accent-800 hover:underline dark:text-accent-400"
             >
               Xem tất cả
             </Link>
@@ -132,16 +142,17 @@ export default async function DashboardPage() {
                     className="flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-stone-50 dark:hover:bg-stone-800/50"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-400">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-800 dark:bg-accent-950/70 dark:text-accent-400">
                         <Icon className="h-4 w-4" />
                       </span>
                       <span className="truncate text-sm font-medium text-stone-800 dark:text-stone-200">
                         {w.name}
                       </span>
                     </div>
-                    <span className="shrink-0 text-sm font-semibold text-stone-900 tabular-nums dark:text-stone-100">
-                      {formatVnd(w.balance)}
-                    </span>
+                    <BalanceAmount
+                      amount={w.balance}
+                      className="shrink-0 text-sm font-semibold text-stone-900 tabular-nums dark:text-stone-100"
+                    />
                   </li>
                 );
               })}
@@ -198,7 +209,7 @@ export default async function DashboardPage() {
             </h2>
             <Link
               href="/reports"
-              className="text-xs font-medium text-emerald-800 hover:underline dark:text-emerald-400"
+              className="text-xs font-medium text-accent-800 hover:underline dark:text-accent-400"
             >
               Chi tiết →
             </Link>
@@ -256,7 +267,7 @@ export default async function DashboardPage() {
             </h2>
             <Link
               href="/transactions"
-              className="text-xs font-medium text-emerald-800 hover:underline dark:text-emerald-400"
+              className="text-xs font-medium text-accent-800 hover:underline dark:text-accent-400"
             >
               Xem tất cả
             </Link>

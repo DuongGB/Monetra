@@ -10,6 +10,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Settings,
   Tags,
   Wallet,
 } from 'lucide-react';
@@ -17,19 +18,34 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
+import { PrivacyToggleButton } from '@/components/balance-amount';
 import { BrandLogo } from '@/components/brand-logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { AlertDialog } from '@/components/ui/alert-dialog';
 import type { CategoryDto } from '@/features/categories/schema';
+import type { DefaultTransactionType } from '@/features/settings/schema';
 import { TransactionFormSheet } from '@/features/transactions/components/transaction-form-sheet';
 import type { WalletDto } from '@/features/wallets/schema';
 import { authClient } from '@/lib/auth-client';
 
 interface AppShellProps {
   children: React.ReactNode;
+  user: { name: string; email: string };
   wallets: WalletDto[];
   categories: CategoryDto[];
   defaultWalletId: string | null;
+  defaultTransactionType: DefaultTransactionType;
+}
+
+function getUserInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const firstPart = parts[0];
+  if (!firstPart) return 'U';
+  if (parts.length === 1) return Array.from(firstPart).slice(0, 2).join('').toUpperCase();
+  const lastPart = parts[parts.length - 1] ?? firstPart;
+  const first = Array.from(firstPart)[0] ?? '';
+  const last = Array.from(lastPart)[0] ?? '';
+  return `${first}${last}`.toUpperCase();
 }
 
 const SIDEBAR_STORAGE_KEY = 'monetra-sidebar-hidden';
@@ -67,9 +83,17 @@ const DESKTOP_NAV_ITEMS = [
   ...NAV_ITEMS,
   { href: '/categories', label: 'Danh mục', icon: Tags },
   { href: '/guide', label: 'Hướng dẫn', icon: BookOpen },
+  { href: '/settings', label: 'Cài đặt', icon: Settings },
 ];
 
-export function AppShell({ children, wallets, categories, defaultWalletId }: AppShellProps) {
+export function AppShell({
+  children,
+  user,
+  wallets,
+  categories,
+  defaultWalletId,
+  defaultTransactionType,
+}: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -141,7 +165,7 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
           <Link
             href="/"
             tabIndex={sidebarHidden ? -1 : undefined}
-            className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+            className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
           >
             <BrandLogo />
           </Link>
@@ -151,7 +175,7 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
             tabIndex={sidebarHidden ? -1 : undefined}
             aria-label="Ẩn thanh bên"
             title="Ẩn thanh bên (Ctrl+B)"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-stone-500 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:text-stone-500 dark:hover:bg-stone-800 dark:hover:text-stone-200 dark:focus-visible:ring-accent-400"
           >
             <PanelLeftClose className="h-4 w-4" />
           </button>
@@ -162,7 +186,7 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
             type="button"
             onClick={() => setSheetOpen(true)}
             tabIndex={sidebarHidden ? -1 : undefined}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-950/15 transition-all hover:bg-emerald-950 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:focus-visible:ring-offset-stone-900"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-accent-950/15 transition-all hover:bg-accent-950 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900"
           >
             <Plus className="h-4 w-4 stroke-[2.25]" />
             Thêm giao dịch
@@ -179,22 +203,22 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
                 href={item.href}
                 tabIndex={sidebarHidden ? -1 : undefined}
                 aria-current={active ? 'page' : undefined}
-                className={`group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
+                className={`group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
                   active
-                    ? 'bg-emerald-50/90 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-300'
+                    ? 'bg-accent-50/90 text-accent-900 dark:bg-accent-950/70 dark:text-accent-300'
                     : 'text-stone-600 hover:bg-stone-100/80 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800/70 dark:hover:text-stone-100'
                 }`}
               >
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-emerald-900 dark:bg-emerald-400"
+                    className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-accent-900 dark:bg-accent-400"
                   />
                 )}
                 <Icon
                   className={`h-[18px] w-[18px] shrink-0 transition-colors ${
                     active
-                      ? 'text-emerald-800 dark:text-emerald-400'
+                      ? 'text-accent-800 dark:text-accent-400'
                       : 'text-stone-400 group-hover:text-stone-700 dark:text-stone-500 dark:group-hover:text-stone-200'
                   }`}
                 />
@@ -205,12 +229,37 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
         </nav>
 
         <div className="w-[252px] space-y-3 border-t border-stone-200/70 p-4 dark:border-stone-800/80">
+          <Link
+            href="/settings"
+            tabIndex={sidebarHidden ? -1 : undefined}
+            aria-current={pathname === '/settings' ? 'page' : undefined}
+            className={`flex items-center gap-2.5 rounded-xl px-2 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
+              pathname === '/settings'
+                ? 'bg-accent-50/90 dark:bg-accent-950/60'
+                : 'hover:bg-stone-100/80 dark:hover:bg-stone-800/70'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-100 text-xs font-semibold text-accent-900 dark:bg-accent-950 dark:text-accent-300"
+            >
+              {getUserInitials(user.name)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-stone-900 dark:text-stone-100">
+                {user.name}
+              </p>
+              <p className="truncate text-xs text-stone-500 dark:text-stone-400">
+                {user.email}
+              </p>
+            </div>
+          </Link>
           <ThemeToggle variant="segmented" />
           <button
             type="button"
             onClick={() => setSignOutOpen(true)}
             tabIndex={sidebarHidden ? -1 : undefined}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-stone-400 dark:hover:bg-stone-800/70 dark:hover:text-stone-100"
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:text-stone-400 dark:hover:bg-stone-800/70 dark:hover:text-stone-100 dark:focus-visible:ring-accent-400"
           >
             <LogOut className="h-4 w-4" />
             Đăng xuất
@@ -222,7 +271,7 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200/80 bg-white/80 px-4 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-2.5 backdrop-blur-xl md:hidden dark:border-stone-800/80 dark:bg-stone-950/80">
         <Link
           href="/"
-          className="touch-manipulation rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+          className="touch-manipulation rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
         >
           <BrandLogo size="sm" />
         </Link>
@@ -230,27 +279,43 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
           <Link
             href="/categories"
             aria-current={pathname === '/categories' ? 'page' : undefined}
-            className={`inline-flex h-10 touch-manipulation items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
+            aria-label="Danh mục"
+            title="Danh mục"
+            className={`inline-flex h-10 w-10 touch-manipulation items-center justify-center gap-1.5 rounded-xl text-xs font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 min-[420px]:w-auto min-[420px]:px-2.5 dark:focus-visible:ring-accent-400 ${
               pathname === '/categories'
-                ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-300'
+                ? 'bg-accent-50 text-accent-900 dark:bg-accent-950/70 dark:text-accent-300'
                 : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
             }`}
           >
             <Tags className="h-4 w-4" />
-            <span>Danh mục</span>
+            <span className="hidden min-[420px]:inline">Danh mục</span>
           </Link>
           <Link
             href="/guide"
             aria-current={pathname === '/guide' ? 'page' : undefined}
             aria-label="Hướng dẫn sử dụng"
             title="Hướng dẫn sử dụng"
-            className={`inline-flex h-10 w-10 touch-manipulation items-center justify-center rounded-xl border shadow-2xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
+            className={`inline-flex h-10 w-10 touch-manipulation items-center justify-center rounded-xl border shadow-2xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
               pathname === '/guide'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/70 dark:bg-emerald-950/70 dark:text-emerald-300'
+                ? 'border-accent-200 bg-accent-50 text-accent-900 dark:border-accent-900/70 dark:bg-accent-950/70 dark:text-accent-300'
                 : 'border-stone-200/90 bg-white text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
             }`}
           >
             <CircleHelp className="h-4 w-4" />
+          </Link>
+          <PrivacyToggleButton variant="icon" />
+          <Link
+            href="/settings"
+            aria-current={pathname === '/settings' ? 'page' : undefined}
+            aria-label="Cài đặt"
+            title="Cài đặt"
+            className={`inline-flex h-10 w-10 touch-manipulation items-center justify-center rounded-xl border shadow-2xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
+              pathname === '/settings'
+                ? 'border-accent-200 bg-accent-50 text-accent-900 dark:border-accent-900/70 dark:bg-accent-950/70 dark:text-accent-300'
+                : 'border-stone-200/90 bg-white text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
+            }`}
+          >
+            <Settings className="h-4 w-4" />
           </Link>
           <ThemeToggle variant="icon" />
           <button
@@ -258,7 +323,7 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
             onClick={() => setSignOutOpen(true)}
             aria-label="Đăng xuất"
             title="Đăng xuất"
-            className="inline-flex h-10 w-10 touch-manipulation items-center justify-center rounded-xl border border-stone-200/90 bg-white text-stone-600 shadow-2xs transition-all hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800"
+            className="inline-flex h-10 w-10 touch-manipulation items-center justify-center rounded-xl border border-stone-200/90 bg-white text-stone-600 shadow-2xs transition-all hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800 dark:focus-visible:ring-accent-400"
           >
             <LogOut className="h-4 w-4" />
           </button>
@@ -276,24 +341,25 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
                 onClick={toggleSidebar}
                 aria-label="Hiện thanh bên"
                 title="Hiện thanh bên (Ctrl+B)"
-                className="inline-flex h-9 items-center gap-2 rounded-xl border border-stone-200/90 bg-white px-3 text-sm font-medium text-stone-700 shadow-2xs transition-colors hover:bg-stone-50 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-stone-200/90 bg-white px-3 text-sm font-medium text-stone-700 shadow-2xs transition-colors hover:bg-stone-50 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800 dark:focus-visible:ring-accent-400"
               >
                 <PanelLeftOpen className="h-4 w-4" />
               </button>
               <Link
                 href="/"
-                className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+                className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
               >
                 <BrandLogo size="sm" />
               </Link>
             </div>
 
             <div className="flex items-center gap-2">
+              <PrivacyToggleButton variant="icon" />
               <ThemeToggle variant="icon" />
               <button
                 type="button"
                 onClick={() => setSheetOpen(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-900 px-3.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-emerald-950 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-accent-900 px-3.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-accent-950 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400"
               >
                 <Plus className="h-4 w-4 stroke-[2.25]" />
                 Thêm giao dịch
@@ -323,13 +389,13 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
               aria-current={active ? 'page' : undefined}
               className={`flex min-h-11 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-medium transition-colors active:opacity-70 ${
                 active
-                  ? 'text-emerald-800 dark:text-emerald-400'
+                  ? 'text-accent-800 dark:text-accent-400'
                   : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
               }`}
             >
               <span
                 className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                  active ? 'bg-emerald-50 dark:bg-emerald-950/80' : ''
+                  active ? 'bg-accent-50 dark:bg-accent-950/80' : ''
                 }`}
               >
                 <Icon className="h-[18px] w-[18px]" />
@@ -344,7 +410,7 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
             type="button"
             onClick={() => setSheetOpen(true)}
             aria-label="Thêm giao dịch"
-            className="flex h-12 w-12 touch-manipulation items-center justify-center rounded-2xl bg-emerald-900 text-white shadow-md shadow-emerald-950/20 transition-transform hover:bg-emerald-950 active:scale-92 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-stone-950 dark:shadow-emerald-500/20 dark:hover:bg-emerald-400 dark:focus-visible:ring-offset-stone-950"
+            className="flex h-12 w-12 touch-manipulation items-center justify-center rounded-2xl bg-accent-900 text-white shadow-md shadow-accent-950/20 transition-transform hover:bg-accent-950 active:scale-92 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 dark:bg-accent-500 dark:text-stone-950 dark:shadow-accent-500/20 dark:hover:bg-accent-400 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-950"
           >
             <Plus className="h-6 w-6 stroke-[2.5]" />
           </button>
@@ -360,13 +426,13 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
               aria-current={active ? 'page' : undefined}
               className={`flex min-h-11 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-medium transition-colors active:opacity-70 ${
                 active
-                  ? 'text-emerald-800 dark:text-emerald-400'
+                  ? 'text-accent-800 dark:text-accent-400'
                   : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
               }`}
             >
               <span
                 className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                  active ? 'bg-emerald-50 dark:bg-emerald-950/80' : ''
+                  active ? 'bg-accent-50 dark:bg-accent-950/80' : ''
                 }`}
               >
                 <Icon className="h-[18px] w-[18px]" />
@@ -383,6 +449,7 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
         wallets={wallets}
         categories={categories}
         defaultWalletId={defaultWalletId}
+        defaultTransactionType={defaultTransactionType}
       />
 
       <AlertDialog
