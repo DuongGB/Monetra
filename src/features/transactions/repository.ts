@@ -88,13 +88,20 @@ export async function listTransactionRows(
   };
 }
 
-export async function transactionExists(userId: string, id: string): Promise<boolean> {
+export async function findTransactionRefs(
+  userId: string,
+  id: string,
+): Promise<{ walletId: string; toWalletId: string | null; categoryId: string | null } | null> {
   const [row] = await db
-    .select({ id: transactions.id })
+    .select({
+      walletId: transactions.walletId,
+      toWalletId: transactions.toWalletId,
+      categoryId: transactions.categoryId,
+    })
     .from(transactions)
     .where(and(eq(transactions.userId, userId), eq(transactions.id, id)))
     .limit(1);
-  return Boolean(row);
+  return row ?? null;
 }
 
 export async function findTransactionDtoById(

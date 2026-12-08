@@ -10,7 +10,7 @@ export interface PostgresOptions {
  */
 export function getPostgresOptions(nodeEnv: string | undefined): PostgresOptions {
   if (nodeEnv === 'production') {
-    return { max: 3, prepare: false, idle_timeout: 20 };
+    return { max: 6, prepare: false, idle_timeout: 20 };
   }
   return { max: 10 };
 }

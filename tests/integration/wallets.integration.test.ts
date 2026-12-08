@@ -55,10 +55,22 @@ describe('wallets service', () => {
     ]);
 
     const all = await listWallets(userId);
-    const byId = new Map(all.map((w) => [w.id, w.balance]));
-    expect(byId.get(bank.id)).toBe(5_000_000); // 1M + 5M - 0.3M - 0.7M
-    expect(byId.get(cash.id)).toBe(900_000);   // 0.2M + 0.7M
-    expect(byId.get(card.id)).toBe(-500_000);
+    expect(all.map((w) => [w.id, w.balance])).toEqual([
+      [bank.id, 5_000_000], // 1M + 5M - 0.3M - 0.7M
+      [cash.id, 900_000],   // 0.2M + 0.7M
+      [card.id, -500_000],
+    ]);
+  });
+
+  it('sorts wallets by computed balance descending with createdAt ascending tie-breaker', async () => {
+    const userId = await createTestUser();
+    const momo = await createWallet(userId, { name: 'Momo', type: 'ewallet', openingBalance: 0 });
+    const tcb = await createWallet(userId, { name: 'Techcombank', type: 'bank', openingBalance: 1_477_000 });
+    const bidv = await createWallet(userId, { name: 'BIDV', type: 'bank', openingBalance: 5_048_000 });
+    const zalo = await createWallet(userId, { name: 'ZaloPay', type: 'ewallet', openingBalance: 0 });
+
+    const all = await listWallets(userId);
+    expect(all.map((w) => w.id)).toEqual([bidv.id, tcb.id, momo.id, zalo.id]);
   });
 
   it('enforces user isolation, duplicate active name conflict, and archive vs delete rules', async () => {

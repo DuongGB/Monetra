@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   formatBucketShortVi,
   formatBucketVi,
+  formatDateTimeVi,
   formatDateVi,
   formatLocalDateTimeVi,
+  formatTimeVi,
   formatYmdVi,
   formatYmVi,
   getPeriodRange,
@@ -45,8 +47,11 @@ describe('getPeriodRange (Asia/Ho_Chi_Minh)', () => {
 });
 
 describe('formatDateVi', () => {
-  it('formats dates as dd/MM/yyyy in Asia/Ho_Chi_Minh', () => {
-    expect(formatDateVi(new Date('2026-03-31T17:30:00.000Z'))).toBe('01/04/2026');
+  it('formats dates and times in Asia/Ho_Chi_Minh', () => {
+    const sample = new Date('2026-03-31T17:30:00.000Z'); // 2026-04-01 00:30 +07:00
+    expect(formatDateVi(sample)).toBe('01/04/2026');
+    expect(formatTimeVi(sample)).toBe('00:30');
+    expect(formatDateTimeVi(sample)).toBe('01/04/2026 00:30');
   });
 
   it('formats ISO date strings, buckets, and local datetimes in Vietnamese format', () => {

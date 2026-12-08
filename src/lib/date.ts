@@ -108,6 +108,16 @@ export function formatDateVi(date: Date): string {
   return format(local, 'dd/MM/yyyy');
 }
 
+export function formatTimeVi(date: Date): string {
+  const local = new TZDate(date.getTime(), APP_TIMEZONE);
+  return format(local, 'HH:mm');
+}
+
+export function formatDateTimeVi(date: Date): string {
+  const local = new TZDate(date.getTime(), APP_TIMEZONE);
+  return format(local, 'dd/MM/yyyy HH:mm');
+}
+
 export function formatYmdVi(ymd: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd.trim());
   if (!match) return ymd;

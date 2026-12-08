@@ -77,16 +77,9 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
     listCategories(userId, { includeArchived: true }),
   ]);
 
-  const itemsSignature = result.items
-    .map(
-      (t) =>
-        `${t.id}:${t.type}:${t.amount}:${t.walletId}:${t.toWalletId ?? ''}:${t.categoryId ?? ''}:${t.occurredAt.toISOString()}:${t.note ?? ''}`,
-    )
-    .join('|');
-
   return (
     <TransactionsView
-      key={`${JSON.stringify(filters)}::${itemsSignature}::${result.nextCursor ?? ''}`}
+      key={JSON.stringify(filters)}
       initialItems={result.items}
       initialCursor={result.nextCursor}
       wallets={wallets}

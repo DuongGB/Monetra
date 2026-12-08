@@ -89,6 +89,7 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (pending) return;
     setFieldErrors({});
     setFormError(null);
 
@@ -125,13 +126,17 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
       }
       toast.success(editing ? 'Đã cập nhật ví.' : 'Đã thêm ví mới.');
       setModalOpen(false);
+    } catch {
+      const msg = 'Không thể kết nối máy chủ. Vui lòng thử lại.';
+      setFormError(msg);
+      toast.error(msg);
     } finally {
       setPending(false);
     }
   }
 
   async function handleConfirmAction() {
-    if (!confirmState) return;
+    if (!confirmState || confirmPending) return;
     setConfirmPending(true);
     try {
       if (confirmState.mode === 'archive') {
@@ -149,17 +154,22 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
           setConfirmState(null);
         }
       }
+    } catch {
+      toast.error('Không thể kết nối máy chủ. Vui lòng thử lại.');
     } finally {
       setConfirmPending(false);
     }
   }
 
   async function handleRestore(wallet: WalletDto) {
+    if (restoringId) return;
     setRestoringId(wallet.id);
     try {
       const res = await unarchiveWalletAction(wallet.id);
       if (!res.ok) toast.error(res.error.message);
       else toast.success('Đã khôi phục ví.');
+    } catch {
+      toast.error('Không thể kết nối máy chủ. Vui lòng thử lại.');
     } finally {
       setRestoringId(null);
     }

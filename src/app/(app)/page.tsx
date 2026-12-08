@@ -1,6 +1,5 @@
 import {
   ArrowDownLeft,
-  ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
   Banknote,
@@ -14,12 +13,12 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { BalanceAmount, PrivacyToggleButton } from '@/components/balance-amount';
 import { EmptyState } from '@/components/empty-state';
-import { ExpenseDonut } from '@/features/reports/components/expense-donut';
+import { DynamicExpenseDonut } from '@/features/reports/components/dynamic-charts';
 import { getDashboardSummary } from '@/features/reports/service';
+import { RecentTransactionsList } from '@/features/transactions/components/recent-transactions-list';
 import { listTransactions } from '@/features/transactions/service';
 import type { WalletType } from '@/features/wallets/schema';
 import { listWallets } from '@/features/wallets/service';
-import { formatDateVi } from '@/lib/date';
 import { formatVnd } from '@/lib/money';
 import { calcSavingsRate } from '@/lib/percent';
 import { getSessionUserId } from '@/lib/session';
@@ -224,7 +223,7 @@ export default async function DashboardPage() {
             </div>
           ) : (
             <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-[200px_minmax(0,1fr)] sm:items-center">
-              <ExpenseDonut
+              <DynamicExpenseDonut
                 items={report.expenseChartSlices}
                 centerLabel={formatVnd(report.summary.expense)}
                 compact
@@ -280,57 +279,7 @@ export default async function DashboardPage() {
               />
             </div>
           ) : (
-            <ul className="mt-4 divide-y divide-stone-100 dark:divide-stone-800/80">
-              {recent.items.map((tx) => (
-                <li
-                  key={tx.id}
-                  className="flex items-center justify-between gap-3 py-3 text-sm first:pt-0 last:pb-0"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                        tx.type === 'income'
-                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400'
-                          : tx.type === 'expense'
-                            ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400'
-                            : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300'
-                      }`}
-                    >
-                      {tx.type === 'income' ? (
-                        <ArrowDownLeft className="h-4 w-4" />
-                      ) : tx.type === 'expense' ? (
-                        <ArrowUpRight className="h-4 w-4" />
-                      ) : (
-                        <ArrowLeftRight className="h-4 w-4" />
-                      )}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-stone-900 dark:text-stone-100">
-                        {tx.type === 'transfer'
-                          ? `${tx.walletName} → ${tx.toWalletName}`
-                          : tx.categoryName}
-                      </p>
-                      <p className="truncate text-xs text-stone-500 dark:text-stone-400">
-                        {formatDateVi(tx.occurredAt)} · {tx.walletName}
-                        {tx.note ? ` · ${tx.note}` : ''}
-                      </p>
-                    </div>
-                  </div>
-                  <span
-                    className={`shrink-0 font-semibold tabular-nums ${
-                      tx.type === 'income'
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : tx.type === 'expense'
-                          ? 'text-rose-700 dark:text-rose-400'
-                          : 'text-stone-700 dark:text-stone-300'
-                    }`}
-                  >
-                    {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : ''}
-                    {formatVnd(tx.amount)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <RecentTransactionsList items={recent.items} />
           )}
         </section>
       </div>

@@ -7,10 +7,7 @@ import type { ListTransactionsQuery, ListTransactionsResult, TransactionDto } fr
 import * as service from './service';
 
 function revalidateAll() {
-  revalidatePath('/');
-  revalidatePath('/transactions');
-  revalidatePath('/wallets');
-  revalidatePath('/reports');
+  revalidatePath('/', 'layout');
 }
 
 export async function createTransactionAction(

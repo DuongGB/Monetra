@@ -76,6 +76,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (pending) return;
     setFieldErrors({});
     setFormError(null);
     setPending(true);
@@ -98,13 +99,17 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
       }
       toast.success(editing ? 'Đã cập nhật danh mục.' : 'Đã thêm danh mục.');
       setModalOpen(false);
+    } catch {
+      const msg = 'Không thể kết nối máy chủ. Vui lòng thử lại.';
+      setFormError(msg);
+      toast.error(msg);
     } finally {
       setPending(false);
     }
   }
 
   async function handleConfirmAction() {
-    if (!confirmState) return;
+    if (!confirmState || confirmPending) return;
     setConfirmPending(true);
     try {
       if (confirmState.mode === 'archive') {
@@ -122,17 +127,22 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
           setConfirmState(null);
         }
       }
+    } catch {
+      toast.error('Không thể kết nối máy chủ. Vui lòng thử lại.');
     } finally {
       setConfirmPending(false);
     }
   }
 
   async function handleRestore(category: CategoryDto) {
+    if (restoringId) return;
     setRestoringId(category.id);
     try {
       const res = await unarchiveCategoryAction(category.id);
       if (!res.ok) toast.error(res.error.message);
       else toast.success('Đã khôi phục danh mục.');
+    } catch {
+      toast.error('Không thể kết nối máy chủ. Vui lòng thử lại.');
     } finally {
       setRestoringId(null);
     }

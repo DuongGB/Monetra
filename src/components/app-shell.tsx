@@ -189,6 +189,7 @@ export function AppShell({
       {/* Desktop / Tablet collapsible sidebar */}
       <aside
         aria-hidden={sidebarHidden}
+        inert={sidebarHidden}
         className={`hidden shrink-0 overflow-hidden bg-white transition-[width,opacity] duration-200 ease-out md:sticky md:top-0 md:flex md:h-screen md:flex-col dark:bg-stone-900/95 ${
           sidebarHidden
             ? 'pointer-events-none w-0 border-r-0 opacity-0'

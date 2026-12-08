@@ -118,6 +118,7 @@ function TransactionFormBody({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (pending) return;
     setErrorMsg(null);
     setFieldErrors({});
     if (!parsedAmount) {
@@ -219,17 +220,36 @@ function TransactionFormBody({
           >
             Số tiền (hỗ trợ 50k, 1.2tr)
           </label>
-          <input
-            id="tx-amount"
-            type="text"
-            inputMode="decimal"
-            required
-            autoFocus
-            value={amountRaw}
-            onChange={(e) => setAmountRaw(e.target.value)}
-            placeholder="Ví dụ: 50k"
-            className={`${INPUT_CLASS} text-base font-semibold tabular-nums`}
-          />
+          <div className="relative mt-1.5">
+            <input
+              id="tx-amount"
+              type="text"
+              inputMode="decimal"
+              required
+              autoFocus
+              value={amountRaw}
+              onChange={(e) => setAmountRaw(e.target.value)}
+              placeholder="Ví dụ: 50k"
+              className={`${INPUT_CLASS} mt-0 pr-24 text-base font-semibold tabular-nums`}
+            />
+            <div className="absolute top-1/2 right-1.5 flex -translate-y-1/2 items-center gap-1">
+              {(['k', 'tr'] as const).map((suffix) => (
+                <button
+                  key={suffix}
+                  type="button"
+                  onClick={() => {
+                    const cleaned = amountRaw.trim().replace(/(tr|k)$/i, '');
+                    if (!cleaned) return;
+                    setAmountRaw(`${cleaned}${suffix}`);
+                  }}
+                  aria-label={`Thêm hậu tố ${suffix}`}
+                  className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 active:scale-95 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+                >
+                  {suffix}
+                </button>
+              ))}
+            </div>
+          </div>
           {parsedAmount && (
             <p className="mt-1.5 text-xs font-medium text-accent-800 tabular-nums dark:text-accent-400">
               = {formatVnd(parsedAmount)}

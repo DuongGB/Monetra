@@ -107,7 +107,12 @@ export const transactions = pgTable(
         (${table.type} IN ('expense', 'income') AND ${table.categoryId} IS NOT NULL AND ${table.toWalletId} IS NULL)
       )`,
     ),
-    index('transactions_user_occurred_idx').on(table.userId, table.occurredAt.desc()),
+    index('transactions_user_occurred_idx').on(
+      table.userId,
+      table.occurredAt.desc(),
+      table.id.desc(),
+    ),
+    index('transactions_user_created_idx').on(table.userId, table.createdAt.desc()),
     index('transactions_user_category_occurred_idx').on(
       table.userId,
       table.categoryId,
@@ -133,19 +138,23 @@ export const defaultTransactionTypeEnum = pgEnum('default_transaction_type', [
   'income',
 ]);
 
-export const userPreferences = pgTable('user_preferences', {
-  userId: text('user_id')
-    .primaryKey()
-    .references(() => user.id, { onDelete: 'cascade' }),
-  theme: themePreferenceEnum('theme').notNull().default('system'),
-  accentColor: accentColorEnum('accent_color').notNull().default('emerald'),
-  hideBalancesByDefault: boolean('hide_balances_by_default').notNull().default(false),
-  defaultWalletId: uuid('default_wallet_id').references(() => wallets.id, {
-    onDelete: 'set null',
-  }),
-  defaultTransactionType: defaultTransactionTypeEnum('default_transaction_type')
-    .notNull()
-    .default('expense'),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-});
+export const userPreferences = pgTable(
+  'user_preferences',
+  {
+    userId: text('user_id')
+      .primaryKey()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    theme: themePreferenceEnum('theme').notNull().default('system'),
+    accentColor: accentColorEnum('accent_color').notNull().default('emerald'),
+    hideBalancesByDefault: boolean('hide_balances_by_default').notNull().default(false),
+    defaultWalletId: uuid('default_wallet_id').references(() => wallets.id, {
+      onDelete: 'set null',
+    }),
+    defaultTransactionType: defaultTransactionTypeEnum('default_transaction_type')
+      .notNull()
+      .default('expense'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('user_preferences_default_wallet_idx').on(table.defaultWalletId)],
+);

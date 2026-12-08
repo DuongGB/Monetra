@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { isForeignKeyViolation } from '@/db/errors';
 import { AppError } from '@/lib/result';
 import * as repo from './repository';
 import {
@@ -7,36 +8,13 @@ import {
   updatePreferencesSchema,
 } from './schema';
 
-async function sanitizeDefaultWallet(
-  userId: string,
-  prefs: UserPreferencesDto,
-): Promise<UserPreferencesDto> {
-  if (!prefs.defaultWalletId) {
-    return prefs;
-  }
-  const active = await repo.isActiveUserWallet(userId, prefs.defaultWalletId);
-  if (!active) {
-    return { ...prefs, defaultWalletId: null };
-  }
-  return prefs;
-}
-
 const getUserPreferencesCached = cache(async (userId: string): Promise<UserPreferencesDto> => {
   const row = await repo.findUserPreferences(userId);
-  if (!row) {
-    return { ...DEFAULT_USER_PREFERENCES };
-  }
-  return sanitizeDefaultWallet(userId, row);
+  return row ?? { ...DEFAULT_USER_PREFERENCES };
 });
 
 export async function getUserPreferences(userId: string): Promise<UserPreferencesDto> {
   return getUserPreferencesCached(userId);
-}
-
-function isForeignKeyViolation(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const err = error as { code?: unknown; cause?: { code?: unknown } };
-  return err.code === '23503' || err.cause?.code === '23503';
 }
 
 export async function updateUserPreferences(
@@ -62,8 +40,11 @@ export async function updateUserPreferences(
     throw error;
   }
 
-  if (updated.defaultWalletId) {
-    return sanitizeDefaultWallet(userId, updated);
+  if (input.defaultWalletId === undefined && updated.defaultWalletId) {
+    const active = await repo.isActiveUserWallet(userId, updated.defaultWalletId);
+    if (!active) {
+      return { ...updated, defaultWalletId: null };
+    }
   }
   return updated;
 }

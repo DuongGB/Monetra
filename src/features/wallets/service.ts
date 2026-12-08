@@ -1,29 +1,19 @@
 import { cache } from 'react';
 import { z } from 'zod';
+import { isForeignKeyViolation, isUniqueViolation } from '@/db/errors';
 import { AppError } from '@/lib/result';
 import * as repo from './repository';
 import { createWalletSchema, updateWalletSchema, type WalletDto } from './schema';
 
 const walletIdSchema = z.string().uuid('ID ví không hợp lệ');
 
-async function ensureWalletExists(userId: string, walletId: string): Promise<void> {
-  const existing = await repo.findWalletById(userId, walletId);
-  if (!existing) {
-    throw new AppError('NOT_FOUND', 'Không tìm thấy ví.');
-  }
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  const pgErr = error as { code?: string; cause?: { code?: string } };
-  return pgErr?.code === '23505' || pgErr?.cause?.code === '23505';
-}
-
-const listWalletsCached = cache((userId: string, includeArchived: boolean) =>
-  repo.listWalletsWithBalance(userId, includeArchived),
+const listAllWalletsCached = cache((userId: string) =>
+  repo.listWalletsWithBalance(userId, true),
 );
 
 export async function listWallets(userId: string, includeArchived = false): Promise<WalletDto[]> {
-  return listWalletsCached(userId, includeArchived);
+  const all = await listAllWalletsCached(userId);
+  return includeArchived ? all : all.filter((w) => w.archivedAt === null);
 }
 
 export async function createWallet(userId: string, rawInput: unknown): Promise<WalletDto> {
@@ -97,13 +87,18 @@ export async function unarchiveWallet(userId: string, id: string): Promise<void>
 
 export async function deleteWallet(userId: string, id: string): Promise<void> {
   const walletId = walletIdSchema.parse(id);
-  await ensureWalletExists(userId, walletId);
-  const hasTx = await repo.hasWalletTransactions(userId, walletId);
-  if (hasTx) {
-    throw new AppError(
-      'CONFLICT',
-      'Ví đã có giao dịch nên không thể xóa. Hãy chọn lưu trữ (ẩn) ví.',
-    );
+  try {
+    const deleted = await repo.deleteWalletRow(userId, walletId);
+    if (!deleted) {
+      throw new AppError('NOT_FOUND', 'Không tìm thấy ví.');
+    }
+  } catch (error) {
+    if (isForeignKeyViolation(error)) {
+      throw new AppError(
+        'CONFLICT',
+        'Ví đã có giao dịch nên không thể xóa. Hãy chọn lưu trữ (ẩn) ví.',
+      );
+    }
+    throw error;
   }
-  await repo.deleteWalletRow(userId, walletId);
 }

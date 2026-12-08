@@ -13,8 +13,22 @@ const PREFERENCES_COLUMNS = {
 
 export async function findUserPreferences(userId: string): Promise<UserPreferencesDto | null> {
   const [row] = await db
-    .select(PREFERENCES_COLUMNS)
+    .select({
+      theme: userPreferences.theme,
+      accentColor: userPreferences.accentColor,
+      hideBalancesByDefault: userPreferences.hideBalancesByDefault,
+      defaultWalletId: wallets.id,
+      defaultTransactionType: userPreferences.defaultTransactionType,
+    })
     .from(userPreferences)
+    .leftJoin(
+      wallets,
+      and(
+        eq(wallets.id, userPreferences.defaultWalletId),
+        eq(wallets.userId, userPreferences.userId),
+        isNull(wallets.archivedAt),
+      ),
+    )
     .where(eq(userPreferences.userId, userId))
     .limit(1);
   return row ?? null;

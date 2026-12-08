@@ -1,7 +1,7 @@
 'use client';
 
 import { Calendar, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   formatLocalDateTimeVi,
   formatYmdVi,
@@ -14,18 +14,14 @@ import {
 const BASE_INPUT_CLASS =
   'min-h-11 w-full rounded-xl border border-stone-300 bg-white py-2 pr-10 pl-3 text-base text-stone-900 tabular-nums placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:min-h-0 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400';
 
-function triggerNativePicker(input: HTMLInputElement | null) {
-  if (!input) return;
+function tryShowPicker(input: HTMLInputElement) {
   if (typeof input.showPicker === 'function') {
     try {
       input.showPicker();
-      return;
     } catch {
-      // Fallback to focus/click below
+      // Native tap/click handles opening on iOS Safari and browsers without showPicker
     }
   }
-  input.focus();
-  input.click();
 }
 
 interface DateInputViProps {
@@ -45,7 +41,6 @@ export function DateInputVi({
 }: DateInputViProps) {
   const [ymd, setYmd] = useState(defaultValue);
   const [text, setText] = useState(() => (defaultValue ? formatYmdVi(defaultValue) : ''));
-  const pickerRef = useRef<HTMLInputElement>(null);
 
   function handleTextChange(next: string) {
     setText(next);
@@ -69,7 +64,6 @@ export function DateInputVi({
       <input type="hidden" name={name} value={ymd} />
       <input
         type="text"
-        inputMode="numeric"
         aria-label={ariaLabel}
         placeholder="dd/mm/yyyy"
         required={required}
@@ -78,23 +72,17 @@ export function DateInputVi({
         onBlur={handleBlur}
         className={`${BASE_INPUT_CLASS} py-1.5 dark:bg-stone-900`}
       />
-      <button
-        type="button"
-        onClick={() => triggerNativePicker(pickerRef.current)}
-        aria-label={`Chọn lịch ${ariaLabel}`}
-        className="absolute top-1/2 right-1.5 flex h-8 w-8 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
-      >
-        <Calendar className="h-4 w-4" />
-      </button>
-      <input
-        ref={pickerRef}
-        type="date"
-        tabIndex={-1}
-        aria-hidden="true"
-        value={ymd}
-        onChange={(e) => handlePickerChange(e.target.value)}
-        className="pointer-events-none absolute inset-0 h-0 w-0 opacity-0"
-      />
+      <div className="absolute top-1/2 right-1.5 flex h-8 w-8 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100">
+        <Calendar aria-hidden="true" className="h-4 w-4" />
+        <input
+          type="date"
+          aria-label={`Chọn lịch ${ariaLabel}`}
+          value={ymd}
+          onClick={(e) => tryShowPicker(e.currentTarget)}
+          onChange={(e) => handlePickerChange(e.target.value)}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        />
+      </div>
     </div>
   );
 }
@@ -114,24 +102,25 @@ export function DateTimeInputVi({
   required = false,
   className = '',
 }: DateTimeInputViProps) {
-  const [text, setText] = useState(() => (value ? formatLocalDateTimeVi(value) : ''));
-  const pickerRef = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const displayText = draft ?? (value ? formatLocalDateTimeVi(value) : '');
 
   function handleTextChange(next: string) {
-    setText(next);
+    setDraft(next);
     const parsed = parseDateTimeViToLocalIso(next);
     onChange(parsed ?? '');
   }
 
   function handleBlur() {
     if (value) {
-      setText(formatLocalDateTimeVi(value));
+      setDraft(null);
     }
   }
 
   function handlePickerChange(nextLocalIso: string) {
+    setDraft(null);
     onChange(nextLocalIso);
-    setText(nextLocalIso ? formatLocalDateTimeVi(nextLocalIso) : '');
   }
 
   return (
@@ -139,31 +128,24 @@ export function DateTimeInputVi({
       <input
         id={id}
         type="text"
-        inputMode="numeric"
         placeholder="dd/mm/yyyy HH:mm"
         required={required}
-        value={text}
+        value={displayText}
         onChange={(e) => handleTextChange(e.target.value)}
         onBlur={handleBlur}
         className={BASE_INPUT_CLASS}
       />
-      <button
-        type="button"
-        onClick={() => triggerNativePicker(pickerRef.current)}
-        aria-label="Chọn ngày và giờ"
-        className="absolute top-1/2 right-1.5 flex h-8 w-8 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
-      >
-        <Calendar className="h-4 w-4" />
-      </button>
-      <input
-        ref={pickerRef}
-        type="datetime-local"
-        tabIndex={-1}
-        aria-hidden="true"
-        value={value}
-        onChange={(e) => handlePickerChange(e.target.value)}
-        className="pointer-events-none absolute inset-0 h-0 w-0 opacity-0"
-      />
+      <div className="absolute top-1/2 right-1.5 flex h-8 w-8 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100">
+        <Calendar aria-hidden="true" className="h-4 w-4" />
+        <input
+          type="datetime-local"
+          aria-label="Chọn ngày và giờ"
+          value={value}
+          onClick={(e) => tryShowPicker(e.currentTarget)}
+          onChange={(e) => handlePickerChange(e.target.value)}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        />
+      </div>
     </div>
   );
 }
@@ -177,7 +159,6 @@ interface MonthInputViProps {
 
 export function MonthInputVi({ ariaLabel, value, onChange, className = '' }: MonthInputViProps) {
   const [draft, setDraft] = useState<string | null>(null);
-  const pickerRef = useRef<HTMLInputElement>(null);
 
   const displayText = draft ?? (value ? formatYmVi(value) : '');
 
@@ -212,7 +193,6 @@ export function MonthInputVi({ ariaLabel, value, onChange, className = '' }: Mon
     <div className={`relative w-full ${className}`}>
       <input
         type="text"
-        inputMode="numeric"
         aria-label={ariaLabel}
         placeholder="Tháng"
         value={displayText}
@@ -231,24 +211,18 @@ export function MonthInputVi({ ariaLabel, value, onChange, className = '' }: Mon
             <X className="h-3.5 w-3.5" />
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => triggerNativePicker(pickerRef.current)}
-          aria-label={`Chọn lịch ${ariaLabel}`}
-          className="flex h-8 w-8 touch-manipulation items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
-        >
-          <Calendar className="h-4 w-4" />
-        </button>
+        <div className="relative flex h-8 w-8 touch-manipulation items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100">
+          <Calendar aria-hidden="true" className="h-4 w-4" />
+          <input
+            type="month"
+            aria-label={`Chọn lịch ${ariaLabel}`}
+            value={value}
+            onClick={(e) => tryShowPicker(e.currentTarget)}
+            onChange={(e) => handlePickerChange(e.target.value)}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
+        </div>
       </div>
-      <input
-        ref={pickerRef}
-        type="month"
-        tabIndex={-1}
-        aria-hidden="true"
-        value={value}
-        onChange={(e) => handlePickerChange(e.target.value)}
-        className="pointer-events-none absolute inset-0 h-0 w-0 opacity-0"
-      />
     </div>
   );
 }

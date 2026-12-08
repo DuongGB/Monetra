@@ -8,11 +8,14 @@ import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state';
 import { DateInputVi } from '@/components/ui/date-input-vi';
 import type { ReportData } from '@/features/reports/schema';
+import {
+  TransactionDetailDialog,
+  type TransactionDetailItem,
+} from '@/features/transactions/components/transaction-detail-dialog';
 import type { WalletDto } from '@/features/wallets/schema';
-import { formatDateVi, type PeriodPreset } from '@/lib/date';
+import { formatDateTimeVi, type PeriodPreset } from '@/lib/date';
 import { formatVnd } from '@/lib/money';
-import { ExpenseDonut } from './expense-donut';
-import { TrendBarChart } from './trend-bar-chart';
+import { DynamicExpenseDonut, DynamicTrendBarChart } from './dynamic-charts';
 
 interface ReportsViewProps {
   report: ReportData;
@@ -39,7 +42,13 @@ function formatDelta(val: number | null): string {
 
 export function ReportsView({ report, wallets, preset, from, to, walletId }: ReportsViewProps) {
   const router = useRouter();
+  const [prevPreset, setPrevPreset] = useState(preset);
   const [customOpen, setCustomOpen] = useState(preset === 'custom');
+  const [viewingTx, setViewingTx] = useState<TransactionDetailItem | null>(null);
+  if (preset !== prevPreset) {
+    setPrevPreset(preset);
+    setCustomOpen(preset === 'custom');
+  }
   const isCustomActive = customOpen || preset === 'custom';
 
   function navigate(nextPreset: PeriodPreset, nextWalletId?: string, nextFrom?: string, nextTo?: string) {
@@ -233,7 +242,7 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           </div>
         ) : (
           <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-center">
-            <ExpenseDonut
+            <DynamicExpenseDonut
               items={report.expenseChartSlices}
               centerLabel={formatVnd(report.summary.expense)}
             />
@@ -299,7 +308,7 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           </p>
         ) : (
           <div className="mt-4">
-            <TrendBarChart data={report.trend} />
+            <DynamicTrendBarChart data={report.trend} />
           </div>
         )}
       </section>
@@ -314,19 +323,36 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           ) : (
             <ul className="mt-3 divide-y divide-stone-100 text-sm dark:divide-stone-800/80">
               {report.topExpenses.map((tx) => (
-                <li key={tx.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-stone-900 dark:text-stone-100">
-                      {tx.categoryName}
-                    </p>
-                    <p className="truncate text-xs text-stone-500 dark:text-stone-400">
-                      {formatDateVi(new Date(tx.occurredAt))} · {tx.walletName}
-                      {tx.note ? ` · ${tx.note}` : ''}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-semibold text-rose-700 tabular-nums dark:text-rose-400">
-                    {formatVnd(tx.amount)}
-                  </span>
+                <li key={tx.id} className="py-1 first:pt-0 last:pb-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setViewingTx({
+                        id: tx.id,
+                        type: 'expense',
+                        amount: tx.amount,
+                        walletName: tx.walletName,
+                        categoryName: tx.categoryName,
+                        categoryColor: tx.categoryColor,
+                        occurredAt: tx.occurredAt,
+                        note: tx.note,
+                      })
+                    }
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:hover:bg-stone-800/50 dark:focus-visible:ring-accent-400"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-stone-900 dark:text-stone-100">
+                        {tx.categoryName}
+                      </p>
+                      <p className="truncate text-xs text-stone-500 tabular-nums dark:text-stone-400">
+                        {formatDateTimeVi(new Date(tx.occurredAt))} · {tx.walletName}
+                        {tx.note ? ` · ${tx.note}` : ''}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-semibold text-rose-700 tabular-nums dark:text-rose-400">
+                      {formatVnd(tx.amount)}
+                    </span>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -361,6 +387,8 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           )}
         </section>
       </div>
+
+      <TransactionDetailDialog transaction={viewingTx} onClose={() => setViewingTx(null)} />
     </div>
   );
 }

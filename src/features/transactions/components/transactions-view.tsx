@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state';
 import { AlertDialog } from '@/components/ui/alert-dialog';
@@ -20,8 +20,9 @@ import type { CategoryDto } from '@/features/categories/schema';
 import { deleteTransactionAction, loadMoreTransactionsAction } from '@/features/transactions/actions';
 import type { TransactionDto, TransactionType } from '@/features/transactions/schema';
 import type { WalletDto } from '@/features/wallets/schema';
-import { formatDateVi } from '@/lib/date';
+import { formatDateVi, formatTimeVi } from '@/lib/date';
 import { formatVnd } from '@/lib/money';
+import { TransactionDetailDialog } from './transaction-detail-dialog';
 import { TransactionFormSheet } from './transaction-form-sheet';
 
 interface TransactionsViewProps {
@@ -48,17 +49,36 @@ export function TransactionsView({
   filters,
 }: TransactionsViewProps) {
   const router = useRouter();
+  const [prevInitialItems, setPrevInitialItems] = useState(initialItems);
   const [items, setItems] = useState(initialItems);
   const [cursor, setCursor] = useState(initialCursor);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [viewing, setViewing] = useState<TransactionDto | null>(null);
   const [editing, setEditing] = useState<TransactionDto | null>(null);
   const [deletingTx, setDeletingTx] = useState<TransactionDto | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  if (initialItems !== prevInitialItems) {
+    setPrevInitialItems(initialItems);
+    setItems(initialItems);
+    setCursor(initialCursor);
+  }
+
   const hasFilters = Boolean(filters.month || filters.walletId || filters.categoryId || filters.type);
-  const activeWallets = wallets.filter((w) => !w.archivedAt);
-  const archivedWallets = wallets.filter((w) => Boolean(w.archivedAt));
-  const activeCategories = categories.filter((c) => !c.archivedAt);
-  const archivedCategories = categories.filter((c) => Boolean(c.archivedAt));
+  const { activeWallets, archivedWallets } = useMemo(
+    () => ({
+      activeWallets: wallets.filter((w) => !w.archivedAt),
+      archivedWallets: wallets.filter((w) => Boolean(w.archivedAt)),
+    }),
+    [wallets],
+  );
+  const { activeCategories, archivedCategories } = useMemo(
+    () => ({
+      activeCategories: categories.filter((c) => !c.archivedAt),
+      archivedCategories: categories.filter((c) => Boolean(c.archivedAt)),
+    }),
+    [categories],
+  );
   const selectedArchivedWallet = filters.walletId
     ? archivedWallets.find((w) => w.id === filters.walletId) ?? null
     : null;
@@ -78,7 +98,7 @@ export function TransactionsView({
   }
 
   async function onLoadMore() {
-    if (!cursor) return;
+    if (!cursor || loadingMore) return;
     setLoadingMore(true);
     try {
       let start: string | undefined;
@@ -106,13 +126,15 @@ export function TransactionsView({
       }
       setItems((prev) => [...prev, ...res.data.items]);
       setCursor(res.data.nextCursor);
+    } catch {
+      toast.error('Không thể tải thêm giao dịch. Vui lòng thử lại.');
     } finally {
       setLoadingMore(false);
     }
   }
 
   async function confirmDelete() {
-    if (!deletingTx) return;
+    if (!deletingTx || deleting) return;
     setDeleting(true);
     try {
       const res = await deleteTransactionAction(deletingTx.id);
@@ -123,20 +145,25 @@ export function TransactionsView({
       setItems((prev) => prev.filter((t) => t.id !== deletingTx.id));
       toast.success('Đã xóa giao dịch.');
       setDeletingTx(null);
+    } catch {
+      toast.error('Không thể xóa giao dịch. Vui lòng thử lại.');
     } finally {
       setDeleting(false);
     }
   }
 
-  const groups = new Map<string, { items: TransactionDto[]; net: number }>();
-  for (const tx of items) {
-    const key = formatDateVi(new Date(tx.occurredAt));
-    const entry = groups.get(key) ?? { items: [], net: 0 };
-    entry.items.push(tx);
-    if (tx.type === 'income') entry.net += tx.amount;
-    if (tx.type === 'expense') entry.net -= tx.amount;
-    groups.set(key, entry);
-  }
+  const groups = useMemo(() => {
+    const map = new Map<string, { items: TransactionDto[]; net: number }>();
+    for (const tx of items) {
+      const key = formatDateVi(new Date(tx.occurredAt));
+      const entry = map.get(key) ?? { items: [], net: 0 };
+      entry.items.push(tx);
+      if (tx.type === 'income') entry.net += tx.amount;
+      if (tx.type === 'expense') entry.net -= tx.amount;
+      map.set(key, entry);
+    }
+    return map;
+  }, [items]);
 
   return (
     <div className="space-y-6">
@@ -318,7 +345,11 @@ export function TransactionsView({
                       key={tx.id}
                       className="flex flex-col gap-2 px-4 py-3 text-sm transition-colors hover:bg-stone-50/70 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-3.5 dark:hover:bg-stone-800/40"
                     >
-                      <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setViewing(tx)}
+                        className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
+                      >
                         <div className="flex min-w-0 flex-1 items-center gap-3">
                           <span
                             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
@@ -343,8 +374,8 @@ export function TransactionsView({
                                 ? `${tx.walletName} → ${tx.toWalletName}`
                                 : tx.categoryName}
                             </p>
-                            <p className="truncate text-xs text-stone-500 dark:text-stone-400">
-                              {tx.walletName}
+                            <p className="truncate text-xs text-stone-500 tabular-nums dark:text-stone-400">
+                              {formatTimeVi(new Date(tx.occurredAt))} · {tx.walletName}
                               {tx.note ? ` · ${tx.note}` : ''}
                             </p>
                           </div>
@@ -353,7 +384,7 @@ export function TransactionsView({
                         <span className={`shrink-0 font-semibold tabular-nums sm:hidden ${amountToneClass}`}>
                           {formattedAmount}
                         </span>
-                      </div>
+                      </button>
 
                       <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
                         <span className={`hidden shrink-0 font-semibold tabular-nums sm:inline ${amountToneClass}`}>
@@ -397,6 +428,29 @@ export function TransactionsView({
           )}
         </div>
       )}
+
+      <TransactionDetailDialog
+        transaction={viewing}
+        onClose={() => setViewing(null)}
+        onEdit={
+          viewing
+            ? () => {
+                const target = viewing;
+                setViewing(null);
+                setEditing(target);
+              }
+            : undefined
+        }
+        onDelete={
+          viewing
+            ? () => {
+                const target = viewing;
+                setViewing(null);
+                setDeletingTx(target);
+              }
+            : undefined
+        }
+      />
 
       <TransactionFormSheet
         open={Boolean(editing)}
