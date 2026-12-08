@@ -29,20 +29,49 @@ test('user profile, personalization preferences, password change, and sign-in fl
 
   await page.reload();
   await expect(page.getByLabel('Tên hiển thị', { exact: true })).toHaveValue('Minh Anh');
+  await expect(page.locator('aside')).toContainText('Minh Anh');
 
-  // 3. Select Accent Color 'Xanh dương' and verify data-accent="blue"
+  // 3. Select Dark theme ('Tối') and verify .dark persists across reload
+  const darkThemeButton = page
+    .getByRole('group', { name: 'Giao diện' })
+    .getByRole('button', { name: 'Tối', exact: true });
+  await Promise.all([waitForPreferencesSave(), darkThemeButton.click()]);
+  await expect(darkThemeButton).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+
+  // 4. Create a new wallet 'Vietcombank' on /wallets
+  await page.goto('/wallets');
+  await page.getByRole('button', { name: 'Thêm ví' }).click();
+  const walletDialog = page.getByRole('dialog');
+  await walletDialog.getByLabel('Tên ví', { exact: true }).fill('Vietcombank');
+  await walletDialog.getByLabel('Số dư ban đầu (VND)', { exact: true }).fill('2500000');
+  await walletDialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Đã thêm ví mới.').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vietcombank' })).toBeVisible();
+
+  // 5. Return to /settings: select accent 'Xanh dương', Privacy Mode, default wallet 'Vietcombank', and default type 'Thu nhập'
+  await page.goto('/settings');
+
   await Promise.all([
     waitForPreferencesSave(),
     page.getByRole('button', { name: 'Xanh dương' }).click(),
   ]);
   await expect(page.locator('html')).toHaveAttribute('data-accent', 'blue');
 
-  // 4. Toggle Privacy Mode switch and verify aria-checked="true"
   const privacySwitch = page.getByRole('switch', { name: /Ẩn số dư mặc định/ });
   await Promise.all([waitForPreferencesSave(), privacySwitch.click()]);
   await expect(privacySwitch).toHaveAttribute('aria-checked', 'true');
 
-  // 5. Select default transaction type 'Thu nhập'
+  const defaultWalletSelect = page.getByLabel('Ví mặc định khi thêm giao dịch', { exact: true });
+  await Promise.all([
+    waitForPreferencesSave(),
+    defaultWalletSelect.selectOption({ label: 'Vietcombank' }),
+  ]);
+  await expect(defaultWalletSelect.locator('option:checked')).toHaveText('Vietcombank');
+
   const incomeOption = page.getByRole('button', { name: 'Thu nhập', exact: true });
   await Promise.all([waitForPreferencesSave(), incomeOption.click()]);
   await expect(incomeOption).toHaveAttribute('aria-pressed', 'true');
@@ -50,15 +79,36 @@ test('user profile, personalization preferences, password change, and sign-in fl
   // 6. Navigate to / and verify accent + masked balance
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-accent', 'blue');
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
   await expect(page.getByLabel('Số dư đang ẩn').first()).toBeVisible();
 
-  // 7. Open 'Thêm giao dịch' sheet, verify 'Thu nhập' tab is selected, close with Escape
+  // 7. Open 'Thêm giao dịch' sheet, verify 'Vietcombank' AND 'Thu nhập' are pre-populated, and create a transaction
   await page.getByRole('button', { name: 'Thêm giao dịch' }).first().click();
-  await expect(page.getByRole('tab', { name: 'Thu nhập' })).toHaveAttribute('aria-selected', 'true');
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toBeHidden();
+  const txDialog = page.getByRole('dialog');
+  await expect(txDialog.getByRole('tab', { name: 'Thu nhập' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(txDialog.getByLabel('Ví', { exact: true }).locator('option:checked')).toHaveText(
+    'Vietcombank',
+  );
+  await txDialog.getByLabel(/Số tiền/).fill('500000');
+  await txDialog.getByRole('button', { name: 'Lưu giao dịch' }).click();
+  await expect(txDialog).toBeHidden();
 
-  // 8. Navigate back to /settings and change password
+  // 8. On /wallets, verify balances are masked when Privacy Mode is on, and quick eye button unmasks them
+  await page.goto('/wallets');
+  await expect(page.getByLabel('Số dư đang ẩn').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Hiện số dư' }).first().click();
+  await expect(page.getByLabel('Số dư đang ẩn')).toHaveCount(0);
+  await expect(page.getByText(/3\.000\.000/).first()).toBeVisible();
+
+  // 9. On /transactions, verify transaction amounts are NOT masked even when Privacy Mode is on
+  await page.goto('/transactions');
+  await expect(page.getByLabel('Số dư đang ẩn')).toHaveCount(0);
+  await expect(page.getByText(/\+500\.000/).first()).toBeVisible();
+
+  // 10. Navigate back to /settings and change password
   await page.goto('/settings');
   await page.getByLabel('Mật khẩu hiện tại', { exact: true }).fill(initialPassword);
   await page.getByLabel('Mật khẩu mới', { exact: true }).fill(newPassword);
@@ -66,7 +116,7 @@ test('user profile, personalization preferences, password change, and sign-in fl
   await page.getByRole('button', { name: 'Đổi mật khẩu' }).click();
   await expect(page.getByText('Đã đổi mật khẩu thành công.').first()).toBeVisible();
 
-  // 9. Sign out, verify redirect to /login, sign back in with new password
+  // 11. Sign out, verify redirect to /login, sign back in with new password
   await page.getByRole('button', { name: 'Đăng xuất' }).first().click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Đăng xuất' }).click();
   await expect(page).toHaveURL('/login');

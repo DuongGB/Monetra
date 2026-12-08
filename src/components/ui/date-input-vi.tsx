@@ -12,7 +12,7 @@ import {
 } from '@/lib/date';
 
 const BASE_INPUT_CLASS =
-  'min-h-11 w-full rounded-xl border border-stone-300 bg-white py-2 pr-10 pl-3 text-base text-stone-900 tabular-nums placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 sm:min-h-0 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400';
+  'min-h-11 w-full rounded-xl border border-stone-300 bg-white py-2 pr-10 pl-3 text-base text-stone-900 tabular-nums placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:min-h-0 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400';
 
 function triggerNativePicker(input: HTMLInputElement | null) {
   if (!input) return;

@@ -38,7 +38,7 @@ interface TransactionsViewProps {
 }
 
 const FILTER_CONTROL_CLASS =
-  'min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 sm:min-h-0 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:focus:border-emerald-400';
+  'min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:min-h-0 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:focus:border-accent-400';
 
 export function TransactionsView({
   initialItems,
@@ -363,7 +363,7 @@ export function TransactionsView({
                           type="button"
                           onClick={() => setEditing(tx)}
                           aria-label="Sửa giao dịch"
-                          className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl bg-stone-100/80 text-stone-600 transition-colors hover:bg-stone-200/80 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:h-8 sm:w-8 sm:bg-transparent sm:text-stone-500 sm:hover:bg-stone-100 dark:bg-stone-800/70 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-stone-100 sm:dark:bg-transparent sm:dark:text-stone-400"
+                          className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl bg-stone-100/80 text-stone-600 transition-colors hover:bg-stone-200/80 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 sm:h-8 sm:w-8 sm:bg-transparent sm:text-stone-500 sm:hover:bg-stone-100 dark:bg-stone-800/70 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-stone-100 dark:focus-visible:ring-accent-400 sm:dark:bg-transparent sm:dark:text-stone-400"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
@@ -389,7 +389,7 @@ export function TransactionsView({
                 type="button"
                 disabled={loadingMore}
                 onClick={onLoadMore}
-                className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
+                className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800 dark:focus-visible:ring-accent-400"
               >
                 {loadingMore ? 'Đang tải...' : 'Tải thêm'}
               </button>

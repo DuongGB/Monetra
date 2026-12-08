@@ -165,7 +165,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400"
+                  className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
                   placeholder="Nguyễn Văn A"
                 />
               </div>
@@ -185,7 +185,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400"
+                className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
                 placeholder="ban@example.com"
               />
             </div>
@@ -206,7 +206,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-11 pl-3.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400"
+                  className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-11 pl-3.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
                   placeholder="Ít nhất 8 ký tự"
                 />
                 <button
@@ -232,7 +232,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             <button
               type="submit"
               disabled={pending}
-              className="w-full rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-950/15 transition-all hover:bg-emerald-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:focus-visible:ring-offset-stone-900"
+              className="w-full rounded-xl bg-accent-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-accent-950/15 transition-all hover:bg-accent-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900"
             >
               {pending ? 'Đang xử lý...' : mode === 'register' ? 'Đăng ký' : 'Đăng nhập'}
             </button>
@@ -244,7 +244,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 Đã có tài khoản?{' '}
                 <Link
                   href="/login"
-                  className="font-semibold text-emerald-800 hover:underline dark:text-emerald-400"
+                  className="font-semibold text-accent-800 hover:underline dark:text-accent-400"
                 >
                   Đăng nhập
                 </Link>
@@ -254,7 +254,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 Chưa có tài khoản?{' '}
                 <Link
                   href="/register"
-                  className="font-semibold text-emerald-800 hover:underline dark:text-emerald-400"
+                  className="font-semibold text-accent-800 hover:underline dark:text-accent-400"
                 >
                   Đăng ký ngay
                 </Link>

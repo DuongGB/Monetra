@@ -23,7 +23,7 @@ const ACCENT_STORAGE_KEY = 'monetra-accent';
 
 type PreferenceField = keyof UserPreferencesDto;
 
-function createInitialFieldReqIds(): Record<PreferenceField, number> {
+function createInitialFieldCounts(): Record<PreferenceField, number> {
   return {
     theme: 0,
     accentColor: 0,
@@ -31,6 +31,16 @@ function createInitialFieldReqIds(): Record<PreferenceField, number> {
     defaultWalletId: 0,
     defaultTransactionType: 0,
   };
+}
+
+function arePreferencesEqual(a: UserPreferencesDto, b: UserPreferencesDto): boolean {
+  return (
+    a.theme === b.theme &&
+    a.accentColor === b.accentColor &&
+    a.hideBalancesByDefault === b.hideBalancesByDefault &&
+    a.defaultWalletId === b.defaultWalletId &&
+    a.defaultTransactionType === b.defaultTransactionType
+  );
 }
 
 function normalizePreferences(dto: UserPreferencesDto): UserPreferencesDto {
@@ -75,21 +85,97 @@ export function UserPreferencesProvider({
   children,
 }: UserPreferencesProviderProps) {
   const { setTheme } = useTheme();
-  const [preferences, setPreferences] = useState<UserPreferencesDto>(() =>
-    normalizePreferences(initialPreferences),
-  );
+  const normalizedInitial = normalizePreferences(initialPreferences);
+  const [prevInitial, setPrevInitial] = useState<UserPreferencesDto>(normalizedInitial);
+  const [preferences, setPreferences] = useState<UserPreferencesDto>(normalizedInitial);
   const [balancesHidden, setBalancesHiddenState] = useState<boolean>(
-    initialPreferences.hideBalancesByDefault,
+    normalizedInitial.hideBalancesByDefault,
   );
   const [pendingCount, setPendingCount] = useState<number>(0);
+  const [inFlightFields, setInFlightFields] = useState<Record<PreferenceField, number>>(
+    createInitialFieldCounts,
+  );
+
+  if (!arePreferencesEqual(prevInitial, normalizedInitial)) {
+    setPrevInitial(normalizedInitial);
+    setPreferences((current) => {
+      const next: UserPreferencesDto = { ...current };
+      let changed = false;
+
+      if (inFlightFields.theme === 0 && current.theme !== normalizedInitial.theme) {
+        next.theme = normalizedInitial.theme;
+        changed = true;
+      }
+      if (inFlightFields.accentColor === 0 && current.accentColor !== normalizedInitial.accentColor) {
+        next.accentColor = normalizedInitial.accentColor;
+        changed = true;
+      }
+      if (
+        inFlightFields.hideBalancesByDefault === 0 &&
+        current.hideBalancesByDefault !== normalizedInitial.hideBalancesByDefault
+      ) {
+        next.hideBalancesByDefault = normalizedInitial.hideBalancesByDefault;
+        changed = true;
+      }
+      if (
+        inFlightFields.defaultWalletId === 0 &&
+        current.defaultWalletId !== normalizedInitial.defaultWalletId
+      ) {
+        next.defaultWalletId = normalizedInitial.defaultWalletId;
+        changed = true;
+      }
+      if (
+        inFlightFields.defaultTransactionType === 0 &&
+        current.defaultTransactionType !== normalizedInitial.defaultTransactionType
+      ) {
+        next.defaultTransactionType = normalizedInitial.defaultTransactionType;
+        changed = true;
+      }
+
+      return changed ? next : current;
+    });
+  }
 
   const preferencesRef = useRef<UserPreferencesDto>(preferences);
   const committedRef = useRef<UserPreferencesDto>(preferences);
   const balancesHiddenRef = useRef<boolean>(balancesHidden);
   const reqSeqRef = useRef<number>(0);
-  const fieldReqIdRef = useRef<Record<PreferenceField, number>>(createInitialFieldReqIds());
-  const committedReqIdRef = useRef<Record<PreferenceField, number>>(createInitialFieldReqIds());
+  const fieldReqIdRef = useRef<Record<PreferenceField, number>>(createInitialFieldCounts());
+  const committedReqIdRef = useRef<Record<PreferenceField, number>>(createInitialFieldCounts());
+  const inFlightFieldsRef = useRef<Record<PreferenceField, number>>(createInitialFieldCounts());
   const balancesHiddenReqIdRef = useRef<number>(0);
+
+  const initialTheme = normalizedInitial.theme;
+  const initialAccentColor = normalizedInitial.accentColor;
+  const initialHideBalances = normalizedInitial.hideBalancesByDefault;
+  const initialDefaultWalletId = normalizedInitial.defaultWalletId;
+  const initialDefaultTxType = normalizedInitial.defaultTransactionType;
+
+  useEffect(() => {
+    const nextCommitted: UserPreferencesDto = { ...committedRef.current };
+    if (inFlightFieldsRef.current.theme === 0) {
+      nextCommitted.theme = initialTheme;
+    }
+    if (inFlightFieldsRef.current.accentColor === 0) {
+      nextCommitted.accentColor = initialAccentColor;
+    }
+    if (inFlightFieldsRef.current.hideBalancesByDefault === 0) {
+      nextCommitted.hideBalancesByDefault = initialHideBalances;
+    }
+    if (inFlightFieldsRef.current.defaultWalletId === 0) {
+      nextCommitted.defaultWalletId = initialDefaultWalletId;
+    }
+    if (inFlightFieldsRef.current.defaultTransactionType === 0) {
+      nextCommitted.defaultTransactionType = initialDefaultTxType;
+    }
+    committedRef.current = nextCommitted;
+  }, [
+    initialTheme,
+    initialAccentColor,
+    initialHideBalances,
+    initialDefaultWalletId,
+    initialDefaultTxType,
+  ]);
 
   useEffect(() => {
     preferencesRef.current = preferences;
@@ -132,25 +218,44 @@ export function UserPreferencesProvider({
         accentColor: parseAccentColor(patch.accentColor ?? prev.accentColor),
       };
 
+      const patchedFields: PreferenceField[] = [];
       if (patch.theme !== undefined) {
+        patchedFields.push('theme');
         fieldReqIdRef.current.theme = reqId;
         setTheme(patch.theme);
       }
       if (patch.accentColor !== undefined) {
+        patchedFields.push('accentColor');
         fieldReqIdRef.current.accentColor = reqId;
         applyAccentColor(next.accentColor);
       }
       if (patch.hideBalancesByDefault !== undefined) {
+        patchedFields.push('hideBalancesByDefault');
         fieldReqIdRef.current.hideBalancesByDefault = reqId;
         balancesHiddenReqIdRef.current = reqId;
         balancesHiddenRef.current = patch.hideBalancesByDefault;
         setBalancesHiddenState(patch.hideBalancesByDefault);
       }
       if (patch.defaultWalletId !== undefined) {
+        patchedFields.push('defaultWalletId');
         fieldReqIdRef.current.defaultWalletId = reqId;
       }
       if (patch.defaultTransactionType !== undefined) {
+        patchedFields.push('defaultTransactionType');
         fieldReqIdRef.current.defaultTransactionType = reqId;
+      }
+
+      for (const field of patchedFields) {
+        inFlightFieldsRef.current[field] += 1;
+      }
+      if (patchedFields.length > 0) {
+        setInFlightFields((prevCounts) => {
+          const nextCounts = { ...prevCounts };
+          for (const field of patchedFields) {
+            nextCounts[field] += 1;
+          }
+          return nextCounts;
+        });
       }
 
       preferencesRef.current = next;
@@ -252,6 +357,17 @@ export function UserPreferencesProvider({
               merged.defaultWalletId = normalized.defaultWalletId;
               changed = true;
             }
+          } else if (
+            normalized.defaultWalletId === null &&
+            inFlightFieldsRef.current.defaultWalletId === 0 &&
+            fieldReqIdRef.current.defaultWalletId < reqId &&
+            (nextCommitted.defaultWalletId !== null || merged.defaultWalletId !== null)
+          ) {
+            nextCommitted.defaultWalletId = null;
+            if (merged.defaultWalletId !== null) {
+              merged.defaultWalletId = null;
+              changed = true;
+            }
           }
           if (patch.defaultTransactionType !== undefined) {
             if (reqId > committedReqIdRef.current.defaultTransactionType) {
@@ -284,6 +400,18 @@ export function UserPreferencesProvider({
           },
         };
       } finally {
+        for (const field of patchedFields) {
+          inFlightFieldsRef.current[field] = Math.max(0, inFlightFieldsRef.current[field] - 1);
+        }
+        if (patchedFields.length > 0) {
+          setInFlightFields((prevCounts) => {
+            const nextCounts = { ...prevCounts };
+            for (const field of patchedFields) {
+              nextCounts[field] = Math.max(0, nextCounts[field] - 1);
+            }
+            return nextCounts;
+          });
+        }
         setPendingCount((count) => Math.max(0, count - 1));
       }
     },

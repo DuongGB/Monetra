@@ -13,7 +13,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className="mt-5 rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-950 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+        className="mt-5 rounded-xl bg-accent-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-950"
       >
         Về trang chủ
       </Link>

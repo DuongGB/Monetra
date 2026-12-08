@@ -118,7 +118,7 @@ export default function GuidePage() {
     <div className="space-y-5 sm:space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-accent-50 px-3 py-1 text-xs font-semibold text-accent-800 dark:bg-accent-950/70 dark:text-accent-300">
             <BookOpen className="h-3.5 w-3.5" />
             <span>Tài liệu hướng dẫn</span>
           </div>
@@ -153,7 +153,7 @@ export default function GuidePage() {
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-400">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-50 text-accent-800 dark:bg-accent-950/70 dark:text-accent-400">
                       <Icon className="h-5 w-5" />
                     </span>
                     <span className="text-xs font-bold tracking-wider text-stone-400 tabular-nums dark:text-stone-500">
@@ -169,7 +169,7 @@ export default function GuidePage() {
                 </div>
                 <Link
                   href={item.href}
-                  className="mt-4 inline-flex touch-manipulation items-center gap-1.5 text-sm font-semibold text-emerald-800 underline-offset-4 hover:underline dark:text-emerald-400"
+                  className="mt-4 inline-flex touch-manipulation items-center gap-1.5 text-sm font-semibold text-accent-800 underline-offset-4 hover:underline dark:text-accent-400"
                 >
                   <span>{item.cta}</span>
                   <ArrowRight className="h-4 w-4" />
@@ -184,7 +184,7 @@ export default function GuidePage() {
       <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
         <section className="card-surface min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5 lg:col-span-7 dark:border-stone-800/90 dark:bg-stone-900">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-400">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-800 dark:bg-accent-950/70 dark:text-accent-400">
               <Zap className="h-4 w-4" />
             </span>
             <div className="min-w-0">
@@ -208,7 +208,7 @@ export default function GuidePage() {
                     {ex.input}
                   </code>
                   <span className="text-stone-400">→</span>
-                  <span className="text-sm font-semibold text-emerald-800 tabular-nums dark:text-emerald-400">
+                  <span className="text-sm font-semibold text-accent-800 tabular-nums dark:text-accent-400">
                     {ex.result}
                   </span>
                 </div>
@@ -246,7 +246,7 @@ export default function GuidePage() {
                 Esc
               </kbd>
             </li>
-            <li className="flex items-start gap-2.5 rounded-xl bg-emerald-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
+            <li className="flex items-start gap-2.5 rounded-xl bg-accent-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-accent-900 dark:bg-accent-950/50 dark:text-accent-200">
               <ArrowLeftRight className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 Chuyển tiền giữa hai ví bằng tab <strong>Chuyển ví</strong> trong form thêm giao dịch để giữ số liệu thu/chi chuẩn xác.
@@ -270,7 +270,7 @@ export default function GuidePage() {
                 className="card-surface min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5 dark:border-stone-800/90 dark:bg-stone-900"
               >
                 <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-400">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-800 dark:bg-accent-950/70 dark:text-accent-400">
                     <Icon className="h-4 w-4" />
                   </span>
                   <h3 className="text-base font-semibold text-stone-900 dark:text-stone-50">
@@ -282,7 +282,7 @@ export default function GuidePage() {
                     <li key={point} className="flex items-start gap-2.5">
                       <span
                         aria-hidden="true"
-                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-700 dark:bg-emerald-400"
+                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-700 dark:bg-accent-400"
                       />
                       <span>{point}</span>
                     </li>
@@ -308,7 +308,7 @@ export default function GuidePage() {
         <div className="mt-3 divide-y divide-stone-100 dark:divide-stone-800/80">
           {FAQ_ITEMS.map((faq) => (
             <details key={faq.question} className="group py-3 first:pt-1 last:pb-0">
-              <summary className="flex min-h-10 cursor-pointer list-none touch-manipulation items-center justify-between gap-3 text-sm font-medium text-stone-900 transition-colors hover:text-emerald-800 focus-visible:outline-none dark:text-stone-100 dark:hover:text-emerald-400 [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-10 cursor-pointer list-none touch-manipulation items-center justify-between gap-3 text-sm font-medium text-stone-900 transition-colors hover:text-accent-800 focus-visible:outline-none dark:text-stone-100 dark:hover:text-accent-400 [&::-webkit-details-marker]:hidden">
                 <span>{faq.question}</span>
                 <ChevronDown className="h-4 w-4 shrink-0 text-stone-400 transition-transform duration-200 group-open:rotate-180" />
               </summary>

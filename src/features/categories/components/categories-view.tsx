@@ -152,7 +152,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-emerald-950 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:focus-visible:ring-offset-stone-950"
+          className="inline-flex items-center gap-2 rounded-xl bg-accent-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-accent-950 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-950"
         >
           <Plus className="h-4 w-4" />
           Thêm mới
@@ -173,9 +173,9 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
             role="tab"
             aria-selected={kind === k}
             onClick={() => setKind(k)}
-            className={`touch-manipulation rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:py-1.5 ${
+            className={`touch-manipulation rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 sm:py-1.5 dark:focus-visible:ring-accent-400 ${
               kind === k
-                ? 'bg-white text-emerald-800 shadow-xs dark:bg-stone-900 dark:text-emerald-400'
+                ? 'bg-white text-accent-800 shadow-xs dark:bg-stone-900 dark:text-accent-400'
                 : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
             }`}
           >
@@ -191,7 +191,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
           {visible.map((c) => (
             <li
               key={c.id}
-              className="card-surface flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white px-4 py-3.5 transition-all hover:border-emerald-800/30 dark:border-stone-800/90 dark:bg-stone-900 dark:hover:border-emerald-500/30"
+              className="card-surface flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-stone-200/80 bg-white px-4 py-3.5 transition-all hover:border-accent-800/30 dark:border-stone-800/90 dark:bg-stone-900 dark:hover:border-accent-500/30"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <span
@@ -212,7 +212,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
                   type="button"
                   onClick={() => openEdit(c)}
                   aria-label={`Sửa ${c.name}`}
-                  className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:h-8 sm:w-8 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+                  className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 sm:h-8 sm:w-8 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100 dark:focus-visible:ring-accent-400"
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
@@ -220,7 +220,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
                   type="button"
                   onClick={() => setConfirmState({ mode: 'archive', category: c })}
                   aria-label={`Lưu trữ ${c.name}`}
-                  className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:h-8 sm:w-8 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+                  className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 sm:h-8 sm:w-8 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100 dark:focus-visible:ring-accent-400"
                 >
                   <Archive className="h-4 w-4" />
                 </button>
@@ -244,7 +244,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
             type="button"
             onClick={() => setShowArchived((v) => !v)}
             aria-expanded={showArchived}
-            className="inline-flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-stone-400 dark:hover:bg-stone-800/70 dark:hover:text-stone-100"
+            className="inline-flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm font-medium text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:text-stone-400 dark:hover:bg-stone-800/70 dark:hover:text-stone-100 dark:focus-visible:ring-accent-400"
           >
             <Archive className="h-4 w-4" />
             <span>Đã lưu trữ ({archivedVisible.length})</span>
@@ -287,7 +287,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
                         href={`/transactions?categoryId=${c.id}`}
                         aria-label={`Xem giao dịch ${c.name}`}
                         title="Xem lịch sử giao dịch"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-stone-600 transition-colors hover:bg-stone-200/70 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-stone-600 transition-colors hover:bg-stone-200/70 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-stone-100 dark:focus-visible:ring-accent-400"
                       >
                         <ListOrdered className="h-4 w-4" />
                       </Link>
@@ -297,7 +297,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
                         disabled={isRestoring}
                         aria-label={`Khôi phục ${c.name}`}
                         title="Khôi phục danh mục"
-                        className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl text-emerald-700 transition-colors hover:bg-emerald-50 active:scale-95 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:h-8 sm:w-8 dark:text-emerald-400 dark:hover:bg-emerald-950/60"
+                        className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl text-accent-700 transition-colors hover:bg-accent-50 active:scale-95 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 sm:h-8 sm:w-8 dark:text-accent-400 dark:hover:bg-accent-950/60 dark:focus-visible:ring-accent-400"
                       >
                         <ArchiveRestore className="h-4 w-4" />
                       </button>
@@ -343,7 +343,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
               maxLength={50}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1.5 min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 sm:min-h-0 sm:py-2 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:focus:border-emerald-400"
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:min-h-0 sm:py-2 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:focus:border-accent-400"
             />
             {fieldErrors.name?.[0] && (
               <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
@@ -363,7 +363,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
                   onClick={() => setColor(hex)}
                   aria-label={`Chọn màu ${hex}`}
                   aria-pressed={color === hex}
-                  className={`h-9 w-9 touch-manipulation rounded-full transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 sm:h-7 sm:w-7 dark:focus-visible:ring-offset-stone-900 ${
+                  className={`h-9 w-9 touch-manipulation rounded-full transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 sm:h-7 sm:w-7 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900 ${
                     color === hex
                       ? 'scale-110 ring-2 ring-stone-900 ring-offset-2 dark:ring-stone-100 dark:ring-offset-stone-900'
                       : 'hover:scale-105'
@@ -398,7 +398,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
             <button
               type="submit"
               disabled={pending}
-              className="min-h-11 touch-manipulation rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-emerald-950 active:scale-[0.98] disabled:opacity-60 sm:min-h-0 sm:py-2 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="min-h-11 touch-manipulation rounded-xl bg-accent-900 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-accent-950 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 disabled:opacity-60 sm:min-h-0 sm:py-2 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900"
             >
               {pending ? 'Đang lưu...' : 'Lưu'}
             </button>

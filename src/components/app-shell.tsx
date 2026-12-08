@@ -139,6 +139,12 @@ export function AppShell({
     setSigningOut(true);
     try {
       await authClient.signOut();
+      try {
+        window.localStorage.removeItem('monetra-accent');
+      } catch {
+        // Ignore storage write errors
+      }
+      delete document.documentElement.dataset.accent;
       setSignOutOpen(false);
       toast.success('Đã đăng xuất.');
       router.push('/login');

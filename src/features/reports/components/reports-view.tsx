@@ -68,7 +68,7 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           aria-label="Lọc theo ví"
           value={walletId ?? ''}
           onChange={(e) => navigate(preset, e.target.value || undefined, from, to)}
-          className="min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-base text-stone-900 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 sm:min-h-0 sm:w-auto sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-emerald-400"
+          className="min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-base text-stone-900 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:min-h-0 sm:w-auto sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-accent-400"
         >
           <option value="">Tất cả ví</option>
           {wallets.map((w) => (
@@ -95,9 +95,9 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
                   setCustomOpen(false);
                   navigate(key, walletId);
                 }}
-                className={`min-h-9 shrink-0 touch-manipulation rounded-full px-3.5 py-1.5 text-sm font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
+                className={`min-h-9 shrink-0 touch-manipulation rounded-full px-3.5 py-1.5 text-sm font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
                   isActive
-                    ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-600'
+                    ? 'bg-accent-900 text-white shadow-xs dark:bg-accent-600'
                     : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
                 }`}
               >
@@ -131,7 +131,7 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
             <DateInputVi name="to" ariaLabel="Đến ngày" defaultValue={to ?? ''} required />
             <button
               type="submit"
-              className="col-span-3 min-h-11 touch-manipulation rounded-xl bg-emerald-900 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-emerald-950 active:scale-[0.99] sm:col-span-1 sm:min-h-0 sm:py-1.5 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="col-span-3 min-h-11 touch-manipulation rounded-xl bg-accent-900 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-accent-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 sm:col-span-1 sm:min-h-0 sm:py-1.5 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-950"
             >
               Áp dụng
             </button>
@@ -257,7 +257,7 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
                         <Link
                           href={`/transactions?categoryId=${row.categoryId}${walletId ? `&walletId=${walletId}` : ''}`}
                           prefetch={false}
-                          className="flex items-center gap-2 font-medium text-stone-900 hover:text-emerald-800 dark:text-stone-100 dark:hover:text-emerald-400"
+                          className="flex items-center gap-2 font-medium text-stone-900 hover:text-accent-800 dark:text-stone-100 dark:hover:text-accent-400"
                         >
                           <span
                             className="h-3 w-3 shrink-0 rounded-full"
@@ -277,7 +277,7 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
                       <td className="py-2.5 text-right font-medium text-stone-900 tabular-nums dark:text-stone-100">
                         {formatVnd(row.amount)}
                       </td>
-                      <td className="py-2.5 pl-2 text-right font-semibold text-emerald-800 tabular-nums dark:text-emerald-400">
+                      <td className="py-2.5 pl-2 text-right font-semibold text-accent-800 tabular-nums dark:text-accent-400">
                         {row.percent}%
                       </td>
                     </tr>
