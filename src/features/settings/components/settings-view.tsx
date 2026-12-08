@@ -602,7 +602,7 @@ function PersonalizationCard({ wallets }: { wallets: WalletDto[] }) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => void applyPreference({ accentColor: value })}
-                  className={`flex min-h-11 items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
+                  className={`flex min-h-11 touch-manipulation items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
                     active
                       ? 'border-accent-700 bg-accent-50/70 text-stone-900 ring-1 ring-accent-700/30 dark:border-accent-400 dark:bg-accent-950/40 dark:text-stone-100 dark:ring-accent-400/30'
                       : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-950/60 dark:text-stone-300 dark:hover:border-stone-700 dark:hover:bg-stone-900'
