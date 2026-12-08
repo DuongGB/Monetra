@@ -5,7 +5,7 @@ import { user } from '@/db/schema';
 
 export async function resetTestDb() {
   await db.execute(
-    sql`TRUNCATE TABLE transactions, categories, wallets, session, account, verification, "user" RESTART IDENTITY CASCADE`,
+    sql`TRUNCATE TABLE user_preferences, transactions, categories, wallets, session, account, verification, "user" RESTART IDENTITY CASCADE`,
   );
 }
 

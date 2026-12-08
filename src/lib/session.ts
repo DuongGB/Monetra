@@ -3,11 +3,29 @@ import { cache } from 'react';
 import { auth } from '@/lib/auth';
 import { AppError } from '@/lib/result';
 
-export const getSessionUserId = cache(async (): Promise<string | null> => {
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
-  return session?.user?.id ?? null;
+  if (!session?.user) {
+    return null;
+  }
+  return {
+    id: session.user.id,
+    name: session.user.name,
+    email: session.user.email,
+  };
+});
+
+export const getSessionUserId = cache(async (): Promise<string | null> => {
+  const user = await getSessionUser();
+  return user?.id ?? null;
 });
 
 export async function requireSessionUserId(): Promise<string> {

@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   check,
   index,
   pgEnum,
@@ -116,3 +117,35 @@ export const transactions = pgTable(
     index('transactions_to_wallet_idx').on(table.toWalletId),
   ],
 );
+
+export const themePreferenceEnum = pgEnum('theme_preference', ['light', 'dark', 'system']);
+
+export const accentColorEnum = pgEnum('accent_color', [
+  'emerald',
+  'blue',
+  'violet',
+  'amber',
+  'rose',
+]);
+
+export const defaultTransactionTypeEnum = pgEnum('default_transaction_type', [
+  'expense',
+  'income',
+]);
+
+export const userPreferences = pgTable('user_preferences', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  theme: themePreferenceEnum('theme').notNull().default('system'),
+  accentColor: accentColorEnum('accent_color').notNull().default('emerald'),
+  hideBalancesByDefault: boolean('hide_balances_by_default').notNull().default(false),
+  defaultWalletId: uuid('default_wallet_id').references(() => wallets.id, {
+    onDelete: 'set null',
+  }),
+  defaultTransactionType: defaultTransactionTypeEnum('default_transaction_type')
+    .notNull()
+    .default('expense'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
