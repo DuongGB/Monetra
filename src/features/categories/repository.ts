@@ -10,6 +10,7 @@ function toCategoryDto(row: typeof categories.$inferSelect): CategoryDto {
     kind: row.kind,
     icon: row.icon,
     color: row.color,
+    quickNotes: Array.isArray(row.quickNotes) ? row.quickNotes : [],
     archivedAt: row.archivedAt,
   };
 }
@@ -42,11 +43,11 @@ export async function findCategoryById(userId: string, id: string) {
 
 export async function insertCategory(
   userId: string,
-  data: { name: string; kind: CategoryKind; icon: string; color: string },
+  data: { name: string; kind: CategoryKind; icon: string; color: string; quickNotes?: string[] },
 ): Promise<CategoryDto> {
   const [row] = await db
     .insert(categories)
-    .values({ userId, ...data })
+    .values({ userId, ...data, quickNotes: data.quickNotes ?? [] })
     .returning();
   return toCategoryDto(row!);
 }
@@ -54,7 +55,13 @@ export async function insertCategory(
 export async function updateCategoryRow(
   userId: string,
   id: string,
-  data: Partial<{ name: string; icon: string; color: string; archivedAt: Date | null }>,
+  data: Partial<{
+    name: string;
+    icon: string;
+    color: string;
+    quickNotes: string[];
+    archivedAt: Date | null;
+  }>,
 ): Promise<CategoryDto | null> {
   const [row] = await db
     .update(categories)

@@ -7,6 +7,7 @@ import { Dialog } from '@/components/ui/dialog';
 import type { CategoryDto } from '@/features/categories/schema';
 import type { DefaultTransactionType } from '@/features/settings/schema';
 import { createTransactionAction, updateTransactionAction } from '@/features/transactions/actions';
+import { TransactionQuickNotes } from '@/features/transactions/components/transaction-quick-notes';
 import type { TransactionDto, TransactionType } from '@/features/transactions/schema';
 import type { WalletDto } from '@/features/wallets/schema';
 import { formatVnd, parseVndInput } from '@/lib/money';
@@ -64,6 +65,7 @@ function TransactionFormBody({
     toLocalDateTimeInput(editing ? new Date(editing.occurredAt) : new Date()),
   );
   const [note, setNote] = useState(editing?.note ?? '');
+  const [quickNotesOverrides, setQuickNotesOverrides] = useState<Record<string, string[]>>({});
   const [pending, setPending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -95,6 +97,15 @@ function TransactionFormBody({
     type !== 'transfer' && !isValidCategory
       ? (archivedCategoryOption?.id ?? filteredCategories[0]?.id ?? '')
       : categoryId;
+
+  const selectedActiveCategory =
+    type !== 'transfer'
+      ? (filteredCategories.find((c) => c.id === effectiveCategoryId) ?? null)
+      : null;
+
+  const activeQuickNotes = selectedActiveCategory
+    ? (quickNotesOverrides[selectedActiveCategory.id] ?? selectedActiveCategory.quickNotes)
+    : [];
 
   const parsedAmount = parseVndInput(amountRaw);
 
@@ -408,6 +419,19 @@ function TransactionFormBody({
             placeholder="Tùy chọn..."
             className={INPUT_CLASS}
           />
+          {selectedActiveCategory && (
+            <TransactionQuickNotes
+              key={selectedActiveCategory.id}
+              categoryId={selectedActiveCategory.id}
+              quickNotes={activeQuickNotes}
+              currentNote={note}
+              disabled={pending}
+              onApplyNote={setNote}
+              onQuickNotesChange={(catId, next) =>
+                setQuickNotesOverrides((prev) => ({ ...prev, [catId]: next }))
+              }
+            />
+          )}
           {fieldErrors.note?.[0] && (
             <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
               {fieldErrors.note[0]}

@@ -22,6 +22,7 @@ import {
   unarchiveCategoryAction,
   updateCategoryAction,
 } from '@/features/categories/actions';
+import { CategoryQuickNotesEditor } from '@/features/categories/components/category-quick-notes-editor';
 import type { CategoryDto, CategoryKind } from '@/features/categories/schema';
 import { formatDateVi } from '@/lib/date';
 
@@ -45,6 +46,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
   const [editing, setEditing] = useState<CategoryDto | null>(null);
   const [name, setName] = useState('');
   const [color, setColor] = useState('#ef4444');
+  const [quickNotes, setQuickNotes] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -60,6 +62,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
     setEditing(null);
     setName('');
     setColor(kind === 'expense' ? '#ef4444' : '#16a34a');
+    setQuickNotes([]);
     setFieldErrors({});
     setFormError(null);
     setModalOpen(true);
@@ -69,6 +72,7 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
     setEditing(c);
     setName(c.name);
     setColor(c.color);
+    setQuickNotes(c.quickNotes);
     setFieldErrors({});
     setFormError(null);
     setModalOpen(true);
@@ -82,8 +86,8 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
     setPending(true);
     try {
       const res = editing
-        ? await updateCategoryAction(editing.id, { name, color })
-        : await createCategoryAction({ name, kind, icon: 'tag', color });
+        ? await updateCategoryAction(editing.id, { name, color, quickNotes })
+        : await createCategoryAction({ name, kind, icon: 'tag', color, quickNotes });
       if (!res.ok) {
         if (res.error.fieldErrors && Object.keys(res.error.fieldErrors).length > 0) {
           setFieldErrors(res.error.fieldErrors);
@@ -213,9 +217,16 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
                     style={{ backgroundColor: c.color }}
                   />
                 </span>
-                <span className="truncate text-sm font-medium text-stone-900 dark:text-stone-100">
-                  {c.name}
-                </span>
+                <div className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-stone-900 dark:text-stone-100">
+                    {c.name}
+                  </span>
+                  {c.quickNotes.length > 0 && (
+                    <span className="block text-xs text-stone-400 dark:text-stone-500">
+                      {c.quickNotes.length} ghi chú nhanh
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="flex shrink-0 gap-1">
                 <button
@@ -388,6 +399,12 @@ export function CategoriesView({ categories }: { categories: CategoryDto[] }) {
               </p>
             )}
           </div>
+          <CategoryQuickNotesEditor
+            value={quickNotes}
+            onChange={setQuickNotes}
+            disabled={pending}
+            error={fieldErrors.quickNotes?.[0]}
+          />
           {formError && (
             <p
               role="alert"

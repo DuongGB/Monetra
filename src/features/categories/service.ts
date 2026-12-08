@@ -2,11 +2,13 @@ import { cache } from 'react';
 import { z } from 'zod';
 import { isForeignKeyViolation, isUniqueViolation } from '@/db/errors';
 import { AppError } from '@/lib/result';
+import { MAX_QUICK_NOTES_PER_CATEGORY, hasQuickNote } from './quick-notes';
 import * as repo from './repository';
 import {
   type CategoryDto,
   type CategoryKind,
   createCategorySchema,
+  quickNoteItemSchema,
   updateCategorySchema,
 } from './schema';
 
@@ -56,6 +58,65 @@ export async function updateCategory(
     }
     throw error;
   }
+  if (!updated) {
+    throw new AppError('NOT_FOUND', 'Không tìm thấy danh mục.');
+  }
+  return updated;
+}
+
+export async function addCategoryQuickNote(
+  userId: string,
+  id: string,
+  rawNote: unknown,
+): Promise<CategoryDto> {
+  const categoryId = categoryIdSchema.parse(id);
+  const note = quickNoteItemSchema.parse(rawNote);
+  const existing = await repo.findCategoryById(userId, categoryId);
+  if (!existing) {
+    throw new AppError('NOT_FOUND', 'Không tìm thấy danh mục.');
+  }
+  if (existing.archivedAt !== null) {
+    throw new AppError('CONFLICT', 'Không thể chỉnh sửa ghi chú nhanh của danh mục đã lưu trữ.');
+  }
+  const currentNotes = Array.isArray(existing.quickNotes) ? existing.quickNotes : [];
+  if (hasQuickNote(currentNotes, note)) {
+    throw new AppError('CONFLICT', 'Ghi chú nhanh này đã tồn tại trong danh mục.');
+  }
+  if (currentNotes.length >= MAX_QUICK_NOTES_PER_CATEGORY) {
+    throw new AppError(
+      'VALIDATION',
+      `Mỗi danh mục chỉ được tối đa ${MAX_QUICK_NOTES_PER_CATEGORY} ghi chú nhanh.`,
+    );
+  }
+  const updated = await repo.updateCategoryRow(userId, categoryId, {
+    quickNotes: [...currentNotes, note],
+  });
+  if (!updated) {
+    throw new AppError('NOT_FOUND', 'Không tìm thấy danh mục.');
+  }
+  return updated;
+}
+
+export async function removeCategoryQuickNote(
+  userId: string,
+  id: string,
+  rawNote: unknown,
+): Promise<CategoryDto> {
+  const categoryId = categoryIdSchema.parse(id);
+  const note = z.string().trim().min(1, 'Ghi chú nhanh không hợp lệ').parse(rawNote);
+  const existing = await repo.findCategoryById(userId, categoryId);
+  if (!existing) {
+    throw new AppError('NOT_FOUND', 'Không tìm thấy danh mục.');
+  }
+  if (existing.archivedAt !== null) {
+    throw new AppError('CONFLICT', 'Không thể chỉnh sửa ghi chú nhanh của danh mục đã lưu trữ.');
+  }
+  const currentNotes = Array.isArray(existing.quickNotes) ? existing.quickNotes : [];
+  const targetKey = note.toLocaleLowerCase('vi');
+  const nextNotes = currentNotes.filter((item) => item.trim().toLocaleLowerCase('vi') !== targetKey);
+  const updated = await repo.updateCategoryRow(userId, categoryId, {
+    quickNotes: nextNotes,
+  });
   if (!updated) {
     throw new AppError('NOT_FOUND', 'Không tìm thấy danh mục.');
   }

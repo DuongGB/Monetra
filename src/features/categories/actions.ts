@@ -35,6 +35,34 @@ export async function updateCategoryAction(
   }
 }
 
+export async function addCategoryQuickNoteAction(
+  categoryId: string,
+  note: string,
+): Promise<ActionResult<CategoryDto>> {
+  try {
+    const userId = await requireSessionUserId();
+    const cat = await service.addCategoryQuickNote(userId, categoryId, note);
+    revalidateCategoryPaths();
+    return ok(cat);
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
+export async function removeCategoryQuickNoteAction(
+  categoryId: string,
+  note: string,
+): Promise<ActionResult<CategoryDto>> {
+  try {
+    const userId = await requireSessionUserId();
+    const cat = await service.removeCategoryQuickNote(userId, categoryId, note);
+    revalidateCategoryPaths();
+    return ok(cat);
+  } catch (error) {
+    return toActionError(error);
+  }
+}
+
 export async function archiveCategoryAction(id: string): Promise<ActionResult<null>> {
   try {
     const userId = await requireSessionUserId();

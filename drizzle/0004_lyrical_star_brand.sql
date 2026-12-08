@@ -1,0 +1,1 @@
+ALTER TABLE "categories" ADD COLUMN "quick_notes" jsonb DEFAULT '[]'::jsonb NOT NULL;
