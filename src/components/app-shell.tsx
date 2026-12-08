@@ -27,6 +27,7 @@ import type { CategoryDto } from '@/features/categories/schema';
 import { ACCENT_COLORS, type DefaultTransactionType } from '@/features/settings/schema';
 import { TransactionFormSheet } from '@/features/transactions/components/transaction-form-sheet';
 import type { WalletDto } from '@/features/wallets/schema';
+import { clearAccentVariables } from '@/lib/accent-palettes';
 import { authClient } from '@/lib/auth-client';
 
 interface AppShellProps {
@@ -163,6 +164,7 @@ export function AppShell({
       for (const color of ACCENT_COLORS) {
         document.documentElement.classList.remove(`accent-${color}`);
       }
+      clearAccentVariables(document.documentElement);
       setSignOutOpen(false);
       toast.success('Đã đăng xuất.');
       router.push('/login');

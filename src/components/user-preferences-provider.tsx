@@ -18,6 +18,7 @@ import {
   type UserPreferencesDto,
   parseAccentColor,
 } from '@/features/settings/schema';
+import { applyAccentVariables } from '@/lib/accent-palettes';
 import type { ActionResult } from '@/lib/result';
 
 const ACCENT_STORAGE_KEY = 'monetra-accent';
@@ -51,7 +52,7 @@ function normalizePreferences(dto: UserPreferencesDto): UserPreferencesDto {
   };
 }
 
-function applyAccentColor(raw: AccentColor | string | null | undefined) {
+function applyAccentColor(raw: AccentColor | string | null | undefined, isDark?: boolean) {
   const accent = parseAccentColor(raw);
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
@@ -60,6 +61,7 @@ function applyAccentColor(raw: AccentColor | string | null | undefined) {
       root.classList.remove(`accent-${color}`);
     }
     root.classList.add(`accent-${accent}`);
+    applyAccentVariables(root, accent, isDark ?? root.classList.contains('dark'));
   }
   if (typeof window !== 'undefined') {
     try {
@@ -90,7 +92,7 @@ export function UserPreferencesProvider({
   initialPreferences,
   children,
 }: UserPreferencesProviderProps) {
-  const { setTheme } = useTheme();
+  const { setTheme, resolvedTheme } = useTheme();
   const normalizedInitial = normalizePreferences(initialPreferences);
   const [prevInitial, setPrevInitial] = useState<UserPreferencesDto>(normalizedInitial);
   const [preferences, setPreferences] = useState<UserPreferencesDto>(normalizedInitial);
@@ -198,8 +200,8 @@ export function UserPreferencesProvider({
   }, [preferences.theme, setTheme]);
 
   useEffect(() => {
-    applyAccentColor(preferences.accentColor);
-  }, [preferences.accentColor]);
+    applyAccentColor(preferences.accentColor, resolvedTheme === 'dark');
+  }, [preferences.accentColor, resolvedTheme]);
 
   const setBalancesHidden = useCallback((hidden: boolean) => {
     balancesHiddenReqIdRef.current = ++reqSeqRef.current;
