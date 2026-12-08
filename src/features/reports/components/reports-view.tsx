@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state';
+import { DateInputVi } from '@/components/ui/date-input-vi';
 import type { ReportData } from '@/features/reports/schema';
 import type { WalletDto } from '@/features/wallets/schema';
 import { formatDateVi, type PeriodPreset } from '@/lib/date';
@@ -114,30 +115,20 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
               const fd = new FormData(e.currentTarget);
               const nextFrom = String(fd.get('from') ?? '');
               const nextTo = String(fd.get('to') ?? '');
-              if (nextFrom && nextTo && nextFrom > nextTo) {
+              if (!nextFrom || !nextTo) {
+                toast.error('Vui lòng nhập ngày hợp lệ theo định dạng dd/mm/yyyy.');
+                return;
+              }
+              if (nextFrom > nextTo) {
                 toast.error('Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.');
                 return;
               }
               navigate('custom', walletId, nextFrom, nextTo);
             }}
           >
-            <input
-              type="date"
-              name="from"
-              aria-label="Từ ngày"
-              defaultValue={from ?? ''}
-              required
-              className="min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-base text-stone-900 sm:min-h-0 sm:w-auto sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-            />
+            <DateInputVi name="from" ariaLabel="Từ ngày" defaultValue={from ?? ''} required />
             <span className="text-center text-stone-400">→</span>
-            <input
-              type="date"
-              name="to"
-              aria-label="Đến ngày"
-              defaultValue={to ?? ''}
-              required
-              className="min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-base text-stone-900 sm:min-h-0 sm:w-auto sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-            />
+            <DateInputVi name="to" ariaLabel="Đến ngày" defaultValue={to ?? ''} required />
             <button
               type="submit"
               className="col-span-3 min-h-11 touch-manipulation rounded-xl bg-emerald-900 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-emerald-950 active:scale-[0.99] sm:col-span-1 sm:min-h-0 sm:py-1.5 dark:bg-emerald-600 dark:hover:bg-emerald-500"

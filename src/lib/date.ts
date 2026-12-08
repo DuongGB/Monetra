@@ -107,3 +107,75 @@ export function formatDateVi(date: Date): string {
   const local = new TZDate(date.getTime(), APP_TIMEZONE);
   return format(local, 'dd/MM/yyyy');
 }
+
+export function formatYmdVi(ymd: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd.trim());
+  if (!match) return ymd;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+export function formatYmVi(ym: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(ym.trim());
+  if (!match) return ym;
+  return `${match[2]}/${match[1]}`;
+}
+
+export function formatBucketVi(bucket: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(bucket)) return formatYmdVi(bucket);
+  if (/^\d{4}-\d{2}$/.test(bucket)) return formatYmVi(bucket);
+  return bucket;
+}
+
+export function formatBucketShortVi(bucket: string): string {
+  const dayMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(bucket);
+  if (dayMatch) return `${dayMatch[3]}/${dayMatch[2]}`;
+  const monthMatch = /^(\d{4})-(\d{2})$/.exec(bucket);
+  if (monthMatch) return `${monthMatch[2]}/${monthMatch[1]}`;
+  return bucket;
+}
+
+export function formatLocalDateTimeVi(localDateTime: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(localDateTime.trim());
+  if (!match) return localDateTime;
+  return `${match[3]}/${match[2]}/${match[1]} ${match[4]}:${match[5]}`;
+}
+
+export function parseDateViToYmd(raw: string): string | null {
+  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw.trim());
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1900 || year > 2100) {
+    return null;
+  }
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+export function parseDateTimeViToLocalIso(raw: string): string | null {
+  const match = /^(\d{1,2}\/\d{1,2}\/\d{4})\s+(\d{1,2}):(\d{2})$/.exec(raw.trim());
+  if (!match) return null;
+  const ymd = parseDateViToYmd(match[1]!);
+  if (!ymd) return null;
+  const hour = Number(match[2]);
+  const minute = Number(match[3]);
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+  return `${ymd}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+export function parseMonthViToYm(raw: string): string | null {
+  const match = /^(\d{1,2})\/(\d{4})$/.exec(raw.trim());
+  if (!match) return null;
+  const month = Number(match[1]);
+  const year = Number(match[2]);
+  if (month < 1 || month > 12 || year < 1900 || year > 2100) return null;
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`;
+}

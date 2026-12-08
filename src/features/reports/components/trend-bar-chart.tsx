@@ -11,6 +11,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { TrendPoint } from '@/features/reports/schema';
+import { formatBucketShortVi, formatBucketVi } from '@/lib/date';
 import { formatVnd } from '@/lib/money';
 
 function formatCompactAxis(value: number): string {
@@ -31,6 +32,7 @@ export function TrendBarChart({ data }: { data: TrendPoint[] }) {
           <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
           <XAxis
             dataKey="bucket"
+            tickFormatter={(value) => formatBucketShortVi(String(value))}
             tick={{ fontSize: 11, fill: 'var(--chart-axis)' }}
             axisLine={{ stroke: 'var(--chart-grid)' }}
             tickLine={false}
@@ -44,6 +46,7 @@ export function TrendBarChart({ data }: { data: TrendPoint[] }) {
           />
           <Tooltip
             cursor={{ fill: 'var(--surface-subtle)', opacity: 0.6 }}
+            labelFormatter={(label) => formatBucketVi(String(label))}
             formatter={(value) => formatVnd(Number(value ?? 0))}
             contentStyle={{
               backgroundColor: 'var(--chart-tooltip-bg)',

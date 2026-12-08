@@ -2,6 +2,8 @@
 
 import {
   BarChart3,
+  BookOpen,
+  CircleHelp,
   LayoutDashboard,
   ListOrdered,
   LogOut,
@@ -61,7 +63,11 @@ const NAV_ITEMS = [
   { href: '/wallets', label: 'Ví', icon: Wallet },
 ];
 
-const DESKTOP_NAV_ITEMS = [...NAV_ITEMS, { href: '/categories', label: 'Danh mục', icon: Tags }];
+const DESKTOP_NAV_ITEMS = [
+  ...NAV_ITEMS,
+  { href: '/categories', label: 'Danh mục', icon: Tags },
+  { href: '/guide', label: 'Hướng dẫn', icon: BookOpen },
+];
 
 export function AppShell({ children, wallets, categories, defaultWalletId }: AppShellProps) {
   const pathname = usePathname();
@@ -232,6 +238,19 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
           >
             <Tags className="h-4 w-4" />
             <span>Danh mục</span>
+          </Link>
+          <Link
+            href="/guide"
+            aria-current={pathname === '/guide' ? 'page' : undefined}
+            aria-label="Hướng dẫn sử dụng"
+            title="Hướng dẫn sử dụng"
+            className={`inline-flex h-10 w-10 touch-manipulation items-center justify-center rounded-xl border shadow-2xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
+              pathname === '/guide'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/70 dark:bg-emerald-950/70 dark:text-emerald-300'
+                : 'border-stone-200/90 bg-white text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
+            }`}
+          >
+            <CircleHelp className="h-4 w-4" />
           </Link>
           <ThemeToggle variant="icon" />
           <button

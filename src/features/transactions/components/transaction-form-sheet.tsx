@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { DateTimeInputVi } from '@/components/ui/date-input-vi';
 import { Dialog } from '@/components/ui/dialog';
 import type { CategoryDto } from '@/features/categories/schema';
 import { createTransactionAction, updateTransactionAction } from '@/features/transactions/actions';
@@ -78,8 +79,8 @@ function TransactionFormBody({
 
   const archivedCategoryOption =
     editing?.categoryId &&
-    type === editing.type &&
-    !filteredCategories.some((c) => c.id === editing.categoryId)
+      type === editing.type &&
+      !filteredCategories.some((c) => c.id === editing.categoryId)
       ? { id: editing.categoryId, name: `${editing.categoryName ?? 'Danh mục'} (Đã lưu trữ)` }
       : null;
 
@@ -122,6 +123,12 @@ function TransactionFormBody({
       toast.error(msg);
       return;
     }
+    if (!occurredAt) {
+      const msg = 'Thời gian không hợp lệ (định dạng dd/mm/yyyy HH:mm).';
+      setFieldErrors({ occurredAt: [msg] });
+      toast.error(msg);
+      return;
+    }
 
     setPending(true);
     try {
@@ -130,13 +137,13 @@ function TransactionFormBody({
         type === 'transfer'
           ? { type, amount: parsedAmount, walletId, toWalletId, occurredAt: occurredIso, note }
           : {
-              type,
-              amount: parsedAmount,
-              walletId,
-              categoryId: effectiveCategoryId,
-              occurredAt: occurredIso,
-              note,
-            };
+            type,
+            amount: parsedAmount,
+            walletId,
+            categoryId: effectiveCategoryId,
+            occurredAt: occurredIso,
+            note,
+          };
 
       const res = editing
         ? await updateTransactionAction(editing.id, payload)
@@ -191,11 +198,10 @@ function TransactionFormBody({
             role="tab"
             aria-selected={type === key}
             onClick={() => handleTypeChange(key)}
-            className={`touch-manipulation rounded-lg py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:py-2 ${
-              type === key
+            className={`touch-manipulation rounded-lg py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:py-2 ${type === key
                 ? 'bg-white text-emerald-800 shadow-xs dark:bg-stone-900 dark:text-emerald-400'
                 : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
-            }`}
+              }`}
           >
             {label}
           </button>
@@ -349,13 +355,12 @@ function TransactionFormBody({
           >
             Thời gian
           </label>
-          <input
+          <DateTimeInputVi
             id="tx-date"
-            type="datetime-local"
             required
             value={occurredAt}
-            onChange={(e) => setOccurredAt(e.target.value)}
-            className={INPUT_CLASS}
+            onChange={setOccurredAt}
+            className="mt-1.5"
           />
           {fieldErrors.occurredAt?.[0] && (
             <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">

@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state';
 import { AlertDialog } from '@/components/ui/alert-dialog';
+import { MonthInputVi } from '@/components/ui/date-input-vi';
 import type { CategoryDto } from '@/features/categories/schema';
 import { deleteTransactionAction, loadMoreTransactionsAction } from '@/features/transactions/actions';
 import type { TransactionDto, TransactionType } from '@/features/transactions/schema';
@@ -161,12 +162,10 @@ export function TransactionsView({
       </header>
 
       <section className="card-surface grid grid-cols-2 gap-2.5 rounded-2xl border border-stone-200/80 bg-white p-3 sm:gap-3 sm:p-4 lg:grid-cols-4 dark:border-stone-800/90 dark:bg-stone-900">
-        <input
-          type="month"
-          aria-label="Lọc theo tháng"
+        <MonthInputVi
+          ariaLabel="Lọc theo tháng"
           value={filters.month ?? ''}
-          onChange={(e) => updateFilter('month', e.target.value)}
-          className={FILTER_CONTROL_CLASS}
+          onChange={(nextYm) => updateFilter('month', nextYm)}
         />
         <select
           aria-label="Lọc theo ví"
