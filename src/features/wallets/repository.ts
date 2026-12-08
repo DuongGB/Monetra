@@ -1,7 +1,27 @@
 import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { transactions, wallets } from '@/db/schema';
-import type { WalletDto, WalletType } from './schema';
+import type { WalletDto, WalletOptionDto, WalletType } from './schema';
+
+export async function listWalletOptionRows(
+  userId: string,
+  includeArchived = false,
+): Promise<WalletOptionDto[]> {
+  return db
+    .select({
+      id: wallets.id,
+      name: wallets.name,
+      type: wallets.type,
+      archivedAt: wallets.archivedAt,
+    })
+    .from(wallets)
+    .where(
+      includeArchived
+        ? eq(wallets.userId, userId)
+        : and(eq(wallets.userId, userId), isNull(wallets.archivedAt)),
+    )
+    .orderBy(asc(wallets.createdAt));
+}
 
 export async function listWalletsWithBalance(
   userId: string,
@@ -130,33 +150,6 @@ export async function getWalletTransactionDelta(
       ),
     );
   return Number(row?.delta ?? 0);
-}
-
-export async function hasWalletTransactions(userId: string, walletId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ one: sql<number>`1` })
-    .from(transactions)
-    .where(
-      and(
-        eq(transactions.userId, userId),
-        or(eq(transactions.walletId, walletId), eq(transactions.toWalletId, walletId)),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
-}
-
-export async function countWalletTransactions(userId: string, walletId: string): Promise<number> {
-  const [row] = await db
-    .select({ count: sql<string>`COUNT(*)` })
-    .from(transactions)
-    .where(
-      and(
-        eq(transactions.userId, userId),
-        or(eq(transactions.walletId, walletId), eq(transactions.toWalletId, walletId)),
-      ),
-    );
-  return Number(row?.count ?? 0);
 }
 
 export async function deleteWalletRow(userId: string, id: string): Promise<boolean> {

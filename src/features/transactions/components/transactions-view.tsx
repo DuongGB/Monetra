@@ -19,8 +19,8 @@ import { MonthInputVi } from '@/components/ui/date-input-vi';
 import type { CategoryDto } from '@/features/categories/schema';
 import { deleteTransactionAction, loadMoreTransactionsAction } from '@/features/transactions/actions';
 import type { TransactionDto, TransactionType } from '@/features/transactions/schema';
-import type { WalletDto } from '@/features/wallets/schema';
-import { formatDateVi, formatTimeVi } from '@/lib/date';
+import type { WalletOptionDto } from '@/features/wallets/schema';
+import { formatDateVi, formatTimeVi, parseMonthRange } from '@/lib/date';
 import { formatVnd } from '@/lib/money';
 import { TransactionDetailDialog } from './transaction-detail-dialog';
 import { TransactionFormSheet } from './transaction-form-sheet';
@@ -28,7 +28,7 @@ import { TransactionFormSheet } from './transaction-form-sheet';
 interface TransactionsViewProps {
   initialItems: TransactionDto[];
   initialCursor: string | null;
-  wallets: WalletDto[];
+  wallets: WalletOptionDto[];
   categories: CategoryDto[];
   filters: {
     month?: string;
@@ -101,17 +101,9 @@ export function TransactionsView({
     if (!cursor || loadingMore) return;
     setLoadingMore(true);
     try {
-      let start: string | undefined;
-      let end: string | undefined;
-      if (filters.month && /^\d{4}-\d{2}$/.test(filters.month)) {
-        const [y, m] = filters.month.split('-').map(Number);
-        if (m! >= 1 && m! <= 12) {
-          const startDate = new Date(Date.UTC(y!, m! - 1, 1) - 7 * 3600_000);
-          const endDate = new Date(Date.UTC(y!, m!, 1) - 7 * 3600_000);
-          start = startDate.toISOString();
-          end = endDate.toISOString();
-        }
-      }
+      const monthRange = parseMonthRange(filters.month);
+      const start = monthRange?.start.toISOString();
+      const end = monthRange?.end.toISOString();
       const res = await loadMoreTransactionsAction({
         start,
         end,
@@ -456,7 +448,15 @@ export function TransactionsView({
         open={Boolean(editing)}
         onClose={() => setEditing(null)}
         onSaved={(updated) => {
-          setItems((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+          setItems((prev) =>
+            prev
+              .map((t) => (t.id === updated.id ? updated : t))
+              .sort((a, b) => {
+                const timeDiff =
+                  new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime();
+                return timeDiff !== 0 ? timeDiff : b.id.localeCompare(a.id);
+              }),
+          );
         }}
         wallets={activeWallets}
         categories={activeCategories}

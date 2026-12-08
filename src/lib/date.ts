@@ -28,6 +28,28 @@ function toUtcDate(tzDate: TZDate): Date {
   return new Date(tzDate.getTime());
 }
 
+export function isValidYmd(value: string | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  if (y! < 1900 || y! > 2100 || m! < 1 || m! > 12 || d! < 1 || d! > 31) return false;
+  const dt = new Date(Date.UTC(y!, m! - 1, d!));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m! - 1 && dt.getUTCDate() === d;
+}
+
+export function parseMonthRange(
+  ym: string | undefined,
+): { month: string; start: Date; end: Date } | null {
+  if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return null;
+  const [y, m] = ym.split('-').map(Number);
+  if (y! < 1901 || y! > 2100 || m! < 1 || m! > 12) return null;
+  const startTz = new TZDate(y!, m! - 1, 1, 0, 0, 0, 0, APP_TIMEZONE);
+  return {
+    month: ym,
+    start: toUtcDate(startTz),
+    end: toUtcDate(addMonths(startTz, 1)),
+  };
+}
+
 function parseLocalYmd(ymd: string): TZDate {
   const [y, m, d] = ymd.split('-').map(Number);
   return new TZDate(y!, m! - 1, d!, 0, 0, 0, 0, APP_TIMEZONE);
@@ -145,7 +167,9 @@ export function formatBucketShortVi(bucket: string): string {
 }
 
 export function formatLocalDateTimeVi(localDateTime: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(localDateTime.trim());
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(
+    localDateTime.trim(),
+  );
   if (!match) return localDateTime;
   return `${match[3]}/${match[2]}/${match[1]} ${match[4]}:${match[5]}`;
 }

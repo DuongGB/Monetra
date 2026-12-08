@@ -92,38 +92,6 @@ export async function getCategoryBreakdowns(
   return { expense, income };
 }
 
-export async function getBreakdownByCategory(
-  userId: string,
-  kind: 'expense' | 'income',
-  start: Date,
-  end: Date,
-  walletId?: string,
-) {
-  const rows = await db
-    .select({
-      categoryId: categories.id,
-      name: categories.name,
-      icon: categories.icon,
-      color: categories.color,
-      amount: sql<string>`SUM(${transactions.amount})`,
-      count: sql<string>`COUNT(*)`,
-    })
-    .from(transactions)
-    .innerJoin(categories, eq(transactions.categoryId, categories.id))
-    .where(and(baseScope(userId, start, end, walletId), eq(transactions.type, kind)))
-    .groupBy(categories.id)
-    .orderBy(desc(sql`SUM(${transactions.amount})`));
-
-  return rows.map((r) => ({
-    categoryId: r.categoryId,
-    name: r.name,
-    icon: r.icon,
-    color: r.color,
-    amount: Number(r.amount),
-    count: Number(r.count),
-  }));
-}
-
 export async function getTopExpenses(
   userId: string,
   start: Date,

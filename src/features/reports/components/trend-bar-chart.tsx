@@ -16,8 +16,8 @@ import { formatVnd } from '@/lib/money';
 
 function formatCompactAxis(value: number): string {
   const abs = Math.abs(value);
-  if (abs >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1).replace(/\.0$/, '')}tỷ`;
-  if (abs >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}tr`;
+  if (abs >= 999_950_000) return `${(value / 1_000_000_000).toFixed(1).replace(/\.0$/, '')}tỷ`;
+  if (abs >= 999_500) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}tr`;
   if (abs >= 1_000) return `${Math.round(value / 1_000)}k`;
   return String(value);
 }
@@ -27,7 +27,7 @@ export function TrendBarChart({ data }: { data: TrendPoint[] }) {
 
   return (
     <div className="h-60 w-full sm:h-64" aria-label="Biểu đồ xu hướng thu chi">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
           <XAxis

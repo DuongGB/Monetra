@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { ReportsView } from '@/features/reports/components/reports-view';
 import { periodPresetSchema, reportFilterSchema } from '@/features/reports/schema';
 import { getReportData } from '@/features/reports/service';
-import { listWallets } from '@/features/wallets/service';
-import type { PeriodPreset } from '@/lib/date';
+import { listWalletOptions } from '@/features/wallets/service';
+import { isValidYmd, type PeriodPreset } from '@/lib/date';
 import { getSessionUserId } from '@/lib/session';
 
 interface PageProps {
@@ -18,13 +18,6 @@ interface PageProps {
 
 function firstParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
-}
-
-function isValidYmd(value: string | undefined): value is string {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [y, m, d] = value.split('-').map(Number);
-  const dt = new Date(Date.UTC(y!, m! - 1, d!));
-  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m! - 1 && dt.getUTCDate() === d;
 }
 
 const uuidSchema = z.string().uuid();
@@ -55,7 +48,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
 
   const [report, wallets] = await Promise.all([
     getReportData(userId, filter),
-    listWallets(userId),
+    listWalletOptions(userId),
   ]);
 
   return (

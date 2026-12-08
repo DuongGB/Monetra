@@ -7,10 +7,23 @@ export type TransactionType = z.infer<typeof transactionTypeSchema>;
 const MIN_VALID_DATE_MS = Date.UTC(1900, 0, 1);
 const MAX_VALID_DATE_MS = Date.UTC(2100, 11, 31, 23, 59, 59, 999);
 
+function hasIsoDateRollover(iso: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/.exec(iso);
+  if (!match) return false;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return true;
+  const check = new Date(Date.UTC(y, m - 1, d));
+  return check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d;
+}
+
 const strictDateSchema = z.preprocess((value) => {
   if (value instanceof Date) return value;
-  if (typeof value === 'string' && value.trim().length > 0) {
-    return new Date(value);
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.length === 0 || hasIsoDateRollover(trimmed)) return undefined;
+    return new Date(trimmed);
   }
   return undefined;
 }, z

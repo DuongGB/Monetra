@@ -3,13 +3,25 @@ import { z } from 'zod';
 import { isForeignKeyViolation, isUniqueViolation } from '@/db/errors';
 import { AppError } from '@/lib/result';
 import * as repo from './repository';
-import { createWalletSchema, updateWalletSchema, type WalletDto } from './schema';
+import { createWalletSchema, updateWalletSchema, type WalletDto, type WalletOptionDto } from './schema';
 
 const walletIdSchema = z.string().uuid('ID ví không hợp lệ');
+
+const listAllWalletOptionsCached = cache((userId: string) =>
+  repo.listWalletOptionRows(userId, true),
+);
 
 const listAllWalletsCached = cache((userId: string) =>
   repo.listWalletsWithBalance(userId, true),
 );
+
+export async function listWalletOptions(
+  userId: string,
+  includeArchived = false,
+): Promise<WalletOptionDto[]> {
+  const all = await listAllWalletOptionsCached(userId);
+  return includeArchived ? all : all.filter((w) => w.archivedAt === null);
+}
 
 export async function listWallets(userId: string, includeArchived = false): Promise<WalletDto[]> {
   const all = await listAllWalletsCached(userId);

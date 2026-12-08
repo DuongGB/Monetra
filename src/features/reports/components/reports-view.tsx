@@ -12,14 +12,14 @@ import {
   TransactionDetailDialog,
   type TransactionDetailItem,
 } from '@/features/transactions/components/transaction-detail-dialog';
-import type { WalletDto } from '@/features/wallets/schema';
+import type { WalletOptionDto } from '@/features/wallets/schema';
 import { formatDateTimeVi, type PeriodPreset } from '@/lib/date';
 import { formatVnd } from '@/lib/money';
 import { DynamicExpenseDonut, DynamicTrendBarChart } from './dynamic-charts';
 
 interface ReportsViewProps {
   report: ReportData;
-  wallets: WalletDto[];
+  wallets: WalletOptionDto[];
   preset: PeriodPreset;
   from?: string;
   to?: string;

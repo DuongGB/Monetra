@@ -1,6 +1,6 @@
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import { db } from '@/db';
-import { categories, transactions } from '@/db/schema';
+import { categories } from '@/db/schema';
 import type { CategoryDto, CategoryKind } from './schema';
 
 function toCategoryDto(row: typeof categories.$inferSelect): CategoryDto {
@@ -70,26 +70,6 @@ export async function updateCategoryRow(
     .returning();
   if (!row) return null;
   return toCategoryDto(row);
-}
-
-export async function hasCategoryTransactions(
-  userId: string,
-  categoryId: string,
-): Promise<boolean> {
-  const [row] = await db
-    .select({ one: sql<number>`1` })
-    .from(transactions)
-    .where(and(eq(transactions.userId, userId), eq(transactions.categoryId, categoryId)))
-    .limit(1);
-  return Boolean(row);
-}
-
-export async function countCategoryTransactions(userId: string, categoryId: string): Promise<number> {
-  const [row] = await db
-    .select({ count: sql<string>`COUNT(*)` })
-    .from(transactions)
-    .where(and(eq(transactions.userId, userId), eq(transactions.categoryId, categoryId)));
-  return Number(row?.count ?? 0);
 }
 
 export async function deleteCategoryRow(userId: string, id: string): Promise<boolean> {

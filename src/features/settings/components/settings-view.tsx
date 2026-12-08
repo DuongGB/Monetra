@@ -25,7 +25,7 @@ import {
   changePasswordSchema,
   updateProfileSchema,
 } from '@/features/settings/schema';
-import type { WalletDto } from '@/features/wallets/schema';
+import type { WalletOptionDto } from '@/features/wallets/schema';
 import { authClient } from '@/lib/auth-client';
 import type { SessionUser } from '@/lib/session';
 
@@ -514,7 +514,7 @@ function PasswordCard() {
   );
 }
 
-function PersonalizationCard({ wallets }: { wallets: WalletDto[] }) {
+function PersonalizationCard({ wallets }: { wallets: WalletOptionDto[] }) {
   const { preferences, updatePreferences } = useUserPreferences();
   const activeWallets = wallets.filter((w) => !w.archivedAt);
 
@@ -723,7 +723,7 @@ function PersonalizationCard({ wallets }: { wallets: WalletDto[] }) {
   );
 }
 
-export function SettingsView({ user, wallets }: { user: SessionUser; wallets: WalletDto[] }) {
+export function SettingsView({ user, wallets }: { user: SessionUser; wallets: WalletOptionDto[] }) {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <header>

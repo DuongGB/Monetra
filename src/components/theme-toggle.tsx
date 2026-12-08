@@ -30,14 +30,20 @@ export function ThemeToggle({ variant = 'icon', size = 'md' }: ThemeToggleProps)
   };
 
   const handleSelectTheme = (next: ThemePreference) => {
-    setTheme(next);
-    persistTheme(next);
+    if (prefsCtx) {
+      persistTheme(next);
+    } else {
+      setTheme(next);
+    }
   };
 
   const handleToggleTheme = () => {
     const next: ThemePreference = resolvedTheme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    persistTheme(next);
+    if (prefsCtx) {
+      persistTheme(next);
+    } else {
+      setTheme(next);
+    }
   };
 
   if (variant === 'segmented') {

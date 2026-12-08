@@ -120,7 +120,15 @@ export function DateTimeInputVi({
 
   function handlePickerChange(nextLocalIso: string) {
     setDraft(null);
-    onChange(nextLocalIso);
+    const trimmed = nextLocalIso.trim();
+    if (!trimmed) {
+      onChange('');
+      return;
+    }
+    const normalized = trimmed.slice(0, 16);
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(normalized)) {
+      onChange(normalized);
+    }
   }
 
   return (

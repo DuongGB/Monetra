@@ -4,18 +4,18 @@ import { UserPreferencesProvider } from '@/components/user-preferences-provider'
 import { listCategories } from '@/features/categories/service';
 import { getUserPreferences } from '@/features/settings/service';
 import { getLastUsedWalletId } from '@/features/transactions/service';
-import { listWallets } from '@/features/wallets/service';
-import { getSessionUser } from '@/lib/session';
+import { listWalletOptions } from '@/features/wallets/service';
+import { getSessionUserId } from '@/lib/session';
 
 export default async function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
-  const user = await getSessionUser();
-  if (!user) redirect('/login');
+  const userId = await getSessionUserId();
+  if (!userId) redirect('/login');
 
   const [wallets, categories, lastUsedWalletId, preferences] = await Promise.all([
-    listWallets(user.id),
-    listCategories(user.id),
-    getLastUsedWalletId(user.id),
-    getUserPreferences(user.id),
+    listWalletOptions(userId),
+    listCategories(userId),
+    getLastUsedWalletId(userId),
+    getUserPreferences(userId),
   ]);
 
   const effectiveDefaultWalletId = preferences.defaultWalletId ?? lastUsedWalletId;
@@ -23,7 +23,6 @@ export default async function AuthenticatedLayout({ children }: { children: Reac
   return (
     <UserPreferencesProvider initialPreferences={preferences}>
       <AppShell
-        user={{ name: user.name, email: user.email }}
         wallets={wallets}
         categories={categories}
         defaultWalletId={effectiveDefaultWalletId}

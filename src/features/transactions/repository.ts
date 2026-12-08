@@ -2,7 +2,8 @@ import { and, desc, eq, gte, isNull, lt, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from '@/db';
 import { categories, transactions, wallets } from '@/db/schema';
-import type { ListTransactionsResult, TransactionDto, TransactionType } from './schema';
+import { AppError } from '@/lib/result';
+import type { ListTransactionsResult, TransactionType } from './schema';
 
 const toWallets = alias(wallets, 'to_wallets');
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -12,7 +13,9 @@ function encodeCursor(occurredAt: Date, id: string): string {
 }
 
 function decodeCursor(cursor: string): { occurredAt: Date; id: string } | null {
-  const [iso, id] = cursor.split('|');
+  const parts = cursor.split('|');
+  if (parts.length !== 2) return null;
+  const [iso, id] = parts;
   if (!iso || !id || !UUID_RE.test(id)) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
@@ -44,14 +47,15 @@ export async function listTransactionRows(
 
   if (filters.cursor) {
     const parsed = decodeCursor(filters.cursor);
-    if (parsed) {
-      conditions.push(
-        or(
-          lt(transactions.occurredAt, parsed.occurredAt),
-          and(eq(transactions.occurredAt, parsed.occurredAt), lt(transactions.id, parsed.id)),
-        )!,
-      );
+    if (!parsed) {
+      throw new AppError('VALIDATION', 'Con trỏ phân trang không hợp lệ.');
     }
+    conditions.push(
+      or(
+        lt(transactions.occurredAt, parsed.occurredAt),
+        and(eq(transactions.occurredAt, parsed.occurredAt), lt(transactions.id, parsed.id)),
+      )!,
+    );
   }
 
   const rows = await db
@@ -99,35 +103,6 @@ export async function findTransactionRefs(
       categoryId: transactions.categoryId,
     })
     .from(transactions)
-    .where(and(eq(transactions.userId, userId), eq(transactions.id, id)))
-    .limit(1);
-  return row ?? null;
-}
-
-export async function findTransactionDtoById(
-  userId: string,
-  id: string,
-): Promise<TransactionDto | null> {
-  const [row] = await db
-    .select({
-      id: transactions.id,
-      type: transactions.type,
-      amount: transactions.amount,
-      walletId: transactions.walletId,
-      walletName: wallets.name,
-      toWalletId: transactions.toWalletId,
-      toWalletName: toWallets.name,
-      categoryId: transactions.categoryId,
-      categoryName: categories.name,
-      categoryIcon: categories.icon,
-      categoryColor: categories.color,
-      occurredAt: transactions.occurredAt,
-      note: transactions.note,
-    })
-    .from(transactions)
-    .innerJoin(wallets, eq(transactions.walletId, wallets.id))
-    .leftJoin(toWallets, eq(transactions.toWalletId, toWallets.id))
-    .leftJoin(categories, eq(transactions.categoryId, categories.id))
     .where(and(eq(transactions.userId, userId), eq(transactions.id, id)))
     .limit(1);
   return row ?? null;

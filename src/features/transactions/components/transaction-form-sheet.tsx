@@ -9,14 +9,14 @@ import type { DefaultTransactionType } from '@/features/settings/schema';
 import { createTransactionAction, updateTransactionAction } from '@/features/transactions/actions';
 import { TransactionQuickNotes } from '@/features/transactions/components/transaction-quick-notes';
 import type { TransactionDto, TransactionType } from '@/features/transactions/schema';
-import type { WalletDto } from '@/features/wallets/schema';
+import type { WalletOptionDto } from '@/features/wallets/schema';
 import { formatVnd, parseVndInput } from '@/lib/money';
 
 interface TransactionFormSheetProps {
   open: boolean;
   onClose: () => void;
   onSaved?: (tx: TransactionDto) => void;
-  wallets: WalletDto[];
+  wallets: WalletOptionDto[];
   categories: CategoryDto[];
   defaultWalletId: string | null;
   defaultTransactionType?: DefaultTransactionType;
@@ -145,9 +145,17 @@ function TransactionFormBody({
       return;
     }
 
+    const parsedDate = new Date(`${occurredAt}:00+07:00`);
+    if (Number.isNaN(parsedDate.getTime())) {
+      const msg = 'Thời gian không hợp lệ (định dạng dd/mm/yyyy HH:mm).';
+      setFieldErrors({ occurredAt: [msg] });
+      toast.error(msg);
+      return;
+    }
+
     setPending(true);
     try {
-      const occurredIso = new Date(`${occurredAt}:00+07:00`).toISOString();
+      const occurredIso = parsedDate.toISOString();
       const payload =
         type === 'transfer'
           ? { type, amount: parsedAmount, walletId, toWalletId, occurredAt: occurredIso, note }

@@ -26,28 +26,16 @@ import { useUserPreferences } from '@/components/user-preferences-provider';
 import type { CategoryDto } from '@/features/categories/schema';
 import { ACCENT_COLORS, type DefaultTransactionType } from '@/features/settings/schema';
 import { TransactionFormSheet } from '@/features/transactions/components/transaction-form-sheet';
-import type { WalletDto } from '@/features/wallets/schema';
+import type { WalletOptionDto } from '@/features/wallets/schema';
 import { clearAccentVariables, getAccentShadeStyleVars } from '@/lib/accent-palettes';
 import { authClient } from '@/lib/auth-client';
 
 interface AppShellProps {
   children: React.ReactNode;
-  user: { name: string; email: string };
-  wallets: WalletDto[];
+  wallets: WalletOptionDto[];
   categories: CategoryDto[];
   defaultWalletId: string | null;
   defaultTransactionType: DefaultTransactionType;
-}
-
-function getUserInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const firstPart = parts[0];
-  if (!firstPart) return 'U';
-  if (parts.length === 1) return Array.from(firstPart).slice(0, 2).join('').toUpperCase();
-  const lastPart = parts[parts.length - 1] ?? firstPart;
-  const first = Array.from(firstPart)[0] ?? '';
-  const last = Array.from(lastPart)[0] ?? '';
-  return `${first}${last}`.toUpperCase();
 }
 
 const SIDEBAR_STORAGE_KEY = 'monetra-sidebar-hidden';
@@ -90,7 +78,6 @@ const DESKTOP_NAV_ITEMS = [
 
 export function AppShell({
   children,
-  user,
   wallets,
   categories,
   defaultWalletId,
@@ -270,30 +257,6 @@ export function AppShell({
         </nav>
 
         <div className="w-[252px] space-y-3 border-t border-stone-200/70 p-4 dark:border-stone-800/80">
-          <Link
-            href="/settings"
-            tabIndex={sidebarHidden ? -1 : undefined}
-            aria-current={pathname === '/settings' ? 'page' : undefined}
-            title="Cài đặt tài khoản"
-            className={`flex items-center gap-2.5 rounded-xl px-2 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
-              pathname === '/settings'
-                ? 'bg-accent-50/90 dark:bg-accent-950/60'
-                : 'hover:bg-stone-100/80 dark:hover:bg-stone-800/70'
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-100 text-xs font-semibold text-accent-900 dark:bg-accent-950 dark:text-accent-300"
-            >
-              {getUserInitials(user.name)}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-stone-900 dark:text-stone-100">
-                {user.name}
-              </p>
-              <p className="truncate text-xs text-stone-500 dark:text-stone-400">{user.email}</p>
-            </div>
-          </Link>
           <ThemeToggle variant="segmented" />
           <button
             type="button"

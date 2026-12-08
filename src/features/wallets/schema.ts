@@ -16,11 +16,14 @@ export const updateWalletSchema = z.object({
   openingBalance: z.number().int().min(-MAX_AMOUNT).max(MAX_AMOUNT).optional(),
 });
 
-export interface WalletDto {
+export interface WalletOptionDto {
   id: string;
   name: string;
   type: WalletType;
+  archivedAt: Date | null;
+}
+
+export interface WalletDto extends WalletOptionDto {
   openingBalance: number;
   balance: number;
-  archivedAt: Date | null;
 }

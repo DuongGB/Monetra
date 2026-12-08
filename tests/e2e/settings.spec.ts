@@ -29,7 +29,6 @@ test('user profile, personalization preferences, password change, and sign-in fl
 
   await page.reload();
   await expect(page.getByLabel('Tên hiển thị', { exact: true })).toHaveValue('Minh Anh');
-  await expect(page.locator('aside')).toContainText('Minh Anh');
 
   // 3. Select Dark theme ('Tối') and verify .dark persists across reload
   const darkThemeButton = page

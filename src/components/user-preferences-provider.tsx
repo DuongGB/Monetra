@@ -92,7 +92,8 @@ export function UserPreferencesProvider({
   initialPreferences,
   children,
 }: UserPreferencesProviderProps) {
-  const { setTheme, resolvedTheme } = useTheme();
+  const { theme, setTheme, resolvedTheme } = useTheme();
+  const resolvedThemeRef = useRef(resolvedTheme);
   const normalizedInitial = normalizePreferences(initialPreferences);
   const [prevInitial, setPrevInitial] = useState<UserPreferencesDto>(normalizedInitial);
   const [preferences, setPreferences] = useState<UserPreferencesDto>(normalizedInitial);
@@ -196,8 +197,14 @@ export function UserPreferencesProvider({
   }, [balancesHidden]);
 
   useEffect(() => {
-    setTheme(preferences.theme);
-  }, [preferences.theme, setTheme]);
+    resolvedThemeRef.current = resolvedTheme;
+  }, [resolvedTheme]);
+
+  useEffect(() => {
+    if (theme !== preferences.theme) {
+      setTheme(preferences.theme);
+    }
+  }, [preferences.theme, theme, setTheme]);
 
   useEffect(() => {
     applyAccentColor(preferences.accentColor, resolvedTheme === 'dark');
@@ -236,7 +243,7 @@ export function UserPreferencesProvider({
       if (patch.accentColor !== undefined) {
         patchedFields.push('accentColor');
         fieldReqIdRef.current.accentColor = reqId;
-        applyAccentColor(next.accentColor, resolvedTheme === 'dark');
+        applyAccentColor(next.accentColor, resolvedThemeRef.current === 'dark');
       }
       if (patch.hideBalancesByDefault !== undefined) {
         patchedFields.push('hideBalancesByDefault');
@@ -283,7 +290,7 @@ export function UserPreferencesProvider({
         }
         if (patch.accentColor !== undefined && fieldReqIdRef.current.accentColor === reqId) {
           reverted.accentColor = committed.accentColor;
-          applyAccentColor(committed.accentColor, resolvedTheme === 'dark');
+          applyAccentColor(committed.accentColor, resolvedThemeRef.current === 'dark');
           changed = true;
         }
         if (
@@ -424,7 +431,7 @@ export function UserPreferencesProvider({
         setPendingCount((count) => Math.max(0, count - 1));
       }
     },
-    [resolvedTheme, setTheme],
+    [setTheme],
   );
 
   const isSaving = pendingCount > 0;

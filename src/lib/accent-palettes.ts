@@ -179,12 +179,12 @@ export function applyAccentVariables(
     }
     if (styleEl.textContent !== cssText) {
       styleEl.textContent = cssText;
-    }
 
-    // Synchronous reflow flush for iOS Safari composited sticky/fixed layers.
-    void root.offsetHeight;
-    if (document.body) {
-      void document.body.offsetHeight;
+      // Synchronous reflow flush for iOS Safari composited sticky/fixed layers.
+      void root.offsetHeight;
+      if (document.body) {
+        void document.body.offsetHeight;
+      }
     }
   }
 }
