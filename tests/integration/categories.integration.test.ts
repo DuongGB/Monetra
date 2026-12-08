@@ -3,10 +3,12 @@ import { ZodError } from 'zod';
 import { closeDb, db } from '@/db';
 import { transactions, wallets } from '@/db/schema';
 import {
+  addCategoryQuickNote,
   archiveCategory,
   createCategory,
   deleteCategory,
   listCategories,
+  removeCategoryQuickNote,
   unarchiveCategory,
   updateCategory,
 } from '@/features/categories/service';
@@ -158,5 +160,65 @@ describe('categories service', () => {
     await expect(archiveCategory(u1, 'not-a-uuid')).rejects.toBeInstanceOf(ZodError);
     await expect(unarchiveCategory(u1, 'not-a-uuid')).rejects.toBeInstanceOf(ZodError);
     await expect(deleteCategory(u1, 'not-a-uuid')).rejects.toBeInstanceOf(ZodError);
+  });
+
+  it('manages category quickNotes via create, update, addCategoryQuickNote, and removeCategoryQuickNote', async () => {
+    const u1 = await createTestUser('u1');
+    const u2 = await createTestUser('u2');
+
+    const created = await createCategory(u1, {
+      name: 'Ăn uống',
+      kind: 'expense',
+      icon: 'utensils',
+      color: '#ef4444',
+      quickNotes: ['  Ăn sáng ', 'ăn sáng', 'Cà phê'],
+    });
+    expect(created.quickNotes).toEqual(['Ăn sáng', 'Cà phê']);
+
+    // Partial update without quickNotes preserves existing quickNotes
+    const renamed = await updateCategory(u1, created.id, { name: 'Ăn uống & Cafe' });
+    expect(renamed.quickNotes).toEqual(['Ăn sáng', 'Cà phê']);
+
+    // Updating quickNotes replaces the list with deduplication
+    const replaced = await updateCategory(u1, created.id, {
+      quickNotes: ['Ăn trưa', 'Trà sữa', 'trà sữa'],
+    });
+    expect(replaced.quickNotes).toEqual(['Ăn trưa', 'Trà sữa']);
+
+    // Add single quick note
+    const afterAdd = await addCategoryQuickNote(u1, created.id, '  Ăn tối  ');
+    expect(afterAdd.quickNotes).toEqual(['Ăn trưa', 'Trà sữa', 'Ăn tối']);
+
+    // Reject duplicate (case-insensitive)
+    await expect(addCategoryQuickNote(u1, created.id, 'ăn tối')).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+
+    // Reject other user
+    await expect(addCategoryQuickNote(u2, created.id, 'Hack')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+
+    // Remove case-insensitively and verify idempotency
+    const afterRemove = await removeCategoryQuickNote(u1, created.id, 'TRÀ SỮA');
+    expect(afterRemove.quickNotes).toEqual(['Ăn trưa', 'Ăn tối']);
+    const afterIdempotentRemove = await removeCategoryQuickNote(u1, created.id, 'Không tồn tại');
+    expect(afterIdempotentRemove.quickNotes).toEqual(['Ăn trưa', 'Ăn tối']);
+
+    // Enforce max 20 items
+    const twenty = Array.from({ length: 20 }, (_, i) => `Mục ${i + 1}`);
+    await updateCategory(u1, created.id, { quickNotes: twenty });
+    await expect(addCategoryQuickNote(u1, created.id, 'Mục 21')).rejects.toMatchObject({
+      code: 'VALIDATION',
+    });
+
+    // Reject edits on archived category
+    await archiveCategory(u1, created.id);
+    await expect(addCategoryQuickNote(u1, created.id, 'Mới')).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    await expect(removeCategoryQuickNote(u1, created.id, 'Mục 1')).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
   });
 });

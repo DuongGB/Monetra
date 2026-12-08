@@ -2,20 +2,24 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { DateTimeInputVi } from '@/components/ui/date-input-vi';
 import { Dialog } from '@/components/ui/dialog';
 import type { CategoryDto } from '@/features/categories/schema';
+import type { DefaultTransactionType } from '@/features/settings/schema';
 import { createTransactionAction, updateTransactionAction } from '@/features/transactions/actions';
+import { TransactionQuickNotes } from '@/features/transactions/components/transaction-quick-notes';
 import type { TransactionDto, TransactionType } from '@/features/transactions/schema';
-import type { WalletDto } from '@/features/wallets/schema';
+import type { WalletOptionDto } from '@/features/wallets/schema';
 import { formatVnd, parseVndInput } from '@/lib/money';
 
 interface TransactionFormSheetProps {
   open: boolean;
   onClose: () => void;
   onSaved?: (tx: TransactionDto) => void;
-  wallets: WalletDto[];
+  wallets: WalletOptionDto[];
   categories: CategoryDto[];
   defaultWalletId: string | null;
+  defaultTransactionType?: DefaultTransactionType;
   editing?: TransactionDto | null;
 }
 
@@ -25,7 +29,7 @@ function toLocalDateTimeInput(date: Date): string {
 }
 
 const INPUT_CLASS =
-  'mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400';
+  'mt-1.5 min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:min-h-0 sm:py-2 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400';
 
 export function TransactionFormSheet(props: TransactionFormSheetProps) {
   if (!props.open) return null;
@@ -40,6 +44,7 @@ function TransactionFormBody({
   wallets,
   categories,
   defaultWalletId,
+  defaultTransactionType,
   editing,
 }: TransactionFormSheetProps) {
   const validDefaultWalletId =
@@ -47,7 +52,7 @@ function TransactionFormBody({
   const initialWalletId = editing?.walletId ?? validDefaultWalletId ?? wallets[0]?.id ?? '';
   const initialToWalletId =
     editing?.toWalletId ?? wallets.find((w) => w.id !== initialWalletId)?.id ?? '';
-  const initialType: TransactionType = editing?.type ?? 'expense';
+  const initialType: TransactionType = editing?.type ?? defaultTransactionType ?? 'expense';
   const initialCategoryId =
     editing?.categoryId ?? categories.find((c) => c.kind === initialType)?.id ?? '';
 
@@ -60,6 +65,7 @@ function TransactionFormBody({
     toLocalDateTimeInput(editing ? new Date(editing.occurredAt) : new Date()),
   );
   const [note, setNote] = useState(editing?.note ?? '');
+  const [quickNotesOverrides, setQuickNotesOverrides] = useState<Record<string, string[]>>({});
   const [pending, setPending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -78,8 +84,8 @@ function TransactionFormBody({
 
   const archivedCategoryOption =
     editing?.categoryId &&
-    type === editing.type &&
-    !filteredCategories.some((c) => c.id === editing.categoryId)
+      type === editing.type &&
+      !filteredCategories.some((c) => c.id === editing.categoryId)
       ? { id: editing.categoryId, name: `${editing.categoryName ?? 'Danh mục'} (Đã lưu trữ)` }
       : null;
 
@@ -91,6 +97,15 @@ function TransactionFormBody({
     type !== 'transfer' && !isValidCategory
       ? (archivedCategoryOption?.id ?? filteredCategories[0]?.id ?? '')
       : categoryId;
+
+  const selectedActiveCategory =
+    type !== 'transfer'
+      ? (filteredCategories.find((c) => c.id === effectiveCategoryId) ?? null)
+      : null;
+
+  const activeQuickNotes = selectedActiveCategory
+    ? (quickNotesOverrides[selectedActiveCategory.id] ?? selectedActiveCategory.quickNotes)
+    : [];
 
   const parsedAmount = parseVndInput(amountRaw);
 
@@ -114,6 +129,7 @@ function TransactionFormBody({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (pending) return;
     setErrorMsg(null);
     setFieldErrors({});
     if (!parsedAmount) {
@@ -122,21 +138,35 @@ function TransactionFormBody({
       toast.error(msg);
       return;
     }
+    if (!occurredAt) {
+      const msg = 'Thời gian không hợp lệ (định dạng dd/mm/yyyy HH:mm).';
+      setFieldErrors({ occurredAt: [msg] });
+      toast.error(msg);
+      return;
+    }
+
+    const parsedDate = new Date(`${occurredAt}:00+07:00`);
+    if (Number.isNaN(parsedDate.getTime())) {
+      const msg = 'Thời gian không hợp lệ (định dạng dd/mm/yyyy HH:mm).';
+      setFieldErrors({ occurredAt: [msg] });
+      toast.error(msg);
+      return;
+    }
 
     setPending(true);
     try {
-      const occurredIso = new Date(`${occurredAt}:00+07:00`).toISOString();
+      const occurredIso = parsedDate.toISOString();
       const payload =
         type === 'transfer'
           ? { type, amount: parsedAmount, walletId, toWalletId, occurredAt: occurredIso, note }
           : {
-              type,
-              amount: parsedAmount,
-              walletId,
-              categoryId: effectiveCategoryId,
-              occurredAt: occurredIso,
-              note,
-            };
+            type,
+            amount: parsedAmount,
+            walletId,
+            categoryId: effectiveCategoryId,
+            occurredAt: occurredIso,
+            note,
+          };
 
       const res = editing
         ? await updateTransactionAction(editing.id, payload)
@@ -191,11 +221,10 @@ function TransactionFormBody({
             role="tab"
             aria-selected={type === key}
             onClick={() => handleTypeChange(key)}
-            className={`rounded-lg py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
-              type === key
-                ? 'bg-white text-emerald-800 shadow-xs dark:bg-stone-900 dark:text-emerald-400'
+            className={`touch-manipulation rounded-lg py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 sm:py-2 dark:focus-visible:ring-accent-400 ${type === key
+                ? 'bg-white text-accent-800 shadow-xs dark:bg-stone-900 dark:text-accent-400'
                 : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
-            }`}
+              }`}
           >
             {label}
           </button>
@@ -210,19 +239,38 @@ function TransactionFormBody({
           >
             Số tiền (hỗ trợ 50k, 1.2tr)
           </label>
-          <input
-            id="tx-amount"
-            type="text"
-            inputMode="decimal"
-            required
-            autoFocus
-            value={amountRaw}
-            onChange={(e) => setAmountRaw(e.target.value)}
-            placeholder="Ví dụ: 50k"
-            className={`${INPUT_CLASS} text-base font-semibold tabular-nums`}
-          />
+          <div className="relative mt-1.5">
+            <input
+              id="tx-amount"
+              type="text"
+              inputMode="decimal"
+              required
+              autoFocus
+              value={amountRaw}
+              onChange={(e) => setAmountRaw(e.target.value)}
+              placeholder="Ví dụ: 50k"
+              className={`${INPUT_CLASS} mt-0 pr-24 text-base font-semibold tabular-nums`}
+            />
+            <div className="absolute top-1/2 right-1.5 flex -translate-y-1/2 items-center gap-1">
+              {(['k', 'tr'] as const).map((suffix) => (
+                <button
+                  key={suffix}
+                  type="button"
+                  onClick={() => {
+                    const cleaned = amountRaw.trim().replace(/(tr|k)$/i, '');
+                    if (!cleaned) return;
+                    setAmountRaw(`${cleaned}${suffix}`);
+                  }}
+                  aria-label={`Thêm hậu tố ${suffix}`}
+                  className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 active:scale-95 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+                >
+                  {suffix}
+                </button>
+              ))}
+            </div>
+          </div>
           {parsedAmount && (
-            <p className="mt-1.5 text-xs font-medium text-emerald-800 tabular-nums dark:text-emerald-400">
+            <p className="mt-1.5 text-xs font-medium text-accent-800 tabular-nums dark:text-accent-400">
               = {formatVnd(parsedAmount)}
             </p>
           )}
@@ -349,13 +397,12 @@ function TransactionFormBody({
           >
             Thời gian
           </label>
-          <input
+          <DateTimeInputVi
             id="tx-date"
-            type="datetime-local"
             required
             value={occurredAt}
-            onChange={(e) => setOccurredAt(e.target.value)}
-            className={INPUT_CLASS}
+            onChange={setOccurredAt}
+            className="mt-1.5"
           />
           {fieldErrors.occurredAt?.[0] && (
             <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
@@ -380,6 +427,19 @@ function TransactionFormBody({
             placeholder="Tùy chọn..."
             className={INPUT_CLASS}
           />
+          {selectedActiveCategory && (
+            <TransactionQuickNotes
+              key={selectedActiveCategory.id}
+              categoryId={selectedActiveCategory.id}
+              quickNotes={activeQuickNotes}
+              currentNote={note}
+              disabled={pending}
+              onApplyNote={setNote}
+              onQuickNotesChange={(catId, next) =>
+                setQuickNotesOverrides((prev) => ({ ...prev, [catId]: next }))
+              }
+            />
+          )}
           {fieldErrors.note?.[0] && (
             <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
               {fieldErrors.note[0]}
@@ -399,7 +459,7 @@ function TransactionFormBody({
         <button
           type="submit"
           disabled={pending}
-          className="w-full rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-emerald-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:focus-visible:ring-offset-stone-900"
+          className="min-h-11 w-full touch-manipulation rounded-xl bg-accent-900 px-4 py-3 text-sm font-semibold text-white shadow-xs transition-all hover:bg-accent-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 disabled:opacity-60 sm:min-h-0 sm:py-2.5 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900"
         >
           {pending ? 'Đang lưu...' : editing ? 'Cập nhật' : 'Lưu giao dịch'}
         </button>

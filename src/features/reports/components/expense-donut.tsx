@@ -15,10 +15,10 @@ export function ExpenseDonut({ items, centerLabel, compact = false }: ExpenseDon
 
   return (
     <div
-      className={`relative w-full ${compact ? 'h-48' : 'h-60'}`}
+      className={`relative w-full min-w-0 overflow-hidden ${compact ? 'h-48' : 'h-60'}`}
       aria-label="Biểu đồ cơ cấu chi tiêu theo danh mục"
     >
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <PieChart>
           <Pie
             data={items}
@@ -35,6 +35,7 @@ export function ExpenseDonut({ items, centerLabel, compact = false }: ExpenseDon
             ))}
           </Pie>
           <Tooltip
+            wrapperStyle={{ zIndex: 20 }}
             formatter={(value) => formatVnd(Number(value ?? 0))}
             contentStyle={{
               backgroundColor: 'var(--chart-tooltip-bg)',

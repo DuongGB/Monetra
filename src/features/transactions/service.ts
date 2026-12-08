@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isForeignKeyViolation } from '@/db/errors';
 import { findCategoryById } from '@/features/categories/repository';
 import { findWalletById } from '@/features/wallets/repository';
 import { AppError } from '@/lib/result';
@@ -14,10 +15,15 @@ import {
 
 const transactionIdSchema = z.string().uuid('ID giao dịch không hợp lệ');
 
+interface AllowedArchivedRefs {
+  walletIds: Set<string>;
+  categoryId: string | null;
+}
+
 async function validateReferences(
   userId: string,
   input: TransactionInput,
-  requireActive: boolean,
+  allowedArchived?: AllowedArchivedRefs,
 ): Promise<{
   walletName: string;
   toWalletId: string | null;
@@ -27,17 +33,20 @@ async function validateReferences(
   categoryIcon: string | null;
   categoryColor: string | null;
 }> {
+  const isWalletArchivedAllowed = (walletId: string) =>
+    Boolean(allowedArchived?.walletIds.has(walletId));
+
   if (input.type === 'transfer') {
     const [wallet, toWallet] = await Promise.all([
       findWalletById(userId, input.walletId),
       findWalletById(userId, input.toWalletId),
     ]);
     if (!wallet) throw new AppError('NOT_FOUND', 'Không tìm thấy ví nguồn.');
-    if (requireActive && wallet.archivedAt) {
+    if (wallet.archivedAt && !isWalletArchivedAllowed(wallet.id)) {
       throw new AppError('VALIDATION', 'Ví nguồn đã được lưu trữ.');
     }
     if (!toWallet) throw new AppError('NOT_FOUND', 'Không tìm thấy ví đích.');
-    if (requireActive && toWallet.archivedAt) {
+    if (toWallet.archivedAt && !isWalletArchivedAllowed(toWallet.id)) {
       throw new AppError('VALIDATION', 'Ví đích đã được lưu trữ.');
     }
     return {
@@ -56,14 +65,14 @@ async function validateReferences(
     findCategoryById(userId, input.categoryId),
   ]);
   if (!wallet) throw new AppError('NOT_FOUND', 'Không tìm thấy ví nguồn.');
-  if (requireActive && wallet.archivedAt) {
+  if (wallet.archivedAt && !isWalletArchivedAllowed(wallet.id)) {
     throw new AppError('VALIDATION', 'Ví nguồn đã được lưu trữ.');
   }
   if (!category) throw new AppError('NOT_FOUND', 'Không tìm thấy danh mục.');
   if (category.kind !== input.type) {
     throw new AppError('VALIDATION', 'Loại danh mục không khớp với loại giao dịch.');
   }
-  if (requireActive && category.archivedAt) {
+  if (category.archivedAt && allowedArchived?.categoryId !== category.id) {
     throw new AppError('VALIDATION', 'Danh mục đã được lưu trữ.');
   }
   return {
@@ -94,17 +103,25 @@ export async function createTransaction(
   rawInput: unknown,
 ): Promise<TransactionDto> {
   const input = transactionInputSchema.parse(rawInput);
-  const refs = await validateReferences(userId, input, true);
+  const refs = await validateReferences(userId, input);
   const note = input.note?.trim() || null;
-  const id = await repo.insertTransaction(userId, {
-    type: input.type,
-    amount: input.amount,
-    walletId: input.walletId,
-    toWalletId: refs.toWalletId,
-    categoryId: refs.categoryId,
-    occurredAt: input.occurredAt,
-    note,
-  });
+  let id: string;
+  try {
+    id = await repo.insertTransaction(userId, {
+      type: input.type,
+      amount: input.amount,
+      walletId: input.walletId,
+      toWalletId: refs.toWalletId,
+      categoryId: refs.categoryId,
+      occurredAt: input.occurredAt,
+      note,
+    });
+  } catch (error) {
+    if (isForeignKeyViolation(error)) {
+      throw new AppError('NOT_FOUND', 'Ví hoặc danh mục không còn tồn tại.');
+    }
+    throw error;
+  }
   return {
     id,
     type: input.type,
@@ -128,21 +145,36 @@ export async function updateTransaction(
   rawInput: unknown,
 ): Promise<TransactionDto> {
   const txId = transactionIdSchema.parse(id);
-  const exists = await repo.transactionExists(userId, txId);
-  if (!exists) throw new AppError('NOT_FOUND', 'Không tìm thấy giao dịch.');
-
   const input = transactionInputSchema.parse(rawInput);
-  const refs = await validateReferences(userId, input, false);
+
+  const existing = await repo.findTransactionRefs(userId, txId);
+  if (!existing) throw new AppError('NOT_FOUND', 'Không tìm thấy giao dịch.');
+
+  const allowedArchived: AllowedArchivedRefs = {
+    walletIds: new Set(
+      [existing.walletId, existing.toWalletId].filter((w): w is string => Boolean(w)),
+    ),
+    categoryId: existing.categoryId,
+  };
+  const refs = await validateReferences(userId, input, allowedArchived);
   const note = input.note?.trim() || null;
-  const updated = await repo.updateTransactionRow(userId, txId, {
-    type: input.type,
-    amount: input.amount,
-    walletId: input.walletId,
-    toWalletId: refs.toWalletId,
-    categoryId: refs.categoryId,
-    occurredAt: input.occurredAt,
-    note,
-  });
+  let updated: boolean;
+  try {
+    updated = await repo.updateTransactionRow(userId, txId, {
+      type: input.type,
+      amount: input.amount,
+      walletId: input.walletId,
+      toWalletId: refs.toWalletId,
+      categoryId: refs.categoryId,
+      occurredAt: input.occurredAt,
+      note,
+    });
+  } catch (error) {
+    if (isForeignKeyViolation(error)) {
+      throw new AppError('NOT_FOUND', 'Ví hoặc danh mục không còn tồn tại.');
+    }
+    throw error;
+  }
   if (!updated) throw new AppError('NOT_FOUND', 'Không tìm thấy giao dịch.');
   return {
     id: txId,

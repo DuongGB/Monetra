@@ -1,23 +1,35 @@
 import { redirect } from 'next/navigation';
 import { AppShell } from '@/components/app-shell';
+import { UserPreferencesProvider } from '@/components/user-preferences-provider';
 import { listCategories } from '@/features/categories/service';
+import { getUserPreferences } from '@/features/settings/service';
 import { getLastUsedWalletId } from '@/features/transactions/service';
-import { listWallets } from '@/features/wallets/service';
+import { listWalletOptions } from '@/features/wallets/service';
 import { getSessionUserId } from '@/lib/session';
 
 export default async function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   const userId = await getSessionUserId();
   if (!userId) redirect('/login');
 
-  const [wallets, categories, defaultWalletId] = await Promise.all([
-    listWallets(userId),
+  const [wallets, categories, lastUsedWalletId, preferences] = await Promise.all([
+    listWalletOptions(userId),
     listCategories(userId),
     getLastUsedWalletId(userId),
+    getUserPreferences(userId),
   ]);
 
+  const effectiveDefaultWalletId = preferences.defaultWalletId ?? lastUsedWalletId;
+
   return (
-    <AppShell wallets={wallets} categories={categories} defaultWalletId={defaultWalletId}>
-      {children}
-    </AppShell>
+    <UserPreferencesProvider initialPreferences={preferences}>
+      <AppShell
+        wallets={wallets}
+        categories={categories}
+        defaultWalletId={effectiveDefaultWalletId}
+        defaultTransactionType={preferences.defaultTransactionType}
+      >
+        {children}
+      </AppShell>
+    </UserPreferencesProvider>
   );
 }

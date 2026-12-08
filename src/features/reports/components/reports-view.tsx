@@ -6,16 +6,20 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state';
+import { DateInputVi } from '@/components/ui/date-input-vi';
 import type { ReportData } from '@/features/reports/schema';
-import type { WalletDto } from '@/features/wallets/schema';
-import { formatDateVi, type PeriodPreset } from '@/lib/date';
+import {
+  TransactionDetailDialog,
+  type TransactionDetailItem,
+} from '@/features/transactions/components/transaction-detail-dialog';
+import type { WalletOptionDto } from '@/features/wallets/schema';
+import { formatDateTimeVi, type PeriodPreset } from '@/lib/date';
 import { formatVnd } from '@/lib/money';
-import { ExpenseDonut } from './expense-donut';
-import { TrendBarChart } from './trend-bar-chart';
+import { DynamicExpenseDonut, DynamicTrendBarChart } from './dynamic-charts';
 
 interface ReportsViewProps {
   report: ReportData;
-  wallets: WalletDto[];
+  wallets: WalletOptionDto[];
   preset: PeriodPreset;
   from?: string;
   to?: string;
@@ -38,7 +42,13 @@ function formatDelta(val: number | null): string {
 
 export function ReportsView({ report, wallets, preset, from, to, walletId }: ReportsViewProps) {
   const router = useRouter();
+  const [prevPreset, setPrevPreset] = useState(preset);
   const [customOpen, setCustomOpen] = useState(preset === 'custom');
+  const [viewingTx, setViewingTx] = useState<TransactionDetailItem | null>(null);
+  if (preset !== prevPreset) {
+    setPrevPreset(preset);
+    setCustomOpen(preset === 'custom');
+  }
   const isCustomActive = customOpen || preset === 'custom';
 
   function navigate(nextPreset: PeriodPreset, nextWalletId?: string, nextFrom?: string, nextTo?: string) {
@@ -54,7 +64,7 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-50">
             Báo cáo & phân tích
@@ -67,7 +77,7 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           aria-label="Lọc theo ví"
           value={walletId ?? ''}
           onChange={(e) => navigate(preset, e.target.value || undefined, from, to)}
-          className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm text-stone-900 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-emerald-400"
+          className="min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-base text-stone-900 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:min-h-0 sm:w-auto sm:text-sm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-accent-400"
         >
           <option value="">Tất cả ví</option>
           {wallets.map((w) => (
@@ -78,67 +88,59 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
         </select>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {PRESETS.map(([key, label]) => {
-          const isActive = key === 'custom' ? isCustomActive : !customOpen && preset === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => {
-                if (key === 'custom') {
-                  setCustomOpen(true);
-                  return;
-                }
-                setCustomOpen(false);
-                navigate(key, walletId);
-              }}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
-                isActive
-                  ? 'bg-emerald-900 text-white shadow-xs dark:bg-emerald-600'
-                  : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
+      <div className="space-y-3">
+        <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+          {PRESETS.map(([key, label]) => {
+            const isActive = key === 'custom' ? isCustomActive : !customOpen && preset === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  if (key === 'custom') {
+                    setCustomOpen(true);
+                    return;
+                  }
+                  setCustomOpen(false);
+                  navigate(key, walletId);
+                }}
+                className={`min-h-9 shrink-0 touch-manipulation rounded-full px-3.5 py-1.5 text-sm font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
+                  isActive
+                    ? 'bg-accent-900 text-white shadow-xs dark:bg-accent-600'
+                    : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
         {isCustomActive && (
           <form
             key={`${from ?? ''}-${to ?? ''}`}
-            className="flex flex-wrap items-center gap-2"
+            className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:flex sm:flex-wrap sm:items-center"
             onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
               const nextFrom = String(fd.get('from') ?? '');
               const nextTo = String(fd.get('to') ?? '');
-              if (nextFrom && nextTo && nextFrom > nextTo) {
+              if (!nextFrom || !nextTo) {
+                toast.error('Vui lòng nhập ngày hợp lệ theo định dạng dd/mm/yyyy.');
+                return;
+              }
+              if (nextFrom > nextTo) {
                 toast.error('Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.');
                 return;
               }
               navigate('custom', walletId, nextFrom, nextTo);
             }}
           >
-            <input
-              type="date"
-              name="from"
-              aria-label="Từ ngày"
-              defaultValue={from ?? ''}
-              required
-              className="rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-            />
-            <span className="text-stone-400">→</span>
-            <input
-              type="date"
-              name="to"
-              aria-label="Đến ngày"
-              defaultValue={to ?? ''}
-              required
-              className="rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-            />
+            <DateInputVi name="from" ariaLabel="Từ ngày" defaultValue={from ?? ''} required />
+            <span className="text-center text-stone-400">→</span>
+            <DateInputVi name="to" ariaLabel="Đến ngày" defaultValue={to ?? ''} required />
             <button
               type="submit"
-              className="rounded-xl bg-emerald-900 px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-emerald-950 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="col-span-3 min-h-11 touch-manipulation rounded-xl bg-accent-900 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-accent-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 sm:col-span-1 sm:min-h-0 sm:py-1.5 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-950"
             >
               Áp dụng
             </button>
@@ -146,63 +148,63 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
         )}
       </div>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
-          <div className="flex items-center justify-between">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="card-surface min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5 dark:border-stone-800/90 dark:bg-stone-900">
+          <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Tổng thu</p>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/10 dark:bg-emerald-950/70 dark:text-emerald-400">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/10 sm:h-9 sm:w-9 dark:bg-emerald-950/70 dark:text-emerald-400">
               <ArrowDownLeft className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl font-bold tracking-tight text-emerald-700 tabular-nums dark:text-emerald-400">
+          <p className="mt-2 truncate text-base font-bold tracking-tight text-emerald-700 tabular-nums sm:mt-2.5 sm:text-xl dark:text-emerald-400">
             {formatVnd(report.summary.income)}
           </p>
-          <p className="mt-1 text-xs text-stone-500 tabular-nums dark:text-stone-400">
-            So với kỳ trước: {formatDelta(report.summary.incomeChangePercent)}
+          <p className="mt-1 text-[11px] text-stone-500 tabular-nums sm:text-xs dark:text-stone-400">
+            Kỳ trước: {formatDelta(report.summary.incomeChangePercent)}
           </p>
         </div>
 
-        <div className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
-          <div className="flex items-center justify-between">
+        <div className="card-surface min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5 dark:border-stone-800/90 dark:bg-stone-900">
+          <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Tổng chi</p>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-rose-50 text-rose-700 ring-1 ring-rose-600/10 dark:bg-rose-950/70 dark:text-rose-400">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-700 ring-1 ring-rose-600/10 sm:h-9 sm:w-9 dark:bg-rose-950/70 dark:text-rose-400">
               <ArrowUpRight className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl font-bold tracking-tight text-rose-700 tabular-nums dark:text-rose-400">
+          <p className="mt-2 truncate text-base font-bold tracking-tight text-rose-700 tabular-nums sm:mt-2.5 sm:text-xl dark:text-rose-400">
             {formatVnd(report.summary.expense)}
           </p>
-          <p className="mt-1 text-xs text-stone-500 tabular-nums dark:text-stone-400">
-            So với kỳ trước: {formatDelta(report.summary.expenseChangePercent)}
+          <p className="mt-1 text-[11px] text-stone-500 tabular-nums sm:text-xs dark:text-stone-400">
+            Kỳ trước: {formatDelta(report.summary.expenseChangePercent)}
           </p>
         </div>
 
-        <div className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
-          <div className="flex items-center justify-between">
+        <div className="card-surface min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5 dark:border-stone-800/90 dark:bg-stone-900">
+          <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Chênh lệch</p>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-stone-700 ring-1 ring-stone-600/10 dark:bg-stone-800 dark:text-stone-300">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-700 ring-1 ring-stone-600/10 sm:h-9 sm:w-9 dark:bg-stone-800 dark:text-stone-300">
               <Scale className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl font-bold tracking-tight text-stone-900 tabular-nums dark:text-stone-50">
+          <p className="mt-2 truncate text-base font-bold tracking-tight text-stone-900 tabular-nums sm:mt-2.5 sm:text-xl dark:text-stone-50">
             {formatVnd(report.summary.net)}
           </p>
-          <p className="mt-1 text-xs text-stone-500 tabular-nums dark:text-stone-400">
-            So với kỳ trước: {formatDelta(report.summary.netChangePercent)}
+          <p className="mt-1 text-[11px] text-stone-500 tabular-nums sm:text-xs dark:text-stone-400">
+            Kỳ trước: {formatDelta(report.summary.netChangePercent)}
           </p>
         </div>
 
-        <div className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
-          <div className="flex items-center justify-between">
+        <div className="card-surface min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5 dark:border-stone-800/90 dark:bg-stone-900">
+          <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Tỉ lệ tiết kiệm</p>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-emerald-800 ring-1 ring-emerald-700/10 dark:bg-emerald-950/70 dark:text-emerald-400">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-800 ring-1 ring-emerald-700/10 sm:h-9 sm:w-9 dark:bg-emerald-950/70 dark:text-emerald-400">
               <PiggyBank className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2.5 text-xl font-bold tracking-tight text-emerald-800 tabular-nums dark:text-emerald-400">
+          <p className="mt-2 truncate text-base font-bold tracking-tight text-emerald-800 tabular-nums sm:mt-2.5 sm:text-xl dark:text-emerald-400">
             {report.summary.savingsRate === null ? '—' : `${report.summary.savingsRate}%`}
           </p>
-          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">Trên tổng thu nhập kỳ này</p>
+          <p className="mt-1 text-[11px] text-stone-500 sm:text-xs dark:text-stone-400">Trên tổng thu kỳ này</p>
         </div>
       </section>
 
@@ -239,17 +241,17 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
             />
           </div>
         ) : (
-          <div className="mt-4 grid gap-6 lg:grid-cols-2 lg:items-center">
-            <ExpenseDonut
+          <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-center">
+            <DynamicExpenseDonut
               items={report.expenseChartSlices}
               centerLabel={formatVnd(report.summary.expense)}
             />
-            <div className="overflow-x-auto">
+            <div className="min-w-0 overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-stone-200 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400">
                   <tr>
                     <th className="py-2.5 font-medium">Danh mục</th>
-                    <th className="py-2.5 text-right font-medium">Số GD</th>
+                    <th className="hidden py-2.5 text-right font-medium sm:table-cell">Số GD</th>
                     <th className="py-2.5 text-right font-medium">Số tiền</th>
                     <th className="py-2.5 text-right font-medium">%</th>
                   </tr>
@@ -264,22 +266,27 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
                         <Link
                           href={`/transactions?categoryId=${row.categoryId}${walletId ? `&walletId=${walletId}` : ''}`}
                           prefetch={false}
-                          className="flex items-center gap-2 font-medium text-stone-900 hover:text-emerald-800 dark:text-stone-100 dark:hover:text-emerald-400"
+                          className="flex items-center gap-2 font-medium text-stone-900 hover:text-accent-800 dark:text-stone-100 dark:hover:text-accent-400"
                         >
                           <span
                             className="h-3 w-3 shrink-0 rounded-full"
                             style={{ backgroundColor: row.color }}
                           />
-                          <span>{row.name}</span>
+                          <span className="min-w-0">
+                            <span className="block truncate">{row.name}</span>
+                            <span className="block text-[11px] font-normal text-stone-500 tabular-nums sm:hidden dark:text-stone-400">
+                              {row.count} GD
+                            </span>
+                          </span>
                         </Link>
                       </td>
-                      <td className="py-2.5 text-right text-stone-600 tabular-nums dark:text-stone-400">
+                      <td className="hidden py-2.5 text-right text-stone-600 tabular-nums sm:table-cell dark:text-stone-400">
                         {row.count}
                       </td>
                       <td className="py-2.5 text-right font-medium text-stone-900 tabular-nums dark:text-stone-100">
                         {formatVnd(row.amount)}
                       </td>
-                      <td className="py-2.5 text-right font-semibold text-emerald-800 tabular-nums dark:text-emerald-400">
+                      <td className="py-2.5 pl-2 text-right font-semibold text-accent-800 tabular-nums dark:text-accent-400">
                         {row.percent}%
                       </td>
                     </tr>
@@ -301,13 +308,13 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           </p>
         ) : (
           <div className="mt-4">
-            <TrendBarChart data={report.trend} />
+            <DynamicTrendBarChart data={report.trend} />
           </div>
         )}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="card-surface min-w-0 rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
           <h2 className="text-base font-semibold text-stone-900 dark:text-stone-50">
             Top 5 giao dịch chi lớn nhất
           </h2>
@@ -316,26 +323,43 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           ) : (
             <ul className="mt-3 divide-y divide-stone-100 text-sm dark:divide-stone-800/80">
               {report.topExpenses.map((tx) => (
-                <li key={tx.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-stone-900 dark:text-stone-100">
-                      {tx.categoryName}
-                    </p>
-                    <p className="truncate text-xs text-stone-500 dark:text-stone-400">
-                      {formatDateVi(new Date(tx.occurredAt))} · {tx.walletName}
-                      {tx.note ? ` · ${tx.note}` : ''}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-semibold text-rose-700 tabular-nums dark:text-rose-400">
-                    {formatVnd(tx.amount)}
-                  </span>
+                <li key={tx.id} className="py-1 first:pt-0 last:pb-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setViewingTx({
+                        id: tx.id,
+                        type: 'expense',
+                        amount: tx.amount,
+                        walletName: tx.walletName,
+                        categoryName: tx.categoryName,
+                        categoryColor: tx.categoryColor,
+                        occurredAt: tx.occurredAt,
+                        note: tx.note,
+                      })
+                    }
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:hover:bg-stone-800/50 dark:focus-visible:ring-accent-400"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-stone-900 dark:text-stone-100">
+                        {tx.categoryName}
+                      </p>
+                      <p className="truncate text-xs text-stone-500 tabular-nums dark:text-stone-400">
+                        {formatDateTimeVi(new Date(tx.occurredAt))} · {tx.walletName}
+                        {tx.note ? ` · ${tx.note}` : ''}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-semibold text-rose-700 tabular-nums dark:text-rose-400">
+                      {formatVnd(tx.amount)}
+                    </span>
+                  </button>
                 </li>
               ))}
             </ul>
           )}
         </section>
 
-        <section className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
+        <section className="card-surface min-w-0 rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
           <h2 className="text-base font-semibold text-stone-900 dark:text-stone-50">
             Nguồn thu nhập
           </h2>
@@ -363,6 +387,8 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           )}
         </section>
       </div>
+
+      <TransactionDetailDialog transaction={viewingTx} onClose={() => setViewingTx(null)} />
     </div>
   );
 }

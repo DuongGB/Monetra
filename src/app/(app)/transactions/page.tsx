@@ -1,13 +1,11 @@
-import { TZDate } from '@date-fns/tz';
-import { addMonths } from 'date-fns';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { listCategories } from '@/features/categories/service';
 import { TransactionsView } from '@/features/transactions/components/transactions-view';
 import { transactionTypeSchema, type TransactionType } from '@/features/transactions/schema';
 import { listTransactions } from '@/features/transactions/service';
-import { listWallets } from '@/features/wallets/service';
-import { APP_TIMEZONE } from '@/lib/date';
+import { listWalletOptions } from '@/features/wallets/service';
+import { parseMonthRange } from '@/lib/date';
 import { getSessionUserId } from '@/lib/session';
 
 interface PageProps {
@@ -35,18 +33,10 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
   const rawCategoryId = firstParam(sp.categoryId);
   const rawType = firstParam(sp.type);
 
-  let month: string | undefined;
-  let start: Date | undefined;
-  let end: Date | undefined;
-  if (rawMonth && /^\d{4}-\d{2}$/.test(rawMonth)) {
-    const [y, m] = rawMonth.split('-').map(Number);
-    if (m! >= 1 && m! <= 12) {
-      month = rawMonth;
-      const startTz = new TZDate(y!, m! - 1, 1, 0, 0, 0, 0, APP_TIMEZONE);
-      start = new Date(startTz.getTime());
-      end = new Date(addMonths(startTz, 1).getTime());
-    }
-  }
+  const monthRange = parseMonthRange(rawMonth);
+  const month = monthRange?.month;
+  const start = monthRange?.start;
+  const end = monthRange?.end;
 
   const parsedWalletId = uuidSchema.safeParse(rawWalletId);
   const parsedCategoryId = uuidSchema.safeParse(rawCategoryId);
@@ -73,20 +63,13 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
       type: filters.type,
       limit: 50,
     }),
-    listWallets(userId),
-    listCategories(userId),
+    listWalletOptions(userId, true),
+    listCategories(userId, { includeArchived: true }),
   ]);
-
-  const itemsSignature = result.items
-    .map(
-      (t) =>
-        `${t.id}:${t.type}:${t.amount}:${t.walletId}:${t.toWalletId ?? ''}:${t.categoryId ?? ''}:${t.occurredAt.toISOString()}:${t.note ?? ''}`,
-    )
-    .join('|');
 
   return (
     <TransactionsView
-      key={`${JSON.stringify(filters)}::${itemsSignature}::${result.nextCursor ?? ''}`}
+      key={JSON.stringify(filters)}
       initialItems={result.items}
       initialCursor={result.nextCursor}
       wallets={wallets}

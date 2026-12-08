@@ -1,38 +1,33 @@
 import { cache } from 'react';
 import { z } from 'zod';
+import { isForeignKeyViolation, isUniqueViolation } from '@/db/errors';
 import { AppError } from '@/lib/result';
+import { MAX_QUICK_NOTES_PER_CATEGORY, hasQuickNote } from './quick-notes';
 import * as repo from './repository';
 import {
   type CategoryDto,
   type CategoryKind,
   createCategorySchema,
+  quickNoteItemSchema,
   updateCategorySchema,
 } from './schema';
 
 const categoryIdSchema = z.string().uuid('ID danh mục không hợp lệ');
 
-async function ensureCategoryExists(userId: string, categoryId: string): Promise<void> {
-  const existing = await repo.findCategoryById(userId, categoryId);
-  if (!existing) {
-    throw new AppError('NOT_FOUND', 'Không tìm thấy danh mục.');
-  }
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  const pgErr = error as { code?: string; cause?: { code?: string } };
-  return pgErr?.code === '23505' || pgErr?.cause?.code === '23505';
-}
-
-const listCategoriesCached = cache(
-  (userId: string, kind: CategoryKind | null, includeArchived: boolean) =>
-    repo.listCategoryRows(userId, { kind: kind ?? undefined, includeArchived }),
+const listAllCategoriesCached = cache((userId: string) =>
+  repo.listCategoryRows(userId, { includeArchived: true }),
 );
 
 export async function listCategories(
   userId: string,
   options?: { kind?: CategoryKind; includeArchived?: boolean },
 ): Promise<CategoryDto[]> {
-  return listCategoriesCached(userId, options?.kind ?? null, options?.includeArchived ?? false);
+  const all = await listAllCategoriesCached(userId);
+  const includeArchived = options?.includeArchived ?? false;
+  const kind = options?.kind;
+  return all.filter(
+    (c) => (includeArchived || c.archivedAt === null) && (kind === undefined || c.kind === kind),
+  );
 }
 
 export async function createCategory(userId: string, rawInput: unknown): Promise<CategoryDto> {
@@ -69,6 +64,65 @@ export async function updateCategory(
   return updated;
 }
 
+export async function addCategoryQuickNote(
+  userId: string,
+  id: string,
+  rawNote: unknown,
+): Promise<CategoryDto> {
+  const categoryId = categoryIdSchema.parse(id);
+  const note = quickNoteItemSchema.parse(rawNote);
+  const existing = await repo.findCategoryById(userId, categoryId);
+  if (!existing) {
+    throw new AppError('NOT_FOUND', 'Không tìm thấy danh mục.');
+  }
+  if (existing.archivedAt !== null) {
+    throw new AppError('CONFLICT', 'Không thể chỉnh sửa ghi chú nhanh của danh mục đã lưu trữ.');
+  }
+  const currentNotes = Array.isArray(existing.quickNotes) ? existing.quickNotes : [];
+  if (hasQuickNote(currentNotes, note)) {
+    throw new AppError('CONFLICT', 'Ghi chú nhanh này đã tồn tại trong danh mục.');
+  }
+  if (currentNotes.length >= MAX_QUICK_NOTES_PER_CATEGORY) {
+    throw new AppError(
+      'VALIDATION',
+      `Mỗi danh mục chỉ được tối đa ${MAX_QUICK_NOTES_PER_CATEGORY} ghi chú nhanh.`,
+    );
+  }
+  const updated = await repo.updateCategoryRow(userId, categoryId, {
+    quickNotes: [...currentNotes, note],
+  });
+  if (!updated) {
+    throw new AppError('NOT_FOUND', 'Không tìm thấy danh mục.');
+  }
+  return updated;
+}
+
+export async function removeCategoryQuickNote(
+  userId: string,
+  id: string,
+  rawNote: unknown,
+): Promise<CategoryDto> {
+  const categoryId = categoryIdSchema.parse(id);
+  const note = z.string().trim().min(1, 'Ghi chú nhanh không hợp lệ').parse(rawNote);
+  const existing = await repo.findCategoryById(userId, categoryId);
+  if (!existing) {
+    throw new AppError('NOT_FOUND', 'Không tìm thấy danh mục.');
+  }
+  if (existing.archivedAt !== null) {
+    throw new AppError('CONFLICT', 'Không thể chỉnh sửa ghi chú nhanh của danh mục đã lưu trữ.');
+  }
+  const currentNotes = Array.isArray(existing.quickNotes) ? existing.quickNotes : [];
+  const targetKey = note.toLocaleLowerCase('vi');
+  const nextNotes = currentNotes.filter((item) => item.trim().toLocaleLowerCase('vi') !== targetKey);
+  const updated = await repo.updateCategoryRow(userId, categoryId, {
+    quickNotes: nextNotes,
+  });
+  if (!updated) {
+    throw new AppError('NOT_FOUND', 'Không tìm thấy danh mục.');
+  }
+  return updated;
+}
+
 export async function archiveCategory(userId: string, id: string): Promise<void> {
   const categoryId = categoryIdSchema.parse(id);
   const updated = await repo.updateCategoryRow(userId, categoryId, { archivedAt: new Date() });
@@ -98,13 +152,18 @@ export async function unarchiveCategory(userId: string, id: string): Promise<voi
 
 export async function deleteCategory(userId: string, id: string): Promise<void> {
   const categoryId = categoryIdSchema.parse(id);
-  await ensureCategoryExists(userId, categoryId);
-  const hasTx = await repo.hasCategoryTransactions(userId, categoryId);
-  if (hasTx) {
-    throw new AppError(
-      'CONFLICT',
-      'Danh mục đã có giao dịch nên không thể xóa. Hãy chọn lưu trữ (ẩn).',
-    );
+  try {
+    const deleted = await repo.deleteCategoryRow(userId, categoryId);
+    if (!deleted) {
+      throw new AppError('NOT_FOUND', 'Không tìm thấy danh mục.');
+    }
+  } catch (error) {
+    if (isForeignKeyViolation(error)) {
+      throw new AppError(
+        'CONFLICT',
+        'Danh mục đã có giao dịch nên không thể xóa. Hãy chọn lưu trữ (ẩn).',
+      );
+    }
+    throw error;
   }
-  await repo.deleteCategoryRow(userId, categoryId);
 }

@@ -11,30 +11,42 @@ import {
   YAxis,
 } from 'recharts';
 import type { TrendPoint } from '@/features/reports/schema';
+import { formatBucketShortVi, formatBucketVi } from '@/lib/date';
 import { formatVnd } from '@/lib/money';
+
+function formatCompactAxis(value: number): string {
+  const abs = Math.abs(value);
+  if (abs >= 999_950_000) return `${(value / 1_000_000_000).toFixed(1).replace(/\.0$/, '')}tỷ`;
+  if (abs >= 999_500) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}tr`;
+  if (abs >= 1_000) return `${Math.round(value / 1_000)}k`;
+  return String(value);
+}
 
 export function TrendBarChart({ data }: { data: TrendPoint[] }) {
   if (data.length === 0) return null;
 
   return (
-    <div className="h-64 w-full" aria-label="Biểu đồ xu hướng thu chi">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+    <div className="h-60 w-full sm:h-64" aria-label="Biểu đồ xu hướng thu chi">
+      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+        <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
           <XAxis
             dataKey="bucket"
-            tick={{ fontSize: 12, fill: 'var(--chart-axis)' }}
+            tickFormatter={(value) => formatBucketShortVi(String(value))}
+            tick={{ fontSize: 11, fill: 'var(--chart-axis)' }}
             axisLine={{ stroke: 'var(--chart-grid)' }}
             tickLine={false}
           />
           <YAxis
-            tick={{ fontSize: 12, fill: 'var(--chart-axis)' }}
+            tickFormatter={formatCompactAxis}
+            tick={{ fontSize: 11, fill: 'var(--chart-axis)' }}
             axisLine={false}
             tickLine={false}
-            width={64}
+            width={46}
           />
           <Tooltip
             cursor={{ fill: 'var(--surface-subtle)', opacity: 0.6 }}
+            labelFormatter={(label) => formatBucketVi(String(label))}
             formatter={(value) => formatVnd(Number(value ?? 0))}
             contentStyle={{
               backgroundColor: 'var(--chart-tooltip-bg)',

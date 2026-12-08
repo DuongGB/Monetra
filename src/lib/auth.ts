@@ -6,12 +6,18 @@ import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { seedDefaultUserData } from '@/db/seed-user';
 import { EMAIL_NOT_ALLOWED_MESSAGE, isEmailAllowed } from '@/lib/allowed-emails';
+import { resolveDevTrustedOrigins } from '@/lib/dev-origins';
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: 'pg',
     schema,
   }),
+  ...(process.env.NODE_ENV !== 'production'
+    ? {
+        trustedOrigins: (request) => resolveDevTrustedOrigins(request, { isProduction: false }),
+      }
+    : {}),
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
@@ -23,6 +29,7 @@ export const auth = betterAuth({
     customRules: {
       '/sign-in/email': { window: 60, max: 5 },
       '/sign-up/email': { window: 60, max: 3 },
+      '/change-password': { window: 60, max: 5 },
     },
   },
   advanced: {

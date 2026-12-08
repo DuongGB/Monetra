@@ -24,16 +24,22 @@ const DEFAULT_INCOME_CATEGORIES = [
 
 export async function seedDefaultUserData(userId: string): Promise<void> {
   await db.transaction(async (tx) => {
-    await tx.insert(wallets).values({
-      userId,
-      name: 'Tiền mặt',
-      type: 'cash',
-      openingBalance: 0,
-    });
+    await tx
+      .insert(wallets)
+      .values({
+        userId,
+        name: 'Tiền mặt',
+        type: 'cash',
+        openingBalance: 0,
+      })
+      .onConflictDoNothing();
 
-    await tx.insert(categories).values([
-      ...DEFAULT_EXPENSE_CATEGORIES.map((c) => ({ ...c, userId, kind: 'expense' as const })),
-      ...DEFAULT_INCOME_CATEGORIES.map((c) => ({ ...c, userId, kind: 'income' as const })),
-    ]);
+    await tx
+      .insert(categories)
+      .values([
+        ...DEFAULT_EXPENSE_CATEGORIES.map((c) => ({ ...c, userId, kind: 'expense' as const })),
+        ...DEFAULT_INCOME_CATEGORIES.map((c) => ({ ...c, userId, kind: 'income' as const })),
+      ])
+      .onConflictDoNothing();
   });
 }

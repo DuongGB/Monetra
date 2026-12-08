@@ -1,44 +1,80 @@
-import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { transactions, wallets } from '@/db/schema';
-import type { WalletDto, WalletType } from './schema';
+import type { WalletDto, WalletOptionDto, WalletType } from './schema';
+
+export async function listWalletOptionRows(
+  userId: string,
+  includeArchived = false,
+): Promise<WalletOptionDto[]> {
+  return db
+    .select({
+      id: wallets.id,
+      name: wallets.name,
+      type: wallets.type,
+      archivedAt: wallets.archivedAt,
+    })
+    .from(wallets)
+    .where(
+      includeArchived
+        ? eq(wallets.userId, userId)
+        : and(eq(wallets.userId, userId), isNull(wallets.archivedAt)),
+    )
+    .orderBy(asc(wallets.createdAt));
+}
 
 export async function listWalletsWithBalance(
   userId: string,
   includeArchived = false,
 ): Promise<WalletDto[]> {
+  const walletDeltas = db.$with('wallet_deltas').as(
+    db
+      .select({
+        walletId: sql<string>`tx_deltas.wallet_id`.as('wallet_id'),
+        delta: sql<string>`SUM(tx_deltas.delta)`.as('delta'),
+      })
+      .from(
+        sql`(
+          SELECT ${transactions.walletId} AS wallet_id,
+            CASE
+              WHEN ${transactions.type} = 'income' THEN ${transactions.amount}
+              ELSE -${transactions.amount}
+            END AS delta
+          FROM ${transactions}
+          WHERE ${transactions.userId} = ${userId}
+          UNION ALL
+          SELECT ${transactions.toWalletId} AS wallet_id,
+            ${transactions.amount} AS delta
+          FROM ${transactions}
+          WHERE ${transactions.userId} = ${userId}
+            AND ${transactions.type} = 'transfer'
+            AND ${transactions.toWalletId} IS NOT NULL
+        ) AS tx_deltas`,
+      )
+      .groupBy(sql`tx_deltas.wallet_id`),
+  );
+
   const rows = await db
+    .with(walletDeltas)
     .select({
       id: wallets.id,
       name: wallets.name,
       type: wallets.type,
       openingBalance: wallets.openingBalance,
       archivedAt: wallets.archivedAt,
-      delta: sql<string>`COALESCE(SUM(
-        CASE
-          WHEN ${transactions.type} = 'income' AND ${transactions.walletId} = ${wallets.id} THEN ${transactions.amount}
-          WHEN ${transactions.type} = 'expense' AND ${transactions.walletId} = ${wallets.id} THEN -${transactions.amount}
-          WHEN ${transactions.type} = 'transfer' AND ${transactions.walletId} = ${wallets.id} THEN -${transactions.amount}
-          WHEN ${transactions.type} = 'transfer' AND ${transactions.toWalletId} = ${wallets.id} THEN ${transactions.amount}
-          ELSE 0
-        END
-      ), 0)`,
+      delta: sql<string>`COALESCE(${walletDeltas.delta}, 0)`,
     })
     .from(wallets)
-    .leftJoin(
-      transactions,
-      and(
-        eq(transactions.userId, userId),
-        or(eq(transactions.walletId, wallets.id), eq(transactions.toWalletId, wallets.id)),
-      ),
-    )
+    .leftJoin(walletDeltas, eq(walletDeltas.walletId, wallets.id))
     .where(
       includeArchived
         ? eq(wallets.userId, userId)
         : and(eq(wallets.userId, userId), isNull(wallets.archivedAt)),
     )
-    .groupBy(wallets.id)
-    .orderBy(asc(wallets.createdAt));
+    .orderBy(
+      desc(sql`${wallets.openingBalance} + COALESCE(${walletDeltas.delta}, 0)`),
+      asc(wallets.createdAt),
+    );
 
   return rows.map((r) => ({
     id: r.id,
@@ -114,33 +150,6 @@ export async function getWalletTransactionDelta(
       ),
     );
   return Number(row?.delta ?? 0);
-}
-
-export async function hasWalletTransactions(userId: string, walletId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ one: sql<number>`1` })
-    .from(transactions)
-    .where(
-      and(
-        eq(transactions.userId, userId),
-        or(eq(transactions.walletId, walletId), eq(transactions.toWalletId, walletId)),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
-}
-
-export async function countWalletTransactions(userId: string, walletId: string): Promise<number> {
-  const [row] = await db
-    .select({ count: sql<string>`COUNT(*)` })
-    .from(transactions)
-    .where(
-      and(
-        eq(transactions.userId, userId),
-        or(eq(transactions.walletId, walletId), eq(transactions.toWalletId, walletId)),
-      ),
-    );
-  return Number(row?.count ?? 0);
 }
 
 export async function deleteWalletRow(userId: string, id: string): Promise<boolean> {

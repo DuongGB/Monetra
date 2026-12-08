@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidYmd } from '@/lib/date';
 
 export const periodPresetSchema = z.enum([
   'this_month',
@@ -9,11 +10,16 @@ export const periodPresetSchema = z.enum([
   'custom',
 ]);
 
+const ymdSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày phải theo định dạng YYYY-MM-DD')
+  .refine((v) => isValidYmd(v), 'Ngày không hợp lệ');
+
 export const reportFilterSchema = z
   .object({
     preset: periodPresetSchema.default('this_month'),
-    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    from: ymdSchema.optional(),
+    to: ymdSchema.optional(),
     walletId: z.string().uuid().optional(),
   })
   .refine((d) => !(d.preset === 'custom' && d.from && d.to && d.from > d.to), {

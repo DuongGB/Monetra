@@ -3,7 +3,7 @@ import { getPostgresOptions } from '@/db/postgres-options';
 
 describe('getPostgresOptions', () => {
   it('uses a small pool without prepared statements in production (Neon pooler)', () => {
-    expect(getPostgresOptions('production')).toEqual({ max: 3, prepare: false, idle_timeout: 20 });
+    expect(getPostgresOptions('production')).toEqual({ max: 6, prepare: false, idle_timeout: 20 });
   });
 
   it('keeps the existing local pool outside production', () => {

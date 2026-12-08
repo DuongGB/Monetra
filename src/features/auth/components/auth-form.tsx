@@ -54,6 +54,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (pending) return;
     setError(null);
     if (password.length < 8) {
       const msg = 'Mật khẩu phải có ít nhất 8 ký tự.';
@@ -65,7 +66,11 @@ export function AuthForm({ mode }: AuthFormProps) {
     try {
       const res =
         mode === 'register'
-          ? await authClient.signUp.email({ name: name.trim() || email.split('@')[0]!, email, password })
+          ? await authClient.signUp.email({
+              name: name.trim() || email.split('@')[0]!,
+              email,
+              password,
+            })
           : await authClient.signIn.email({ email, password });
 
       if (res.error) {
@@ -87,10 +92,19 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <main className="relative grid min-h-screen bg-[#f8f7f4] lg:grid-cols-2 dark:bg-[#0c0b0a]">
+    <main className="relative grid min-h-[100dvh] grid-cols-1 bg-[#f8f7f4] lg:grid-cols-2 dark:bg-[#0c0b0a]">
       {/* Desktop brand showcase panel */}
-      <section className="relative hidden overflow-hidden bg-gradient-to-br from-[#0f3d23] via-[#14532d] to-[#166534] p-12 text-white lg:flex lg:flex-col lg:justify-between dark:from-[#072614] dark:via-[#0d3a1f] dark:to-[#14532d]">
-        <div aria-hidden="true" className="hero-grid-overlay pointer-events-none absolute inset-0" />
+      <section
+        style={{
+          backgroundImage:
+            'linear-gradient(to bottom right, var(--hero-from), var(--hero-via), var(--hero-to))',
+        }}
+        className="relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between"
+      >
+        <div
+          aria-hidden="true"
+          className="hero-grid-overlay pointer-events-none absolute inset-0"
+        />
         <div className="relative z-10">
           <BrandLogo inverted />
         </div>
@@ -100,7 +114,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             <h2 className="text-3xl leading-tight font-bold tracking-tight text-white">
               Kiểm soát dòng tiền rõ ràng, nhẹ nhàng mỗi ngày.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-emerald-100/90">
+            <p className="mt-3 text-sm leading-relaxed text-white/85">
               Một không gian tài chính cá nhân tối giản, giúp bạn biết chính xác tiền đi đâu và số
               dư thực tế trên từng ví.
             </p>
@@ -111,12 +125,12 @@ export function AuthForm({ mode }: AuthFormProps) {
               const Icon = item.icon;
               return (
                 <li key={item.title} className="flex items-start gap-3.5">
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/12 text-emerald-100 ring-1 ring-white/15">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/12 text-white/90 ring-1 ring-white/15">
                     <Icon className="h-4 w-4" />
                   </span>
                   <div>
                     <p className="text-sm font-semibold text-white">{item.title}</p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-emerald-100/80">{item.desc}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-white/75">{item.desc}</p>
                   </div>
                 </li>
               );
@@ -124,14 +138,12 @@ export function AuthForm({ mode }: AuthFormProps) {
           </ul>
         </div>
 
-        <p className="relative z-10 text-xs text-emerald-100/70">
-          Monetra · Quản lý tài chính cá nhân
-        </p>
+        <p className="relative z-10 text-xs text-white/70">Monetra · Quản lý tài chính cá nhân</p>
       </section>
 
       {/* Auth form panel */}
-      <section className="relative flex flex-col items-center justify-center px-4 py-10 sm:px-8">
-        <div className="absolute top-4 right-4 z-10">
+      <section className="relative flex flex-col items-center justify-center px-4 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-8">
+        <div className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 z-10">
           <ThemeToggle variant="icon" />
         </div>
 
@@ -165,7 +177,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400"
+                  className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
                   placeholder="Nguyễn Văn A"
                 />
               </div>
@@ -185,7 +197,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400"
+                className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
                 placeholder="ban@example.com"
               />
             </div>
@@ -206,14 +218,14 @@ export function AuthForm({ mode }: AuthFormProps) {
                   autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-10 pl-3.5 text-sm text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400"
+                  className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-11 pl-3.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
                   placeholder="Ít nhất 8 ký tự"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  className="absolute top-1/2 right-2.5 -transtone-y-1/2 rounded-lg p-1.5 text-stone-400 transition-colors hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-200"
+                  className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-400 transition-colors hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-200"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -232,7 +244,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             <button
               type="submit"
               disabled={pending}
-              className="w-full rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-950/15 transition-all hover:bg-emerald-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:focus-visible:ring-offset-stone-900"
+              className="w-full rounded-xl bg-accent-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-accent-950/15 transition-all hover:bg-accent-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900"
             >
               {pending ? 'Đang xử lý...' : mode === 'register' ? 'Đăng ký' : 'Đăng nhập'}
             </button>
@@ -244,7 +256,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 Đã có tài khoản?{' '}
                 <Link
                   href="/login"
-                  className="font-semibold text-emerald-800 hover:underline dark:text-emerald-400"
+                  className="font-semibold text-accent-800 hover:underline dark:text-accent-400"
                 >
                   Đăng nhập
                 </Link>
@@ -254,7 +266,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 Chưa có tài khoản?{' '}
                 <Link
                   href="/register"
-                  className="font-semibold text-emerald-800 hover:underline dark:text-emerald-400"
+                  className="font-semibold text-accent-800 hover:underline dark:text-accent-400"
                 >
                   Đăng ký ngay
                 </Link>

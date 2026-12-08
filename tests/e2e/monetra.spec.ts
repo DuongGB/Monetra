@@ -4,9 +4,9 @@ test('register, manage wallets, record income/expense/transfer, and verify repor
   const email = `e2e-${Date.now()}@example.com`;
 
   await page.goto('/register');
-  await page.getByLabel('Tên hiển thị').fill('Người Dùng Test');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Mật khẩu').fill('password123');
+  await page.getByLabel('Tên hiển thị', { exact: true }).fill('Người Dùng Test');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('password123');
   await page.getByRole('button', { name: 'Đăng ký' }).click();
 
   await expect(page).toHaveURL('/');

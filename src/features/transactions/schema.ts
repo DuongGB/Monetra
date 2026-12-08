@@ -4,6 +4,35 @@ import { MAX_AMOUNT } from '@/lib/money';
 export const transactionTypeSchema = z.enum(['expense', 'income', 'transfer']);
 export type TransactionType = z.infer<typeof transactionTypeSchema>;
 
+const MIN_VALID_DATE_MS = Date.UTC(1900, 0, 1);
+const MAX_VALID_DATE_MS = Date.UTC(2100, 11, 31, 23, 59, 59, 999);
+
+function hasIsoDateRollover(iso: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/.exec(iso);
+  if (!match) return false;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return true;
+  const check = new Date(Date.UTC(y, m - 1, d));
+  return check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d;
+}
+
+const strictDateSchema = z.preprocess((value) => {
+  if (value instanceof Date) return value;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.length === 0 || hasIsoDateRollover(trimmed)) return undefined;
+    return new Date(trimmed);
+  }
+  return undefined;
+}, z
+  .date({ message: 'Thời gian không hợp lệ' })
+  .refine(
+    (d) => !Number.isNaN(d.getTime()) && d.getTime() >= MIN_VALID_DATE_MS && d.getTime() <= MAX_VALID_DATE_MS,
+    { message: 'Thời gian nằm ngoài phạm vi cho phép (1900–2100)' },
+  ));
+
 const baseFields = {
   amount: z
     .number()
@@ -11,7 +40,7 @@ const baseFields = {
     .min(1, 'Số tiền phải lớn hơn 0')
     .max(MAX_AMOUNT, 'Số tiền vượt quá giới hạn'),
   walletId: z.string().uuid('Ví không hợp lệ'),
-  occurredAt: z.coerce.date(),
+  occurredAt: strictDateSchema,
   note: z.string().trim().max(255, 'Ghi chú tối đa 255 ký tự').optional().nullable(),
 };
 
@@ -41,8 +70,8 @@ export const transactionInputSchema = z.discriminatedUnion('type', [
 export type TransactionInput = z.infer<typeof transactionInputSchema>;
 
 export const listTransactionsQuerySchema = z.object({
-  start: z.coerce.date().optional(),
-  end: z.coerce.date().optional(),
+  start: strictDateSchema.optional(),
+  end: strictDateSchema.optional(),
   walletId: z.string().uuid().optional(),
   categoryId: z.string().uuid().optional(),
   type: transactionTypeSchema.optional(),
