@@ -54,9 +54,9 @@ describe('settings service', () => {
     const w2 = await createWallet(u2, { name: 'BIDV', type: 'bank', openingBalance: 0 });
 
     // Rejects another user's wallet with NOT_FOUND
-    await expect(
-      updateUserPreferences(u1, { defaultWalletId: w2.id }),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(updateUserPreferences(u1, { defaultWalletId: w2.id })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
 
     // Rejects invalid schema inputs with ZodError
     await expect(
@@ -73,9 +73,9 @@ describe('settings service', () => {
     expect(afterArchive.defaultWalletId).toBeNull();
 
     // Rejects assigning an archived wallet with NOT_FOUND
-    await expect(
-      updateUserPreferences(u1, { defaultWalletId: w1.id }),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(updateUserPreferences(u1, { defaultWalletId: w1.id })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
 
     // Create another wallet, set as default, then delete it -> FK cleared via ON DELETE SET NULL
     const w1b = await createWallet(u1, { name: 'Tiền mặt', type: 'cash', openingBalance: 0 });

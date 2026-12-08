@@ -144,9 +144,9 @@ describe('settings schema', () => {
     it('rejects invalid enum values and malformed UUIDs', () => {
       expect(updatePreferencesSchema.safeParse({ theme: 'solarized' }).success).toBe(false);
       expect(updatePreferencesSchema.safeParse({ accentColor: 'pink' }).success).toBe(false);
-      expect(updatePreferencesSchema.safeParse({ defaultTransactionType: 'transfer' }).success).toBe(
-        false,
-      );
+      expect(
+        updatePreferencesSchema.safeParse({ defaultTransactionType: 'transfer' }).success,
+      ).toBe(false);
       expect(updatePreferencesSchema.safeParse({ defaultWalletId: 'not-a-uuid' }).success).toBe(
         false,
       );

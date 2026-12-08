@@ -1,6 +1,7 @@
 'use client';
 
 import { Moon, Sun } from 'lucide-react';
+import { toast } from 'sonner';
 import { type ThemePreference, useTheme } from './theme-provider';
 import { useOptionalUserPreferences } from './user-preferences-provider';
 
@@ -19,19 +20,24 @@ export function ThemeToggle({ variant = 'icon', size = 'md' }: ThemeToggleProps)
   const { theme, resolvedTheme, setTheme } = useTheme();
   const prefsCtx = useOptionalUserPreferences();
 
+  const persistTheme = (next: ThemePreference) => {
+    if (!prefsCtx) return;
+    void prefsCtx.updatePreferences({ theme: next }).then((res) => {
+      if (!res.ok) {
+        toast.error(res.error.message);
+      }
+    });
+  };
+
   const handleSelectTheme = (next: ThemePreference) => {
     setTheme(next);
-    if (prefsCtx) {
-      void prefsCtx.updatePreferences({ theme: next });
-    }
+    persistTheme(next);
   };
 
   const handleToggleTheme = () => {
     const next: ThemePreference = resolvedTheme === 'dark' ? 'light' : 'dark';
     setTheme(next);
-    if (prefsCtx) {
-      void prefsCtx.updatePreferences({ theme: next });
-    }
+    persistTheme(next);
   };
 
   if (variant === 'segmented') {
@@ -63,13 +69,16 @@ export function ThemeToggle({ variant = 'icon', size = 'md' }: ThemeToggleProps)
     );
   }
 
-  const sizeClass = size === 'sm' ? 'h-8 w-8 min-[400px]:h-9 min-[400px]:w-9' : 'h-10 w-10 sm:h-9 sm:w-9';
+  const sizeClass =
+    size === 'sm' ? 'h-8 w-8 min-[400px]:h-9 min-[400px]:w-9' : 'h-10 w-10 sm:h-9 sm:w-9';
 
   return (
     <button
       type="button"
       onClick={handleToggleTheme}
-      aria-label={resolvedTheme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+      aria-label={
+        resolvedTheme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'
+      }
       title={resolvedTheme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}
       className={`inline-flex ${sizeClass} shrink-0 touch-manipulation items-center justify-center rounded-xl border border-stone-200/90 bg-white text-stone-600 shadow-2xs transition-all hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-stone-100 dark:focus-visible:ring-accent-400`}
     >

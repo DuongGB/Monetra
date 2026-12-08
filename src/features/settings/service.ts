@@ -33,6 +33,12 @@ export async function getUserPreferences(userId: string): Promise<UserPreference
   return getUserPreferencesCached(userId);
 }
 
+function isForeignKeyViolation(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const err = error as { code?: unknown; cause?: { code?: unknown } };
+  return err.code === '23503' || err.cause?.code === '23503';
+}
+
 export async function updateUserPreferences(
   userId: string,
   rawInput: unknown,
@@ -46,8 +52,17 @@ export async function updateUserPreferences(
     }
   }
 
-  const updated = await repo.upsertUserPreferences(userId, input);
-  if (input.defaultWalletId === undefined && updated.defaultWalletId) {
+  let updated: UserPreferencesDto;
+  try {
+    updated = await repo.upsertUserPreferences(userId, input);
+  } catch (error) {
+    if (input.defaultWalletId && isForeignKeyViolation(error)) {
+      throw new AppError('NOT_FOUND', 'Ví mặc định không hợp lệ hoặc đã lưu trữ.');
+    }
+    throw error;
+  }
+
+  if (updated.defaultWalletId) {
     return sanitizeDefaultWallet(userId, updated);
   }
   return updated;

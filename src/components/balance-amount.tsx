@@ -47,7 +47,8 @@ export function PrivacyToggleButton({ variant = 'icon', size = 'md' }: PrivacyTo
     );
   }
 
-  const sizeClass = size === 'sm' ? 'h-8 w-8 min-[400px]:h-9 min-[400px]:w-9' : 'h-10 w-10 sm:h-9 sm:w-9';
+  const sizeClass =
+    size === 'sm' ? 'h-8 w-8 min-[400px]:h-9 min-[400px]:w-9' : 'h-10 w-10 sm:h-9 sm:w-9';
 
   return (
     <button

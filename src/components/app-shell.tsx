@@ -22,6 +22,7 @@ import { PrivacyToggleButton } from '@/components/balance-amount';
 import { BrandLogo } from '@/components/brand-logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { AlertDialog } from '@/components/ui/alert-dialog';
+import { useUserPreferences } from '@/components/user-preferences-provider';
 import type { CategoryDto } from '@/features/categories/schema';
 import type { DefaultTransactionType } from '@/features/settings/schema';
 import { TransactionFormSheet } from '@/features/transactions/components/transaction-form-sheet';
@@ -96,9 +97,14 @@ export function AppShell({
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { preferences } = useUserPreferences();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+
+  const effectiveDefaultWalletId = preferences.defaultWalletId ?? defaultWalletId;
+  const effectiveDefaultTransactionType =
+    preferences.defaultTransactionType ?? defaultTransactionType;
 
   const sidebarHidden = useSyncExternalStore(
     subscribeSidebarHidden,
@@ -124,7 +130,12 @@ export function AppShell({
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         const target = e.target as HTMLElement | null;
         const tag = target?.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target?.isContentEditable
+        ) {
           return;
         }
         e.preventDefault();
@@ -138,7 +149,11 @@ export function AppShell({
   async function confirmSignOut() {
     setSigningOut(true);
     try {
-      await authClient.signOut();
+      const res = await authClient.signOut();
+      if (res?.error) {
+        toast.error('Không thể đăng xuất. Vui lòng thử lại.');
+        return;
+      }
       try {
         window.localStorage.removeItem('monetra-accent');
       } catch {
@@ -175,16 +190,19 @@ export function AppShell({
           >
             <BrandLogo />
           </Link>
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            tabIndex={sidebarHidden ? -1 : undefined}
-            aria-label="Ẩn thanh bên"
-            title="Ẩn thanh bên (Ctrl+B)"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:text-stone-500 dark:hover:bg-stone-800 dark:hover:text-stone-200 dark:focus-visible:ring-accent-400"
-          >
-            <PanelLeftClose className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-1">
+            <PrivacyToggleButton variant="icon" size="sm" />
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              tabIndex={sidebarHidden ? -1 : undefined}
+              aria-label="Ẩn thanh bên"
+              title="Ẩn thanh bên (Ctrl+B)"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:text-stone-500 dark:hover:bg-stone-800 dark:hover:text-stone-200 dark:focus-visible:ring-accent-400"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <div className="w-[252px] px-4 pb-5">
@@ -199,7 +217,10 @@ export function AppShell({
           </button>
         </div>
 
-        <nav aria-label="Điều hướng chính" className="w-[252px] flex-1 space-y-1 overflow-y-auto px-3">
+        <nav
+          aria-label="Điều hướng chính"
+          className="w-[252px] flex-1 space-y-1 overflow-y-auto px-3"
+        >
           {DESKTOP_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
@@ -256,9 +277,7 @@ export function AppShell({
               <p className="truncate text-sm font-medium text-stone-900 dark:text-stone-100">
                 {user.name}
               </p>
-              <p className="truncate text-xs text-stone-500 dark:text-stone-400">
-                {user.email}
-              </p>
+              <p className="truncate text-xs text-stone-500 dark:text-stone-400">{user.email}</p>
             </div>
           </Link>
           <ThemeToggle variant="segmented" />
@@ -455,8 +474,8 @@ export function AppShell({
         onClose={() => setSheetOpen(false)}
         wallets={wallets}
         categories={categories}
-        defaultWalletId={defaultWalletId}
-        defaultTransactionType={defaultTransactionType}
+        defaultWalletId={effectiveDefaultWalletId}
+        defaultTransactionType={effectiveDefaultTransactionType}
       />
 
       <AlertDialog

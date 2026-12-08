@@ -65,7 +65,11 @@ export function AuthForm({ mode }: AuthFormProps) {
     try {
       const res =
         mode === 'register'
-          ? await authClient.signUp.email({ name: name.trim() || email.split('@')[0]!, email, password })
+          ? await authClient.signUp.email({
+              name: name.trim() || email.split('@')[0]!,
+              email,
+              password,
+            })
           : await authClient.signIn.email({ email, password });
 
       if (res.error) {
@@ -89,8 +93,17 @@ export function AuthForm({ mode }: AuthFormProps) {
   return (
     <main className="relative grid min-h-[100dvh] grid-cols-1 bg-[#f8f7f4] lg:grid-cols-2 dark:bg-[#0c0b0a]">
       {/* Desktop brand showcase panel */}
-      <section className="relative hidden overflow-hidden bg-gradient-to-br from-[#0f3d23] via-[#14532d] to-[#166534] p-12 text-white lg:flex lg:flex-col lg:justify-between dark:from-[#072614] dark:via-[#0d3a1f] dark:to-[#14532d]">
-        <div aria-hidden="true" className="hero-grid-overlay pointer-events-none absolute inset-0" />
+      <section
+        style={{
+          backgroundImage:
+            'linear-gradient(to bottom right, var(--hero-from), var(--hero-via), var(--hero-to))',
+        }}
+        className="relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between"
+      >
+        <div
+          aria-hidden="true"
+          className="hero-grid-overlay pointer-events-none absolute inset-0"
+        />
         <div className="relative z-10">
           <BrandLogo inverted />
         </div>
@@ -100,7 +113,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             <h2 className="text-3xl leading-tight font-bold tracking-tight text-white">
               Kiểm soát dòng tiền rõ ràng, nhẹ nhàng mỗi ngày.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-emerald-100/90">
+            <p className="mt-3 text-sm leading-relaxed text-white/85">
               Một không gian tài chính cá nhân tối giản, giúp bạn biết chính xác tiền đi đâu và số
               dư thực tế trên từng ví.
             </p>
@@ -111,12 +124,12 @@ export function AuthForm({ mode }: AuthFormProps) {
               const Icon = item.icon;
               return (
                 <li key={item.title} className="flex items-start gap-3.5">
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/12 text-emerald-100 ring-1 ring-white/15">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/12 text-white/90 ring-1 ring-white/15">
                     <Icon className="h-4 w-4" />
                   </span>
                   <div>
                     <p className="text-sm font-semibold text-white">{item.title}</p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-emerald-100/80">{item.desc}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-white/75">{item.desc}</p>
                   </div>
                 </li>
               );
@@ -124,9 +137,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           </ul>
         </div>
 
-        <p className="relative z-10 text-xs text-emerald-100/70">
-          Monetra · Quản lý tài chính cá nhân
-        </p>
+        <p className="relative z-10 text-xs text-white/70">Monetra · Quản lý tài chính cá nhân</p>
       </section>
 
       {/* Auth form panel */}

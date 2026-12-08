@@ -92,9 +92,8 @@ export function UserPreferencesProvider({
     normalizedInitial.hideBalancesByDefault,
   );
   const [pendingCount, setPendingCount] = useState<number>(0);
-  const [inFlightFields, setInFlightFields] = useState<Record<PreferenceField, number>>(
-    createInitialFieldCounts,
-  );
+  const [inFlightFields, setInFlightFields] =
+    useState<Record<PreferenceField, number>>(createInitialFieldCounts);
 
   if (!arePreferencesEqual(prevInitial, normalizedInitial)) {
     setPrevInitial(normalizedInitial);
@@ -106,7 +105,10 @@ export function UserPreferencesProvider({
         next.theme = normalizedInitial.theme;
         changed = true;
       }
-      if (inFlightFields.accentColor === 0 && current.accentColor !== normalizedInitial.accentColor) {
+      if (
+        inFlightFields.accentColor === 0 &&
+        current.accentColor !== normalizedInitial.accentColor
+      ) {
         next.accentColor = normalizedInitial.accentColor;
         changed = true;
       }
@@ -210,7 +212,6 @@ export function UserPreferencesProvider({
     async (patch: UpdatePreferencesInput): Promise<ActionResult<UserPreferencesDto>> => {
       const reqId = ++reqSeqRef.current;
       const prev = preferencesRef.current;
-      const prevBalancesHidden = balancesHiddenRef.current;
 
       const next: UserPreferencesDto = {
         ...prev,
@@ -284,8 +285,8 @@ export function UserPreferencesProvider({
           reverted.hideBalancesByDefault = committed.hideBalancesByDefault;
           changed = true;
           if (balancesHiddenReqIdRef.current === reqId) {
-            balancesHiddenRef.current = prevBalancesHidden;
-            setBalancesHiddenState(prevBalancesHidden);
+            balancesHiddenRef.current = committed.hideBalancesByDefault;
+            setBalancesHiddenState(committed.hideBalancesByDefault);
           }
         }
         if (
