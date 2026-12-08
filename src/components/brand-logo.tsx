@@ -13,7 +13,7 @@ export function BrandLogo({ size = 'md', inverted = false }: BrandLogoProps) {
         className={`inline-flex ${iconClass} items-center justify-center shadow-xs ${
           inverted
             ? 'bg-white/15 text-white ring-1 ring-white/20'
-            : 'bg-emerald-900 text-white dark:bg-emerald-500 dark:text-stone-950'
+            : 'bg-accent-900 text-white dark:bg-accent-500 dark:text-stone-950'
         }`}
         aria-hidden="true"
       >
