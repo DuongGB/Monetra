@@ -24,7 +24,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { AlertDialog } from '@/components/ui/alert-dialog';
 import { useUserPreferences } from '@/components/user-preferences-provider';
 import type { CategoryDto } from '@/features/categories/schema';
-import type { DefaultTransactionType } from '@/features/settings/schema';
+import { ACCENT_COLORS, type DefaultTransactionType } from '@/features/settings/schema';
 import { TransactionFormSheet } from '@/features/transactions/components/transaction-form-sheet';
 import type { WalletDto } from '@/features/wallets/schema';
 import { authClient } from '@/lib/auth-client';
@@ -160,6 +160,9 @@ export function AppShell({
         // Ignore storage write errors
       }
       delete document.documentElement.dataset.accent;
+      for (const color of ACCENT_COLORS) {
+        document.documentElement.classList.remove(`accent-${color}`);
+      }
       setSignOutOpen(false);
       toast.success('Đã đăng xuất.');
       router.push('/login');

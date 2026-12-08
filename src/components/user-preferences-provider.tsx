@@ -12,6 +12,7 @@ import {
 import { useTheme } from '@/components/theme-provider';
 import { updatePreferencesAction } from '@/features/settings/actions';
 import {
+  ACCENT_COLORS,
   type AccentColor,
   type UpdatePreferencesInput,
   type UserPreferencesDto,
@@ -53,7 +54,12 @@ function normalizePreferences(dto: UserPreferencesDto): UserPreferencesDto {
 function applyAccentColor(raw: AccentColor | string | null | undefined) {
   const accent = parseAccentColor(raw);
   if (typeof document !== 'undefined') {
-    document.documentElement.dataset.accent = accent;
+    const root = document.documentElement;
+    root.dataset.accent = accent;
+    for (const color of ACCENT_COLORS) {
+      root.classList.remove(`accent-${color}`);
+    }
+    root.classList.add(`accent-${accent}`);
   }
   if (typeof window !== 'undefined') {
     try {
