@@ -28,6 +28,7 @@ import { ACCENT_COLORS, type DefaultTransactionType } from '@/features/settings/
 import { TransactionFormSheet } from '@/features/transactions/components/transaction-form-sheet';
 import type { WalletOptionDto } from '@/features/wallets/schema';
 import { clearAccentVariables, getAccentShadeStyleVars } from '@/lib/accent-palettes';
+import { APP_META } from '@/lib/app-meta';
 import { authClient } from '@/lib/auth-client';
 
 interface AppShellProps {
@@ -267,6 +268,10 @@ export function AppShell({
             <LogOut className="h-4 w-4" />
             Đăng xuất
           </button>
+          <div className="flex items-center justify-between border-t border-stone-200/60 px-3 pt-2.5 text-[11px] text-stone-500 dark:border-stone-800/60 dark:text-stone-400">
+            <span className="font-medium tabular-nums">{APP_META.version}</span>
+            <span>bởi {APP_META.author}</span>
+          </div>
         </div>
       </aside>
 
