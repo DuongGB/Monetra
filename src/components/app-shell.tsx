@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { PrivacyToggleButton } from '@/components/balance-amount';
 import { BrandLogo } from '@/components/brand-logo';
@@ -27,7 +27,7 @@ import type { CategoryDto } from '@/features/categories/schema';
 import { ACCENT_COLORS, type DefaultTransactionType } from '@/features/settings/schema';
 import { TransactionFormSheet } from '@/features/transactions/components/transaction-form-sheet';
 import type { WalletDto } from '@/features/wallets/schema';
-import { clearAccentVariables } from '@/lib/accent-palettes';
+import { clearAccentVariables, getAccentShadeStyleVars } from '@/lib/accent-palettes';
 import { authClient } from '@/lib/auth-client';
 
 interface AppShellProps {
@@ -106,6 +106,10 @@ export function AppShell({
   const effectiveDefaultWalletId = preferences.defaultWalletId ?? defaultWalletId;
   const effectiveDefaultTransactionType =
     preferences.defaultTransactionType ?? defaultTransactionType;
+  const accentStyle = useMemo(
+    () => getAccentShadeStyleVars(preferences.accentColor),
+    [preferences.accentColor],
+  );
 
   const sidebarHidden = useSyncExternalStore(
     subscribeSidebarHidden,
@@ -177,7 +181,11 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-[100dvh] overflow-x-clip bg-[#f8f7f4] pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-stone-900 md:flex md:min-h-screen md:pb-0 dark:bg-[#0c0b0a] dark:text-stone-50">
+    <div
+      data-accent={preferences.accentColor}
+      style={accentStyle}
+      className="min-h-[100dvh] overflow-x-clip bg-[#f8f7f4] pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-stone-900 md:flex md:min-h-screen md:pb-0 dark:bg-[#0c0b0a] dark:text-stone-50"
+    >
       {/* Desktop / Tablet collapsible sidebar */}
       <aside
         aria-hidden={sidebarHidden}

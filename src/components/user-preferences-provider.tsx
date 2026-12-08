@@ -236,7 +236,7 @@ export function UserPreferencesProvider({
       if (patch.accentColor !== undefined) {
         patchedFields.push('accentColor');
         fieldReqIdRef.current.accentColor = reqId;
-        applyAccentColor(next.accentColor);
+        applyAccentColor(next.accentColor, resolvedTheme === 'dark');
       }
       if (patch.hideBalancesByDefault !== undefined) {
         patchedFields.push('hideBalancesByDefault');
@@ -283,7 +283,7 @@ export function UserPreferencesProvider({
         }
         if (patch.accentColor !== undefined && fieldReqIdRef.current.accentColor === reqId) {
           reverted.accentColor = committed.accentColor;
-          applyAccentColor(committed.accentColor);
+          applyAccentColor(committed.accentColor, resolvedTheme === 'dark');
           changed = true;
         }
         if (
@@ -424,7 +424,7 @@ export function UserPreferencesProvider({
         setPendingCount((count) => Math.max(0, count - 1));
       }
     },
-    [setTheme],
+    [resolvedTheme, setTheme],
   );
 
   const isSaving = pendingCount > 0;

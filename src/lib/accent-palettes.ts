@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { AccentColor } from '@/features/settings/schema';
 
 export interface AccentPalette {
@@ -107,35 +108,91 @@ export const ACCENT_PALETTES: Record<AccentColor, AccentPalette> = {
 };
 
 const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
+const RUNTIME_STYLE_ID = 'monetra-accent-runtime';
+
+function buildAccentEntries(accent: AccentColor, isDark: boolean): Array<[string, string]> {
+  const palette = ACCENT_PALETTES[accent];
+  const entries: Array<[string, string]> = [];
+  for (const shade of SHADES) {
+    const value = palette[shade];
+    entries.push([`--accent-${shade}`, value]);
+    entries.push([`--color-accent-${shade}`, value]);
+  }
+  const [heroFrom, heroVia, heroTo] = isDark ? palette.heroDark : palette.heroLight;
+  entries.push(['--hero-from', heroFrom]);
+  entries.push(['--hero-via', heroVia]);
+  entries.push(['--hero-to', heroTo]);
+  entries.push(['--selection-bg', isDark ? palette.selectionDark : palette.selectionLight]);
+  return entries;
+}
+
+export function getAccentShadeStyleVars(accent: AccentColor): CSSProperties {
+  const palette = ACCENT_PALETTES[accent];
+  const style: Record<string, string> = {};
+  for (const shade of SHADES) {
+    const value = palette[shade];
+    style[`--accent-${shade}`] = value;
+    style[`--color-accent-${shade}`] = value;
+  }
+  return style as CSSProperties;
+}
+
+function setVarsOnElement(el: HTMLElement | null, entries: Array<[string, string]>): void {
+  if (!el) return;
+  for (const [key, value] of entries) {
+    el.style.setProperty(key, value);
+  }
+}
+
+function clearVarsOnElement(el: HTMLElement | null): void {
+  if (!el) return;
+  for (const shade of SHADES) {
+    el.style.removeProperty(`--accent-${shade}`);
+    el.style.removeProperty(`--color-accent-${shade}`);
+  }
+  el.style.removeProperty('--hero-from');
+  el.style.removeProperty('--hero-via');
+  el.style.removeProperty('--hero-to');
+  el.style.removeProperty('--selection-bg');
+}
 
 export function applyAccentVariables(
   root: HTMLElement,
   accent: AccentColor,
   isDark: boolean,
 ): void {
-  const palette = ACCENT_PALETTES[accent];
-  for (const shade of SHADES) {
-    const value = palette[shade];
-    root.style.setProperty(`--accent-${shade}`, value);
-    root.style.setProperty(`--color-accent-${shade}`, value);
+  const entries = buildAccentEntries(accent, isDark);
+  setVarsOnElement(root, entries);
+
+  if (typeof document !== 'undefined') {
+    setVarsOnElement(document.body, entries);
+
+    // Updating a dedicated <style> sheet invalidates WebKit's MatchedPropertiesCache
+    // so iOS Safari repaints Tailwind v4 var(--accent-*) & color-mix() rules immediately.
+    const decls = entries.map(([k, v]) => `${k}:${v};`).join('');
+    const cssText = `:root,html,body{${decls}}`;
+    let styleEl = document.getElementById(RUNTIME_STYLE_ID) as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = RUNTIME_STYLE_ID;
+      document.head.appendChild(styleEl);
+    }
+    if (styleEl.textContent !== cssText) {
+      styleEl.textContent = cssText;
+    }
+
+    // Synchronous reflow flush for iOS Safari composited sticky/fixed layers.
+    void root.offsetHeight;
+    if (document.body) {
+      void document.body.offsetHeight;
+    }
   }
-  const [heroFrom, heroVia, heroTo] = isDark ? palette.heroDark : palette.heroLight;
-  root.style.setProperty('--hero-from', heroFrom);
-  root.style.setProperty('--hero-via', heroVia);
-  root.style.setProperty('--hero-to', heroTo);
-  root.style.setProperty(
-    '--selection-bg',
-    isDark ? palette.selectionDark : palette.selectionLight,
-  );
 }
 
 export function clearAccentVariables(root: HTMLElement): void {
-  for (const shade of SHADES) {
-    root.style.removeProperty(`--accent-${shade}`);
-    root.style.removeProperty(`--color-accent-${shade}`);
+  clearVarsOnElement(root);
+  if (typeof document !== 'undefined') {
+    clearVarsOnElement(document.body);
+    document.getElementById(RUNTIME_STYLE_ID)?.remove();
   }
-  root.style.removeProperty('--hero-from');
-  root.style.removeProperty('--hero-via');
-  root.style.removeProperty('--hero-to');
-  root.style.removeProperty('--selection-bg');
 }
