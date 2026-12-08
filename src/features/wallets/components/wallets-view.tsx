@@ -3,6 +3,7 @@
 import {
   Archive,
   ArchiveRestore,
+  ArrowRight,
   Banknote,
   ChevronDown,
   CreditCard,
@@ -26,6 +27,7 @@ import {
   updateWalletAction,
 } from '@/features/wallets/actions';
 import type { WalletDto, WalletType } from '@/features/wallets/schema';
+import { formatDateVi } from '@/lib/date';
 import { formatVnd } from '@/lib/money';
 
 const WALLET_TYPE_LABELS: Record<WalletType, string> = {
@@ -43,7 +45,7 @@ const WALLET_TYPE_ICONS: Record<WalletType, typeof Banknote> = {
 };
 
 const INPUT_CLASS =
-  'mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400';
+  'mt-1.5 min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 sm:min-h-0 sm:py-2 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400';
 
 type ConfirmState = { mode: 'archive' | 'delete'; wallet: WalletDto } | null;
 
@@ -195,13 +197,13 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
           description="Tạo ví tiền mặt, ngân hàng hoặc ví điện tử để theo dõi số dư."
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {activeWallets.map((w) => {
             const Icon = WALLET_TYPE_ICONS[w.type];
             return (
               <div
                 key={w.id}
-                className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 transition-all hover:border-emerald-800/30 dark:border-stone-800/90 dark:bg-stone-900 dark:hover:border-emerald-500/30"
+                className="card-surface min-w-0 rounded-2xl border border-stone-200/80 bg-white p-5 transition-all hover:border-emerald-800/30 dark:border-stone-800/90 dark:bg-stone-900 dark:hover:border-emerald-500/30"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-3">
@@ -222,7 +224,7 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
                       type="button"
                       onClick={() => openEdit(w)}
                       aria-label={`Sửa ${w.name}`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+                      className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:h-8 sm:w-8 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
@@ -230,7 +232,7 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
                       type="button"
                       onClick={() => setConfirmState({ mode: 'archive', wallet: w })}
                       aria-label={`Lưu trữ ${w.name}`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+                      className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:h-8 sm:w-8 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
                     >
                       <Archive className="h-4 w-4" />
                     </button>
@@ -238,7 +240,7 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
                       type="button"
                       onClick={() => setConfirmState({ mode: 'delete', wallet: w })}
                       aria-label={`Xóa ${w.name}`}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-rose-600 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/60"
+                      className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl text-rose-600 transition-colors hover:bg-rose-50 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 sm:h-8 sm:w-8 dark:text-rose-400 dark:hover:bg-rose-950/60"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -272,14 +274,14 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
           </button>
 
           {showArchived && (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {archivedWallets.map((w) => {
                 const Icon = WALLET_TYPE_ICONS[w.type];
                 const isRestoring = restoringId === w.id;
                 return (
                   <div
                     key={w.id}
-                    className="rounded-2xl border border-dashed border-stone-300/90 bg-stone-50/80 p-5 opacity-85 transition-opacity hover:opacity-100 dark:border-stone-700/80 dark:bg-stone-900/50"
+                    className="min-w-0 rounded-2xl border border-dashed border-stone-300/90 bg-stone-50/80 p-5 opacity-85 transition-opacity hover:opacity-100 dark:border-stone-700/80 dark:bg-stone-900/50"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-start gap-3">
@@ -307,7 +309,7 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
                           disabled={isRestoring}
                           aria-label={`Khôi phục ${w.name}`}
                           title="Khôi phục ví"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-emerald-700 transition-colors hover:bg-emerald-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950/60"
+                          className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl text-emerald-700 transition-colors hover:bg-emerald-50 active:scale-95 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:h-8 sm:w-8 dark:text-emerald-400 dark:hover:bg-emerald-950/60"
                         >
                           <ArchiveRestore className="h-4 w-4" />
                         </button>
@@ -317,7 +319,7 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
                           disabled={isRestoring}
                           aria-label={`Xóa ${w.name}`}
                           title="Xóa vĩnh viễn"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:text-rose-400 dark:hover:bg-rose-950/60"
+                          className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl text-rose-600 transition-colors hover:bg-rose-50 active:scale-95 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 sm:h-8 sm:w-8 dark:text-rose-400 dark:hover:bg-rose-950/60"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -328,7 +330,17 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
                     </p>
                     <p className="mt-1 text-xs text-stone-500 tabular-nums dark:text-stone-400">
                       Số dư đầu: {formatVnd(w.openingBalance)}
+                      {w.archivedAt ? ` · Lưu trữ ngày ${formatDateVi(new Date(w.archivedAt))}` : ''}
                     </p>
+                    <div className="mt-3 border-t border-stone-200/70 pt-3 dark:border-stone-800/80">
+                      <Link
+                        href={`/transactions?walletId=${w.id}`}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-emerald-800 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:text-emerald-400"
+                      >
+                        <span>Xem lịch sử giao dịch</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 );
               })}
@@ -341,6 +353,7 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? 'Sửa ví' : 'Thêm ví mới'}
+        mobileSheet
         disableClose={pending}
       >
         <form onSubmit={onSubmit} className="space-y-4">
@@ -419,19 +432,19 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
               {formError}
             </p>
           )}
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="grid grid-cols-2 gap-2.5 pt-2 sm:flex sm:justify-end sm:gap-2">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
               disabled={pending}
-              className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+              className="min-h-11 touch-manipulation rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 transition-all hover:bg-stone-50 active:scale-[0.98] sm:min-h-0 sm:py-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={pending}
-              className="rounded-xl bg-emerald-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-950 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="min-h-11 touch-manipulation rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-emerald-950 active:scale-[0.98] disabled:opacity-60 sm:min-h-0 sm:py-2 dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               {pending ? 'Đang lưu...' : 'Lưu'}
             </button>

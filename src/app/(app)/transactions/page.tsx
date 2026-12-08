@@ -73,8 +73,8 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
       type: filters.type,
       limit: 50,
     }),
-    listWallets(userId),
-    listCategories(userId),
+    listWallets(userId, true),
+    listCategories(userId, { includeArchived: true }),
   ]);
 
   const itemsSignature = result.items

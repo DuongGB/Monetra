@@ -121,7 +121,7 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f7f4] pb-24 text-stone-900 md:flex md:pb-0 dark:bg-[#0c0b0a] dark:text-stone-50">
+    <div className="min-h-[100dvh] overflow-x-clip bg-[#f8f7f4] pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-stone-900 md:flex md:min-h-screen md:pb-0 dark:bg-[#0c0b0a] dark:text-stone-50">
       {/* Desktop / Tablet collapsible sidebar */}
       <aside
         aria-hidden={sidebarHidden}
@@ -213,10 +213,10 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200/80 bg-white/85 px-4 py-3 backdrop-blur-md md:hidden dark:border-stone-800/80 dark:bg-stone-900/85">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200/80 bg-white/80 px-4 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-2.5 backdrop-blur-xl md:hidden dark:border-stone-800/80 dark:bg-stone-950/80">
         <Link
           href="/"
-          className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+          className="touch-manipulation rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
         >
           <BrandLogo size="sm" />
         </Link>
@@ -224,7 +224,7 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
           <Link
             href="/categories"
             aria-current={pathname === '/categories' ? 'page' : undefined}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
+            className={`inline-flex h-10 touch-manipulation items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
               pathname === '/categories'
                 ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-300'
                 : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
@@ -239,7 +239,7 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
             onClick={() => setSignOutOpen(true)}
             aria-label="Đăng xuất"
             title="Đăng xuất"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200/90 bg-white text-stone-600 shadow-2xs transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800"
+            className="inline-flex h-10 w-10 touch-manipulation items-center justify-center rounded-xl border border-stone-200/90 bg-white text-stone-600 shadow-2xs transition-all hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800"
           >
             <LogOut className="h-4 w-4" />
           </button>
@@ -284,27 +284,17 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
         )}
 
         {/* Main content */}
-        <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-5 sm:px-6 md:px-8 md:py-8">
+        <main className="mx-auto w-full min-w-0 max-w-[1200px] flex-1 px-4 py-5 sm:px-6 md:px-8 md:py-8">
           {children}
         </main>
       </div>
 
-      {/* Mobile floating add button */}
-      <button
-        type="button"
-        onClick={() => setSheetOpen(true)}
-        aria-label="Thêm giao dịch"
-        className="fixed right-4 bottom-20 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-900 text-white shadow-lg shadow-emerald-950/25 transition-all hover:bg-emerald-950 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 md:hidden dark:bg-emerald-500 dark:text-stone-950 dark:hover:bg-emerald-400 dark:focus-visible:ring-offset-stone-950"
-      >
-        <Plus className="h-6 w-6 stroke-[2.25]" />
-      </button>
-
-      {/* Mobile bottom nav */}
+      {/* Mobile bottom tab bar with center quick-add action */}
       <nav
         aria-label="Điều hướng di động"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-stone-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden dark:border-stone-800/80 dark:bg-stone-900/90"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-end border-t border-stone-200/80 bg-white/85 px-1 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl md:hidden dark:border-stone-800/80 dark:bg-stone-950/85"
       >
-        {NAV_ITEMS.map((item) => {
+        {NAV_ITEMS.slice(0, 2).map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
           return (
@@ -312,7 +302,7 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
               key={item.href}
               href={item.href}
               aria-current={active ? 'page' : undefined}
-              className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors ${
+              className={`flex min-h-11 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-medium transition-colors active:opacity-70 ${
                 active
                   ? 'text-emerald-800 dark:text-emerald-400'
                   : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
@@ -325,7 +315,44 @@ export function AppShell({ children, wallets, categories, defaultWalletId }: App
               >
                 <Icon className="h-[18px] w-[18px]" />
               </span>
-              <span>{item.label}</span>
+              <span className="truncate">{item.label}</span>
+            </Link>
+          );
+        })}
+
+        <div className="flex flex-col items-center justify-center pb-0.5">
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            aria-label="Thêm giao dịch"
+            className="flex h-12 w-12 touch-manipulation items-center justify-center rounded-2xl bg-emerald-900 text-white shadow-md shadow-emerald-950/20 transition-transform hover:bg-emerald-950 active:scale-92 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 dark:bg-emerald-500 dark:text-stone-950 dark:shadow-emerald-500/20 dark:hover:bg-emerald-400 dark:focus-visible:ring-offset-stone-950"
+          >
+            <Plus className="h-6 w-6 stroke-[2.5]" />
+          </button>
+        </div>
+
+        {NAV_ITEMS.slice(2).map((item) => {
+          const Icon = item.icon;
+          const active = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              className={`flex min-h-11 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-medium transition-colors active:opacity-70 ${
+                active
+                  ? 'text-emerald-800 dark:text-emerald-400'
+                  : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
+              }`}
+            >
+              <span
+                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                  active ? 'bg-emerald-50 dark:bg-emerald-950/80' : ''
+                }`}
+              >
+                <Icon className="h-[18px] w-[18px]" />
+              </span>
+              <span className="truncate">{item.label}</span>
             </Link>
           );
         })}

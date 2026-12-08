@@ -87,7 +87,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <main className="relative grid min-h-screen bg-[#f8f7f4] lg:grid-cols-2 dark:bg-[#0c0b0a]">
+    <main className="relative grid min-h-[100dvh] grid-cols-1 bg-[#f8f7f4] lg:grid-cols-2 dark:bg-[#0c0b0a]">
       {/* Desktop brand showcase panel */}
       <section className="relative hidden overflow-hidden bg-gradient-to-br from-[#0f3d23] via-[#14532d] to-[#166534] p-12 text-white lg:flex lg:flex-col lg:justify-between dark:from-[#072614] dark:via-[#0d3a1f] dark:to-[#14532d]">
         <div aria-hidden="true" className="hero-grid-overlay pointer-events-none absolute inset-0" />
@@ -130,8 +130,8 @@ export function AuthForm({ mode }: AuthFormProps) {
       </section>
 
       {/* Auth form panel */}
-      <section className="relative flex flex-col items-center justify-center px-4 py-10 sm:px-8">
-        <div className="absolute top-4 right-4 z-10">
+      <section className="relative flex flex-col items-center justify-center px-4 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-8">
+        <div className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 z-10">
           <ThemeToggle variant="icon" />
         </div>
 
@@ -165,7 +165,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400"
+                  className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400"
                   placeholder="Nguyễn Văn A"
                 />
               </div>
@@ -206,14 +206,14 @@ export function AuthForm({ mode }: AuthFormProps) {
                   autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-10 pl-3.5 text-sm text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400"
+                  className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-11 pl-3.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400"
                   placeholder="Ít nhất 8 ký tự"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  className="absolute top-1/2 right-2.5 -transtone-y-1/2 rounded-lg p-1.5 text-stone-400 transition-colors hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-200"
+                  className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-400 transition-colors hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-200"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>

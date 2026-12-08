@@ -25,7 +25,7 @@ function toLocalDateTimeInput(date: Date): string {
 }
 
 const INPUT_CLASS =
-  'mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400';
+  'mt-1.5 min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 sm:min-h-0 sm:py-2 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-emerald-400';
 
 export function TransactionFormSheet(props: TransactionFormSheetProps) {
   if (!props.open) return null;
@@ -191,7 +191,7 @@ function TransactionFormBody({
             role="tab"
             aria-selected={type === key}
             onClick={() => handleTypeChange(key)}
-            className={`rounded-lg py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
+            className={`touch-manipulation rounded-lg py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:py-2 ${
               type === key
                 ? 'bg-white text-emerald-800 shadow-xs dark:bg-stone-900 dark:text-emerald-400'
                 : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
@@ -399,7 +399,7 @@ function TransactionFormBody({
         <button
           type="submit"
           disabled={pending}
-          className="w-full rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-emerald-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:focus-visible:ring-offset-stone-900"
+          className="min-h-11 w-full touch-manipulation rounded-xl bg-emerald-900 px-4 py-3 text-sm font-semibold text-white shadow-xs transition-all hover:bg-emerald-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60 sm:min-h-0 sm:py-2.5 dark:bg-emerald-600 dark:hover:bg-emerald-500 dark:focus-visible:ring-offset-stone-900"
         >
           {pending ? 'Đang lưu...' : editing ? 'Cập nhật' : 'Lưu giao dịch'}
         </button>

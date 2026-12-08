@@ -20,6 +20,7 @@ import type { WalletType } from '@/features/wallets/schema';
 import { listWallets } from '@/features/wallets/service';
 import { formatDateVi } from '@/lib/date';
 import { formatVnd } from '@/lib/money';
+import { calcSavingsRate } from '@/lib/percent';
 import { getSessionUserId } from '@/lib/session';
 
 const WALLET_ICON_MAP: Record<WalletType, typeof Banknote> = {
@@ -40,33 +41,32 @@ export default async function DashboardPage() {
   ]);
 
   const totalBalance = wallets.reduce((sum, w) => sum + w.balance, 0);
-  const savingsRate =
-    report.summary.income > 0 ? Math.round((report.summary.net / report.summary.income) * 100) : null;
+  const savingsRate = calcSavingsRate(report.summary.income, report.summary.expense);
   const savingsBarWidth = savingsRate === null ? 0 : Math.max(0, Math.min(100, savingsRate));
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <div className="space-y-5 sm:space-y-6">
+      <header className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-stone-900 sm:text-[1.75rem] dark:text-stone-50">
             Tổng quan
           </h1>
-          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-            Tình hình số dư và dòng tiền trong tháng này
+          <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+            Tình hình số dư và dòng tiền tháng này
           </p>
         </div>
         <Link
           href="/reports"
-          className="card-surface inline-flex items-center gap-1.5 rounded-xl border border-stone-200/90 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 hover:text-stone-900 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
+          className="card-surface inline-flex shrink-0 touch-manipulation items-center gap-1.5 rounded-xl border border-stone-200/90 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 transition-all hover:bg-stone-50 hover:text-stone-900 active:scale-[0.98] sm:px-4 sm:text-sm dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
         >
-          <span>Xem báo cáo</span>
-          <ArrowRight className="h-4 w-4" />
+          <span>Báo cáo</span>
+          <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
         </Link>
       </header>
 
       {/* Top Bento Row: Hero Wealth Card + Wallets Quick List */}
-      <div className="grid gap-5 lg:grid-cols-12">
-        <section className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-emerald-900/15 bg-gradient-to-br from-[#0f3d23] via-[#14532d] to-[#166534] p-6 text-white shadow-lg shadow-emerald-950/10 lg:col-span-7 dark:border-emerald-500/20 dark:from-[#072614] dark:via-[#0d3a1f] dark:to-[#14532d]">
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
+        <section className="relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-emerald-900/15 bg-gradient-to-br from-[#0f3d23] via-[#14532d] to-[#166534] p-5 text-white shadow-lg shadow-emerald-950/10 sm:p-6 lg:col-span-7 dark:border-emerald-500/20 dark:from-[#072614] dark:via-[#0d3a1f] dark:to-[#14532d]">
           <div aria-hidden="true" className="hero-grid-overlay pointer-events-none absolute inset-0" />
 
           <div className="relative z-10">
@@ -75,12 +75,12 @@ export default async function DashboardPage() {
               <span>Tổng số dư · {wallets.length} ví đang dùng</span>
             </div>
 
-            <p className="mt-4 text-3xl font-bold tracking-tight tabular-nums sm:text-[2.5rem] sm:leading-tight">
+            <p className="mt-3.5 text-[1.875rem] leading-tight font-bold tracking-tight tabular-nums sm:mt-4 sm:text-[2.5rem]">
               {formatVnd(totalBalance)}
             </p>
           </div>
 
-          <div className="relative z-10 mt-6 space-y-2.5">
+          <div className="relative z-10 mt-5 space-y-2.5 sm:mt-6">
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
               <div
                 className="h-full rounded-full bg-white transition-all duration-300"
@@ -93,7 +93,7 @@ export default async function DashboardPage() {
               </span>
               <Link
                 href="/wallets"
-                className="inline-flex items-center gap-1 text-white underline-offset-4 hover:underline"
+                className="inline-flex touch-manipulation items-center gap-1 py-1 text-white underline-offset-4 hover:underline"
               >
                 <span>Quản lý ví</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -102,7 +102,7 @@ export default async function DashboardPage() {
           </div>
         </section>
 
-        <section className="card-surface flex flex-col justify-between rounded-2xl border border-stone-200/80 bg-white p-5 lg:col-span-5 dark:border-stone-800/90 dark:bg-stone-900">
+        <section className="card-surface flex min-w-0 flex-col justify-between rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5 lg:col-span-5 dark:border-stone-800/90 dark:bg-stone-900">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-stone-900 dark:text-stone-50">
               Ví của bạn
@@ -150,39 +150,39 @@ export default async function DashboardPage() {
         </section>
       </div>
 
-      {/* Middle KPI Row: Horizontal Icon Medallions */}
-      <section className="grid gap-4 sm:grid-cols-3">
-        <div className="card-surface flex items-center gap-4 rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/10 dark:bg-emerald-950/70 dark:text-emerald-400 dark:ring-emerald-400/15">
-            <ArrowDownLeft className="h-5 w-5" />
+      {/* Middle KPI Row: 2-col compact bento on mobile, 3-col on tablet+ */}
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="card-surface flex min-w-0 flex-col gap-2.5 rounded-2xl border border-stone-200/80 bg-white p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5 dark:border-stone-800/90 dark:bg-stone-900">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/10 sm:h-11 sm:w-11 dark:bg-emerald-950/70 dark:text-emerald-400 dark:ring-emerald-400/15">
+            <ArrowDownLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </span>
           <div className="min-w-0">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Thu tháng này</p>
-            <p className="mt-0.5 truncate text-xl font-bold tracking-tight text-stone-900 tabular-nums dark:text-stone-50">
+            <p className="mt-0.5 truncate text-base font-bold tracking-tight text-stone-900 tabular-nums sm:text-xl dark:text-stone-50">
               {formatVnd(report.summary.income)}
             </p>
           </div>
         </div>
 
-        <div className="card-surface flex items-center gap-4 rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-700 ring-1 ring-rose-600/10 dark:bg-rose-950/70 dark:text-rose-400 dark:ring-rose-400/15">
-            <ArrowUpRight className="h-5 w-5" />
+        <div className="card-surface flex min-w-0 flex-col gap-2.5 rounded-2xl border border-stone-200/80 bg-white p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5 dark:border-stone-800/90 dark:bg-stone-900">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-700 ring-1 ring-rose-600/10 sm:h-11 sm:w-11 dark:bg-rose-950/70 dark:text-rose-400 dark:ring-rose-400/15">
+            <ArrowUpRight className="h-4 w-4 sm:h-5 sm:w-5" />
           </span>
           <div className="min-w-0">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Chi tháng này</p>
-            <p className="mt-0.5 truncate text-xl font-bold tracking-tight text-stone-900 tabular-nums dark:text-stone-50">
+            <p className="mt-0.5 truncate text-base font-bold tracking-tight text-stone-900 tabular-nums sm:text-xl dark:text-stone-50">
               {formatVnd(report.summary.expense)}
             </p>
           </div>
         </div>
 
-        <div className="card-surface flex items-center gap-4 rounded-2xl border border-stone-200/80 bg-white p-5 dark:border-stone-800/90 dark:bg-stone-900">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-700 ring-1 ring-stone-600/10 dark:bg-stone-800 dark:text-stone-300 dark:ring-stone-400/15">
+        <div className="card-surface col-span-2 flex min-w-0 items-center gap-3.5 rounded-2xl border border-stone-200/80 bg-white p-4 sm:col-span-1 sm:gap-4 sm:p-5 dark:border-stone-800/90 dark:bg-stone-900">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-700 ring-1 ring-stone-600/10 sm:h-11 sm:w-11 dark:bg-stone-800 dark:text-stone-300 dark:ring-stone-400/15">
             <Scale className="h-5 w-5" />
           </span>
           <div className="min-w-0">
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">Chênh lệch</p>
-            <p className="mt-0.5 truncate text-xl font-bold tracking-tight text-stone-900 tabular-nums dark:text-stone-50">
+            <p className="mt-0.5 truncate text-lg font-bold tracking-tight text-stone-900 tabular-nums sm:text-xl dark:text-stone-50">
               {formatVnd(report.summary.net)}
             </p>
           </div>
@@ -190,8 +190,8 @@ export default async function DashboardPage() {
       </section>
 
       {/* Bottom Bento Row: Expense Donut Breakdown + Recent Transactions */}
-      <div className="grid gap-5 lg:grid-cols-12">
-        <section className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 lg:col-span-7 dark:border-stone-800/90 dark:bg-stone-900">
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
+        <section className="card-surface min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5 lg:col-span-7 dark:border-stone-800/90 dark:bg-stone-900">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-stone-900 dark:text-stone-50">
               Chi theo danh mục tháng này
@@ -212,7 +212,7 @@ export default async function DashboardPage() {
               />
             </div>
           ) : (
-            <div className="mt-4 grid gap-5 sm:grid-cols-[200px_1fr] sm:items-center">
+            <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-[200px_minmax(0,1fr)] sm:items-center">
               <ExpenseDonut
                 items={report.expenseChartSlices}
                 centerLabel={formatVnd(report.summary.expense)}
@@ -249,7 +249,7 @@ export default async function DashboardPage() {
           )}
         </section>
 
-        <section className="card-surface rounded-2xl border border-stone-200/80 bg-white p-5 lg:col-span-5 dark:border-stone-800/90 dark:bg-stone-900">
+        <section className="card-surface min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5 lg:col-span-5 dark:border-stone-800/90 dark:bg-stone-900">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-stone-900 dark:text-stone-50">
               Giao dịch gần nhất
