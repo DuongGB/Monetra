@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/brand-logo';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { APP_META } from '@/lib/app-meta';
 import { authClient } from '@/lib/auth-client';
 
 interface AuthFormProps {
@@ -138,7 +139,12 @@ export function AuthForm({ mode }: AuthFormProps) {
           </ul>
         </div>
 
-        <p className="relative z-10 text-xs text-white/70">Monetra · Quản lý tài chính cá nhân</p>
+        <div className="relative z-10 flex items-center justify-between gap-4 text-xs text-white/70">
+          <span>{APP_META.name} · Quản lý tài chính cá nhân</span>
+          <span className="shrink-0 tabular-nums text-white/70">
+            {APP_META.version} · {APP_META.author}
+          </span>
+        </div>
       </section>
 
       {/* Auth form panel */}
@@ -274,6 +280,11 @@ export function AuthForm({ mode }: AuthFormProps) {
             )}
           </p>
         </div>
+
+        <p className="mt-6 text-center text-xs text-stone-500 lg:hidden dark:text-stone-400">
+          {APP_META.name} <span className="tabular-nums">{APP_META.version}</span> ·{' '}
+          {APP_META.author}
+        </p>
       </section>
     </main>
   );

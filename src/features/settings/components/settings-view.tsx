@@ -26,6 +26,7 @@ import {
   updateProfileSchema,
 } from '@/features/settings/schema';
 import type { WalletOptionDto } from '@/features/wallets/schema';
+import { APP_META } from '@/lib/app-meta';
 import { authClient } from '@/lib/auth-client';
 import type { SessionUser } from '@/lib/session';
 
@@ -740,6 +741,14 @@ export function SettingsView({ user, wallets }: { user: SessionUser; wallets: Wa
         <PasswordCard />
         <PersonalizationCard wallets={wallets} />
       </div>
+
+      <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-2 pb-4 text-xs text-stone-500 dark:text-stone-400">
+        <span className="font-medium text-stone-600 dark:text-stone-300">{APP_META.name}</span>
+        <span aria-hidden="true">·</span>
+        <span className="tabular-nums">{APP_META.version}</span>
+        <span aria-hidden="true">·</span>
+        <span>Phát triển bởi {APP_META.author}</span>
+      </footer>
     </div>
   );
 }
