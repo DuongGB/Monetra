@@ -1,6 +1,6 @@
 import type { NextConfig } from 'next';
 import { DEV_ALLOWED_ORIGINS } from './src/lib/dev-origins';
-import { SECURITY_HEADERS } from './src/lib/security-headers';
+import { getSecurityHeaders } from './src/lib/security-headers';
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: DEV_ALLOWED_ORIGINS,
@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+    return [{ source: '/:path*', headers: getSecurityHeaders() }];
   },
 };
 
