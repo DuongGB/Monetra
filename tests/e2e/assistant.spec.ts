@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { register } from './register';
 
 for (const profile of [
   { name: 'desktop', viewport: { width: 1487, height: 1058 } },
@@ -6,16 +7,8 @@ for (const profile of [
 ]) {
   test(`verified chat and balance visibility on ${profile.name}`, async ({ page }, testInfo) => {
     await page.setViewportSize(profile.viewport);
-    await page.goto('/register');
-    await page.getByLabel('Tên hiển thị', { exact: true }).fill('Monetra Assistant Test');
-    await page
-      .getByLabel('Email', { exact: true })
-      .fill(
-        `assistant-${profile.name}-${process.env.MONETRA_ASSISTANT_TEST_RUN_ID ?? Date.now()}@example.com`,
-      );
-    await page.getByLabel('Mật khẩu', { exact: true }).fill('password123');
-    await page.getByRole('button', { name: 'Đăng ký' }).click();
-    await expect(page).toHaveURL('/');
+    const email = `assistant-${profile.name}-${process.env.MONETRA_ASSISTANT_TEST_RUN_ID ?? Date.now()}@example.com`;
+    await register(page, email, 'Monetra Assistant Test', 'password123');
     if (profile.name === 'mobile') {
       // The server still knows the viewer even if the phone cannot refresh its session.
       await page.route('**/api/auth/get-session*', (route) => route.fulfill({ status: 503 }));

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { register } from './register';
 
 test('user profile, personalization preferences, password change, and sign-in flow', async ({
   page,
@@ -13,13 +14,7 @@ test('user profile, personalization preferences, password change, and sign-in fl
     );
 
   // 1. Register a fresh user
-  await page.goto('/register');
-  await page.getByLabel('Tên hiển thị', { exact: true }).fill('Người Dùng Ban Đầu');
-  await page.getByLabel('Email', { exact: true }).fill(email);
-  await page.getByLabel('Mật khẩu', { exact: true }).fill(initialPassword);
-  await page.getByRole('button', { name: 'Đăng ký' }).click();
-
-  await expect(page).toHaveURL('/');
+  await register(page, email, 'Người Dùng Ban Đầu', initialPassword);
 
   // 2. Navigate to /settings and update display name
   await page.goto('/settings');
@@ -32,7 +27,7 @@ test('user profile, personalization preferences, password change, and sign-in fl
 
   // 3. Select Dark theme ('Tối') and verify .dark persists across reload
   const darkThemeButton = page
-    .getByRole('group', { name: 'Giao diện' })
+    .getByRole('group', { name: 'Giao diện', exact: true })
     .getByRole('button', { name: 'Tối', exact: true });
   await Promise.all([waitForPreferencesSave(), darkThemeButton.click()]);
   await expect(darkThemeButton).toHaveAttribute('aria-pressed', 'true');

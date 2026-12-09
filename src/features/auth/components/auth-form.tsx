@@ -3,12 +3,14 @@
 import { BarChart3, Eye, EyeOff, Wallet, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/brand-logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { APP_META } from '@/lib/app-meta';
 import { authClient } from '@/lib/auth-client';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@/lib/password-policy';
+import type { RegistrationReply, RegistrationRequest } from '../registration-schema';
 
 interface AuthFormProps {
   mode: 'login' | 'register';
@@ -45,6 +47,15 @@ function localizeAuthError(raw?: string | null): string {
   return raw;
 }
 
+async function submitRegistration(body: RegistrationRequest): Promise<RegistrationReply> {
+  const res = await fetch('/api/auth/registration', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return res.json();
+}
+
 export function AuthForm({ mode, decoration }: AuthFormProps) {
   const router = useRouter();
   const [name, setName] = useState('');
@@ -53,29 +64,113 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
+  const [sendAgainAt, setSendAgainAt] = useState(0);
+  const [clock, setClock] = useState(0);
+  const registering = mode === 'register';
+  const remaining = Math.max(0, Math.ceil((sendAgainAt - clock) / 1_000));
+  const remainingLabel = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+  const countdown = remaining > 0 ? ` (${remainingLabel})` : '';
+
+  useEffect(() => {
+    if (remaining === 0) return;
+    const timer = window.setTimeout(() => setClock(Date.now()), 1_000);
+    return () => window.clearTimeout(timer);
+  }, [clock, remaining]);
+
+  useEffect(() => {
+    if (codeSent) document.getElementById('registration-code')?.focus();
+  }, [codeSent]);
+
+  async function sendCode() {
+    if (pending || remaining > 0) return;
+    setPending(true);
+    setError(null);
+    try {
+      const result = await submitRegistration({ action: 'send', email });
+      if (result.status === 'code') {
+        setCode('');
+        setCodeSent(true);
+        setClock(Date.now());
+        setSendAgainAt(result.expiresAt);
+        return;
+      }
+      if (result.status === 'cooldown') {
+        setClock(Date.now());
+        setSendAgainAt(result.availableAt);
+        setError('Email này đã hết lượt gửi mã. Vui lòng thử lại sau thời gian chờ.');
+        return;
+      }
+      if ((result.status === 'limited' || result.status === 'unavailable') && result.retryAt) {
+        setClock(Date.now());
+        setSendAgainAt(result.retryAt);
+      }
+      setError(
+        result.status === 'invalid'
+          ? 'Vui lòng nhập địa chỉ email hợp lệ.'
+          : 'Chưa thể gửi mã xác thực. Vui lòng thử lại.',
+      );
+    } catch {
+      setError('Không thể kết nối máy chủ. Vui lòng thử lại.');
+    } finally {
+      setPending(false);
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (pending) return;
+    if (registering && !codeSent) return sendCode();
     setError(null);
-    if (password.length < 8) {
-      const msg = 'Mật khẩu phải có ít nhất 8 ký tự.';
+    if (registering && !name.trim()) {
+      setError('Vui lòng nhập tên hiển thị.');
+      return;
+    }
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      const msg = `Mật khẩu phải có ít nhất ${MIN_PASSWORD_LENGTH} ký tự.`;
       setError(msg);
       toast.error(msg);
       return;
     }
     setPending(true);
     try {
-      const res =
-        mode === 'register'
-          ? await authClient.signUp.email({
-              name: name.trim() || email.split('@')[0]!,
-              email,
-              password,
-            })
-          : await authClient.signIn.email({ email, password });
+      if (registering) {
+        const result = await submitRegistration({
+          action: 'complete',
+          name,
+          email,
+          password,
+          code,
+        });
+        if (result.status === 'existing') {
+          setError('Email này đã có tài khoản. Vui lòng đăng nhập.');
+          return;
+        }
+        if (result.status !== 'completed') {
+          setError(
+            result.status === 'invalid'
+              ? 'Mã xác thực không hợp lệ hoặc đã hết hạn. Kiểm tra mã hoặc yêu cầu mã mới.'
+              : 'Chưa thể xác thực mã. Vui lòng thử lại.',
+          );
+          return;
+        }
+      }
 
-      if (res.error) {
+      const res = await authClient.signIn
+        .email({ email: email.trim(), password })
+        .catch((error) => {
+          if (!registering) throw error;
+          return null;
+        });
+
+      if (registering && (!res || res.error)) {
+        toast.success('Đã tạo tài khoản. Vui lòng đăng nhập.');
+        router.push('/login');
+        return;
+      }
+
+      if (res?.error) {
         const msg = localizeAuthError(res.error.message);
         setError(msg);
         toast.error(msg);
@@ -167,26 +262,6 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
           </div>
 
           <form onSubmit={onSubmit} className="mt-6 space-y-4">
-            {mode === 'register' && (
-              <div>
-                <label
-                  htmlFor="name"
-                  className="block text-sm font-medium text-stone-700 dark:text-stone-300"
-                >
-                  Tên hiển thị
-                </label>
-                <input
-                  id="name"
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
-                  placeholder="Nguyễn Văn A"
-                />
-              </div>
-            )}
-
             <div>
               <label
                 htmlFor="email"
@@ -198,43 +273,126 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
                 id="email"
                 type="email"
                 required
+                readOnly={registering && (codeSent || remaining > 0)}
+                disabled={pending}
+                maxLength={registering ? 254 : undefined}
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
                 placeholder="ban@example.com"
               />
-            </div>
-
-            <div>
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium text-stone-700 dark:text-stone-300"
-              >
-                Mật khẩu
-              </label>
-              <div className="relative mt-1.5">
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  minLength={8}
-                  autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-11 pl-3.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
-                  placeholder="Ít nhất 8 ký tự"
-                />
+              {registering && (codeSent || sendAgainAt > 0) && (
                 <button
                   type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-400 transition-colors hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-200"
+                  disabled={pending}
+                  onClick={() => {
+                    setCodeSent(false);
+                    setCode('');
+                    setSendAgainAt(0);
+                    setError(null);
+                    document.getElementById('email')?.focus();
+                  }}
+                  className="mt-2 text-sm text-accent-800 underline underline-offset-4 dark:text-accent-400"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  Đổi email
+                </button>
+              )}
+            </div>
+
+            {registering && codeSent && (
+              <div>
+                <label
+                  htmlFor="registration-code"
+                  className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+                >
+                  Mã xác thực
+                </label>
+                <input
+                  id="registration-code"
+                  name="code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  required
+                  aria-describedby="registration-code-help"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                  className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+                />
+                <p
+                  id="registration-code-help"
+                  className="mt-2 text-sm text-stone-600 dark:text-stone-400"
+                >
+                  Kiểm tra email để lấy mã 6 chữ số. Mã có hiệu lực trong 5 phút.
+                </p>
+                <button
+                  type="button"
+                  disabled={pending || remaining > 0}
+                  onClick={sendCode}
+                  className="mt-2 text-sm font-semibold text-accent-800 underline underline-offset-4 disabled:text-stone-500 dark:text-accent-400 dark:disabled:text-stone-400"
+                >
+                  Gửi lại mã{countdown}
                 </button>
               </div>
-            </div>
+            )}
+
+            {registering && codeSent && (
+              <div>
+                <label
+                  htmlFor="name"
+                  className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+                >
+                  Tên hiển thị
+                </label>
+                <input
+                  id="name"
+                  type="text"
+                  required
+                  autoComplete="name"
+                  maxLength={100}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
+                  placeholder="Nguyễn Văn A"
+                />
+              </div>
+            )}
+
+            {(!registering || codeSent) && (
+              <div>
+                <label
+                  htmlFor="password"
+                  className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+                >
+                  Mật khẩu
+                </label>
+                <div className="relative mt-1.5">
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={MIN_PASSWORD_LENGTH}
+                    maxLength={registering ? MAX_PASSWORD_LENGTH : undefined}
+                    autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-11 pl-3.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
+                    placeholder={`Ít nhất ${MIN_PASSWORD_LENGTH} ký tự`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-400 transition-colors hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-200"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {error && (
               <p
@@ -247,10 +405,16 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
 
             <button
               type="submit"
-              disabled={pending}
+              disabled={pending || (registering && !codeSent && remaining > 0)}
               className="w-full rounded-xl bg-accent-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-accent-950/15 transition-all hover:bg-accent-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900"
             >
-              {pending ? 'Đang xử lý...' : mode === 'register' ? 'Đăng ký' : 'Đăng nhập'}
+              {pending
+                ? 'Đang xử lý...'
+                : registering
+                  ? codeSent
+                    ? 'Xác thực và đăng ký'
+                    : `Gửi mã xác thực${countdown}`
+                  : 'Đăng nhập'}
             </button>
           </form>
 
