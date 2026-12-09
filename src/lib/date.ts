@@ -130,6 +130,10 @@ export function formatDateVi(date: Date): string {
   return format(local, 'dd/MM/yyyy');
 }
 
+export function formatDateYmd(date: Date): string {
+  return format(new TZDate(date.getTime(), APP_TIMEZONE), 'yyyy-MM-dd');
+}
+
 export function formatTimeVi(date: Date): string {
   const local = new TZDate(date.getTime(), APP_TIMEZONE);
   return format(local, 'HH:mm');

@@ -15,103 +15,17 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
-const QUICK_START_STEPS = [
-  {
-    step: '01',
-    icon: Wallet,
-    title: 'Thiết lập ví & số dư đầu',
-    description:
-      'Tạo các ví tiền mặt, ngân hàng, ví điện tử hoặc thẻ tín dụng bạn đang dùng cùng số dư ban đầu.',
-    href: '/wallets',
-    cta: 'Mở trang Ví',
-  },
-  {
-    step: '02',
-    icon: PlusCircle,
-    title: 'Ghi giao dịch siêu tốc',
-    description:
-      'Bấm nút + ở giữa thanh điều hướng (mobile) hoặc trên thanh bên (desktop) để ghi thu, chi hoặc chuyển ví.',
-    href: '/transactions',
-    cta: 'Xem Giao dịch',
-  },
-  {
-    step: '03',
-    icon: BarChart3,
-    title: 'Theo dõi báo cáo dòng tiền',
-    description:
-      'Xem cơ cấu chi theo danh mục, xu hướng thu chi theo thời gian và tỉ lệ tiết kiệm từng kỳ.',
-    href: '/reports',
-    cta: 'Mở Báo cáo',
-  },
-];
+import { FAQ_ITEMS, FEATURE_GUIDES, QUICK_START_STEPS, SHORTHAND_EXAMPLES } from '@/features/assistant/guide';
 
-const SHORTHAND_EXAMPLES = [
-  { input: '50k', result: '50.000 ₫', note: 'Viết tắt nghìn đồng (hỗ trợ cả 25.5k hoặc 25,5k)' },
-  { input: '1.2tr', result: '1.200.000 ₫', note: 'Viết tắt triệu đồng (hỗ trợ dấu chấm hoặc phẩy)' },
-  { input: '1.500.000', result: '1.500.000 ₫', note: 'Nhập số đầy đủ, có hoặc không có dấu phân cách' },
-];
-
-const FEATURE_GUIDES = [
-  {
-    icon: LayoutDashboard,
-    title: 'Tổng quan (Dashboard)',
-    points: [
-      'Hiển thị tổng số dư cộng gộp từ tất cả các ví đang hoạt động.',
-      'Theo dõi nhanh tổng thu, tổng chi, chênh lệch và tỉ lệ tiết kiệm trong tháng hiện tại.',
-      'Biểu đồ donut tóm tắt 5 danh mục chi lớn nhất cùng 5 giao dịch gần nhất.',
-    ],
-  },
-  {
-    icon: ListOrdered,
-    title: 'Giao dịch & Chuyển ví',
-    points: [
-      'Hỗ trợ 3 loại: Chi tiêu (trừ số dư ví), Thu nhập (cộng số dư ví) và Chuyển ví (chuyển tiền giữa 2 ví).',
-      'Lọc nhanh theo tháng, ví, danh mục hoặc loại giao dịch; số dư tự động tính lại khi sửa hoặc xóa.',
-      'Mẹo: Hệ thống tự nhớ ví bạn vừa dùng gần nhất để tiết kiệm thao tác.',
-    ],
-  },
-  {
-    icon: BarChart3,
-    title: 'Báo cáo & Phân tích',
-    points: [
-      'Chọn nhanh kỳ phân tích (Tháng này, Tháng trước, 3 tháng, 6 tháng, Năm nay) hoặc khoảng ngày tùy chọn.',
-      'So sánh phần trăm tăng/giảm so với kỳ liền trước có cùng độ dài.',
-      'Bấm trực tiếp vào tên danh mục trong bảng cơ cấu chi để xem danh sách giao dịch tương ứng.',
-    ],
-  },
-  {
-    icon: Tags,
-    title: 'Ví & Danh mục',
-    points: [
-      'Tách riêng Danh mục chi và Nguồn thu nhập với màu sắc tùy chọn dễ nhận diện trên biểu đồ.',
-      'Lưu trữ (Archive): Ẩn ví hoặc danh mục khỏi form tạo giao dịch mới nhưng vẫn giữ nguyên toàn bộ lịch sử cũ.',
-      'Bạn có thể mở mục "Đã lưu trữ" ở cuối trang để khôi phục bất kỳ lúc nào.',
-    ],
-  },
-];
-
-const FAQ_ITEMS = [
-  {
-    question: 'Tại sao chuyển ví không làm tăng thu nhập hay chi tiêu trong Báo cáo?',
-    answer:
-      'Chuyển ví chỉ di chuyển tiền giữa hai ví của chính bạn (ví dụ rút tiền từ ngân hàng sang tiền mặt), tổng tài sản không đổi nên Monetra tự động loại trừ khỏi thống kê thu/chi để báo cáo luôn chính xác.',
-  },
-  {
-    question: 'Khi nào nên Lưu trữ (Archive) và khi nào nên Xóa vĩnh viễn?',
-    answer:
-      'Chỉ có thể xóa vĩnh viễn ví hoặc danh mục chưa phát sinh giao dịch nào. Nếu đã có lịch sử giao dịch, hãy chọn Lưu trữ để ẩn khỏi danh sách chính mà không làm sai lệch số dư hay báo cáo cũ.',
-  },
-  {
-    question: 'Mình có thể bật giao diện tối (Dark mode) ở đâu?',
-    answer:
-      'Trên mobile, bấm biểu tượng Mặt trăng/Mặt trời ở góc trên bên phải. Trên desktop, dùng thanh chuyển Sáng / Tối / Hệ thống ở góc dưới thanh bên trái.',
-  },
-  {
-    question: 'Số dư ví có tự cập nhật khi mình sửa hoặc xóa giao dịch cũ không?',
-    answer:
-      'Có. Số dư hiện tại của mỗi ví luôn được tính tự động từ số dư ban đầu cộng/trừ toàn bộ giao dịch hợp lệ của ví đó, nên mọi thao tác thêm, sửa, xóa đều đồng bộ tức thì.',
-  },
-];
+const GUIDE_ICONS = {
+  'quick-wallet': Wallet,
+  'quick-transaction': PlusCircle,
+  'quick-report': BarChart3,
+  overview: LayoutDashboard,
+  transactions: ListOrdered,
+  reports: BarChart3,
+  'wallets-categories': Tags,
+};
 
 export default function GuidePage() {
   return (
@@ -145,10 +59,11 @@ export default function GuidePage() {
         </h2>
         <div className="grid grid-cols-1 gap-3.5 sm:gap-4 md:grid-cols-3">
           {QUICK_START_STEPS.map((item) => {
-            const Icon = item.icon;
+            const Icon = GUIDE_ICONS[item.id];
             return (
               <div
-                key={item.step}
+                key={item.id}
+                id={item.id}
                 className="card-surface flex min-w-0 flex-col justify-between rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5 dark:border-stone-800/90 dark:bg-stone-900"
               >
                 <div>
@@ -182,7 +97,7 @@ export default function GuidePage() {
 
       {/* Shorthand Amount Input + Shortcuts */}
       <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
-        <section className="card-surface min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5 lg:col-span-7 dark:border-stone-800/90 dark:bg-stone-900">
+        <section id="amount-shortcuts" className="card-surface min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5 lg:col-span-7 dark:border-stone-800/90 dark:bg-stone-900">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-800 dark:bg-accent-950/70 dark:text-accent-400">
               <Zap className="h-4 w-4" />
@@ -263,10 +178,11 @@ export default function GuidePage() {
         </h2>
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
           {FEATURE_GUIDES.map((guide) => {
-            const Icon = guide.icon;
+            const Icon = GUIDE_ICONS[guide.id];
             return (
               <div
-                key={guide.title}
+                key={guide.id}
+                id={guide.id}
                 className="card-surface min-w-0 rounded-2xl border border-stone-200/80 bg-white p-4 sm:p-5 dark:border-stone-800/90 dark:bg-stone-900"
               >
                 <div className="flex items-center gap-3">
@@ -307,7 +223,7 @@ export default function GuidePage() {
 
         <div className="mt-3 divide-y divide-stone-100 dark:divide-stone-800/80">
           {FAQ_ITEMS.map((faq) => (
-            <details key={faq.question} className="group py-3 first:pt-1 last:pb-0">
+            <details key={faq.id} id={faq.id} className="group py-3 first:pt-1 last:pb-0">
               <summary className="flex min-h-10 cursor-pointer list-none touch-manipulation items-center justify-between gap-3 text-sm font-medium text-stone-900 transition-colors hover:text-accent-800 focus-visible:outline-none dark:text-stone-100 dark:hover:text-accent-400 [&::-webkit-details-marker]:hidden">
                 <span>{faq.question}</span>
                 <ChevronDown className="h-4 w-4 shrink-0 text-stone-400 transition-transform duration-200 group-open:rotate-180" />

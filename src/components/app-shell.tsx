@@ -30,8 +30,10 @@ import type { WalletOptionDto } from '@/features/wallets/schema';
 import { clearAccentVariables, getAccentShadeStyleVars } from '@/lib/accent-palettes';
 import { APP_META } from '@/lib/app-meta';
 import { authClient } from '@/lib/auth-client';
+import { AssistantChat } from '@/features/assistant/components/assistant-chat';
 
 interface AppShellProps {
+  viewerId: string;
   children: React.ReactNode;
   wallets: WalletOptionDto[];
   categories: CategoryDto[];
@@ -78,6 +80,7 @@ const DESKTOP_NAV_ITEMS = [
 ];
 
 export function AppShell({
+  viewerId,
   children,
   wallets,
   categories,
@@ -450,6 +453,8 @@ export function AppShell({
           );
         })}
       </nav>
+
+      <AssistantChat viewerId={viewerId} suppressed={sheetOpen || signOutOpen} />
 
       <TransactionFormSheet
         open={sheetOpen}

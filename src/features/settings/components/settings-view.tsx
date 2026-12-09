@@ -16,6 +16,12 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useUserPreferences } from '@/components/user-preferences-provider';
 import {
+  ACCENT_LABELS,
+  AUTOMATIC_WALLET_LABEL,
+  THEME_LABELS,
+  TRANSACTION_TYPE_LABELS,
+} from '@/features/settings/preference-labels';
+import {
   ACCENT_COLORS,
   type AccentColor,
   type DefaultTransactionType,
@@ -40,22 +46,22 @@ const PRIMARY_BUTTON_CLASS =
   'inline-flex min-h-11 items-center justify-center rounded-xl bg-accent-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-accent-800 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0 sm:py-2 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900';
 
 const THEME_META: Record<ThemePreference, { label: string; icon: typeof Sun }> = {
-  light: { label: 'Sáng', icon: Sun },
-  dark: { label: 'Tối', icon: Moon },
-  system: { label: 'Hệ thống', icon: Monitor },
+  light: { label: THEME_LABELS.light, icon: Sun },
+  dark: { label: THEME_LABELS.dark, icon: Moon },
+  system: { label: THEME_LABELS.system, icon: Monitor },
 };
 
 const ACCENT_META: Record<AccentColor, { label: string; hex: string }> = {
-  emerald: { label: 'Ngọc lục bảo', hex: '#059669' },
-  blue: { label: 'Xanh dương', hex: '#2563eb' },
-  violet: { label: 'Tím', hex: '#7c3aed' },
-  amber: { label: 'Hổ phách', hex: '#d97706' },
-  rose: { label: 'Hồng', hex: '#e11d48' },
+  emerald: { label: ACCENT_LABELS.emerald, hex: '#059669' },
+  blue: { label: ACCENT_LABELS.blue, hex: '#2563eb' },
+  violet: { label: ACCENT_LABELS.violet, hex: '#7c3aed' },
+  amber: { label: ACCENT_LABELS.amber, hex: '#d97706' },
+  rose: { label: ACCENT_LABELS.rose, hex: '#e11d48' },
 };
 
 const DEFAULT_TX_OPTIONS: { value: DefaultTransactionType; label: string }[] = [
-  { value: 'expense', label: 'Chi tiêu' },
-  { value: 'income', label: 'Thu nhập' },
+  { value: 'expense', label: TRANSACTION_TYPE_LABELS.expense },
+  { value: 'income', label: TRANSACTION_TYPE_LABELS.income },
 ];
 
 function mapChangePasswordError(error: {
@@ -680,7 +686,7 @@ function PersonalizationCard({ wallets }: { wallets: WalletOptionDto[] }) {
             }}
             className={INPUT_CLASS}
           >
-            <option value="">Tự động (ví dùng gần nhất)</option>
+            <option value="">{AUTOMATIC_WALLET_LABEL}</option>
             {activeWallets.map((wallet) => (
               <option key={wallet.id} value={wallet.id}>
                 {wallet.name}
