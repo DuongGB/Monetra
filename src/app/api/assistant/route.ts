@@ -2,6 +2,7 @@ import { AssistantUnavailableError, classifyQuestion } from '@/features/assistan
 import { reserveAssistantRequest } from '@/features/assistant/rate-limit';
 import { assistantSubmissionSchema } from '@/features/assistant/schema';
 import { answerAssistant } from '@/features/assistant/service';
+import { readBoundedJson } from '@/lib/bounded-json';
 import { getSessionUser } from '@/lib/session';
 
 const MAX_BODY_BYTES = 12_000;
@@ -17,42 +18,11 @@ function reply(body: object, status = 200, headers?: Record<string, string>): Re
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
 }
 
-async function readQuestion(request: Request): Promise<unknown> {
-  const reader = request.body?.getReader();
-  if (!reader) return null;
-  const decoder = new TextDecoder('utf-8', { fatal: true });
-  let bytes = 0;
-  let body = '';
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) return JSON.parse(body + decoder.decode());
-      bytes += value.byteLength;
-      if (bytes > MAX_BODY_BYTES) {
-        await reader.cancel();
-        return null;
-      }
-      body += decoder.decode(value, { stream: true });
-    }
-  } catch {
-    await reader.cancel().catch(() => undefined);
-    return null;
-  } finally {
-    reader.releaseLock();
-  }
-}
-
 export async function POST(request: Request): Promise<Response> {
   const viewer = await getSessionUser();
   if (!viewer) return reply({ error: signInMessage }, 401);
 
-  if (
-    request.headers.get('content-type')?.split(';')[0]?.trim() !== 'application/json' ||
-    Number(request.headers.get('content-length')) > MAX_BODY_BYTES
-  ) {
-    return reply({ error: 'Câu hỏi không hợp lệ.' }, 400);
-  }
-  const input = assistantSubmissionSchema.safeParse(await readQuestion(request));
+  const input = assistantSubmissionSchema.safeParse(await readBoundedJson(request, MAX_BODY_BYTES));
   if (!input.success) return reply({ error: 'Câu hỏi không hợp lệ.' }, 400);
   const { viewerId, ...question } = input.data;
   if (viewerId !== viewer.id) return reply({ error: signInMessage }, 401);
