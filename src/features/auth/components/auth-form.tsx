@@ -3,7 +3,7 @@
 import { BarChart3, Eye, EyeOff, Wallet, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/brand-logo';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -12,6 +12,7 @@ import { authClient } from '@/lib/auth-client';
 
 interface AuthFormProps {
   mode: 'login' | 'register';
+  decoration: ReactNode;
 }
 
 const HIGHLIGHTS = [
@@ -44,7 +45,7 @@ function localizeAuthError(raw?: string | null): string {
   return raw;
 }
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, decoration }: AuthFormProps) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -100,12 +101,9 @@ export function AuthForm({ mode }: AuthFormProps) {
           backgroundImage:
             'linear-gradient(to bottom right, var(--hero-from), var(--hero-via), var(--hero-to))',
         }}
-        className="relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between"
+        className="relative hidden overflow-hidden p-12 text-white [--holiday-art-size:min(23rem,38dvh)] [--holiday-art-top:19%] lg:flex lg:flex-col lg:justify-between"
       >
-        <div
-          aria-hidden="true"
-          className="hero-grid-overlay pointer-events-none absolute inset-0"
-        />
+        {decoration}
         <div className="relative z-10">
           <BrandLogo inverted />
         </div>
