@@ -2,6 +2,11 @@ import type { NotificationSettings } from './contract';
 import * as repo from './repository';
 import { registrationIdSchema, registrationSchema } from './schema';
 import { AppError } from '@/lib/result';
+import { db } from '@/db';
+import { notificationRegistrations } from '@/db/schema';
+import { and, eq } from 'drizzle-orm';
+import { sendWebPush } from './providers/web-push';
+import { sendExpoPush } from './providers/expo';
 
 export async function registerDevice(userId: string, input: unknown) {
   return repo.upsertRegistration(userId, registrationSchema.parse(input));
@@ -17,3 +22,14 @@ export async function getNotificationSettings(userId: string): Promise<Notificat
 }
 export const setHideAmounts = repo.writeHideAmounts;
 export const reserveTestSend = repo.reserveTest;
+
+export async function sendTestNotification(userId: string, registrationId: string, now = new Date()): Promise<void> {
+  registrationIdSchema.parse(registrationId);
+  if (!await reserveTestSend(userId, registrationId, now)) throw new AppError('CONFLICT', 'Vui lòng đợi một phút trước khi thử lại.');
+  const [row] = await db.select().from(notificationRegistrations).where(and(eq(notificationRegistrations.id, registrationId), eq(notificationRegistrations.userId, userId), eq(notificationRegistrations.active, true)));
+  if (!row) throw new AppError('NOT_FOUND', 'Thiết bị không tồn tại.');
+  const message = { title: 'Monetra', body: 'Thông báo thử đã được gửi thành công.', data: { kind: 'test' as const }, tag: 'monetra-test', expiresAt: new Date(now.getTime() + 60000).toISOString() };
+  const outcome = row.subscription.platform === 'web' ? await sendWebPush(row.subscription, message) : await sendExpoPush(row.subscription, message);
+  if (outcome.status === 'invalid') await disableDevice(userId, registrationId);
+  if (outcome.status !== 'accepted') throw new AppError('CONFLICT', 'Chưa xác nhận được thông báo thử. Kiểm tra quyền thông báo và thử lại sau.');
+}
