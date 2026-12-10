@@ -116,8 +116,33 @@ test('user profile, personalization preferences, password change, and sign-in fl
 
   // 10. Navigate back to /settings and change password
   await page.goto('/settings');
+  const currentPasswordField = page.getByLabel('Mật khẩu hiện tại', { exact: true });
+  const newPasswordField = page.getByLabel('Mật khẩu mới', { exact: true });
+  const confirmationField = page.getByLabel('Xác nhận mật khẩu mới', { exact: true });
+  await expect(currentPasswordField).toHaveAttribute('type', 'password');
+  await expect(newPasswordField).toHaveAttribute('type', 'password');
+  await expect(confirmationField).toHaveAttribute('type', 'password');
+  await expect(currentPasswordField).toHaveAttribute('autocomplete', 'current-password');
+  await expect(newPasswordField).toHaveAttribute('autocomplete', 'new-password');
+  await expect(confirmationField).toHaveAttribute('autocomplete', 'new-password');
+  await page.getByRole('button', { name: 'Hiện mật khẩu hiện tại', exact: true }).click();
+  await expect(currentPasswordField).toHaveAttribute('type', 'text');
+  await expect(newPasswordField).toHaveAttribute('type', 'password');
+  await expect(confirmationField).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Ẩn mật khẩu hiện tại', exact: true }).click();
+  await expect(currentPasswordField).toHaveAttribute('type', 'password');
   await page.getByLabel('Mật khẩu hiện tại', { exact: true }).fill(initialPassword);
   await page.getByLabel('Mật khẩu mới', { exact: true }).fill(newPassword);
+  await confirmationField.fill('mismatched-password');
+  await page.getByRole('button', { name: 'Đổi mật khẩu' }).click();
+  await expect(confirmationField).toHaveAttribute('aria-invalid', 'true');
+  await expect(confirmationField).toHaveAttribute(
+    'aria-describedby',
+    'settings-confirm-password-error',
+  );
+  await expect(page.locator('#settings-confirm-password-error')).toHaveText(
+    'Xác nhận mật khẩu không khớp.',
+  );
   await page.getByLabel('Xác nhận mật khẩu mới', { exact: true }).fill(newPassword);
   await page.getByRole('button', { name: 'Đổi mật khẩu' }).click();
   await expect(page.getByText('Đã đổi mật khẩu thành công.').first()).toBeVisible();
