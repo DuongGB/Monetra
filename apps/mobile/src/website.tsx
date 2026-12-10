@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, BackHandler, Linking, Platform } from 'react-native';
+import { Alert, AppState, BackHandler, Linking, Platform } from 'react-native';
+import { randomUUID } from 'expo-crypto';
 import { WebView, type WebViewProps } from 'react-native-webview';
 import { Feedback } from './feedback';
 import type { MobileColors } from './theme';
 import { parseWebUrl } from './website-url';
+import { parseNotificationRequest, PendingNotificationTarget } from './notification-bridge';
+import { handleNotificationBridgeMessage, initializeNativeNotifications } from './notifications';
 
 function openExternal(url: string) {
   void Linking.openURL(url).catch(() => Alert.alert('Không thể mở liên kết.'));
@@ -13,6 +16,26 @@ export function Website({ origin, colors }: { origin: string; colors: MobileColo
   const webView = useRef<WebView<object>>(null);
   const canGoBack = useRef(false);
   const [unavailable, setUnavailable] = useState(false);
+  const currentUrl = useRef(origin);
+  const ready = useRef(false);
+  const accountReady = useRef(false);
+  const nonce = useRef(randomUUID());
+  const pendingTarget = useRef(new PendingNotificationTarget());
+
+  const openPendingTarget = () => {
+    const path = pendingTarget.current.take(ready.current && accountReady.current);
+    if (path) webView.current?.injectJavaScript(`window.location.assign(${JSON.stringify(origin)} + ${JSON.stringify(path)}); true;`);
+  };
+
+  useEffect(() => {
+    const stop = initializeNativeNotifications(data => { pendingTarget.current.set(data); openPendingTarget(); });
+    const resume = AppState.addEventListener('change', state => {
+      if (state === 'active' && ready.current) webView.current?.injectJavaScript("window.dispatchEvent(new Event('monetra-native-ready')); true;");
+    });
+    return () => { stop(); resume.remove(); };
+    // The deployment origin is fixed for this shell's lifetime.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [origin]);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -72,8 +95,28 @@ export function Website({ origin, colors }: { origin: string; colors: MobileColo
       thirdPartyCookiesEnabled={false}
       onShouldStartLoadWithRequest={shouldStartLoad}
       onOpenWindow={openWindow}
+      injectedJavaScriptBeforeContentLoaded={`if (window.top === window && window.location.origin === ${JSON.stringify(origin)}) Object.defineProperty(window, '__monetraNotificationNonce', { value: ${JSON.stringify(nonce.current)}, configurable: true }); true;`}
+      injectedJavaScriptBeforeContentLoadedForMainFrameOnly
+      onLoadStart={() => { ready.current = false; accountReady.current = false; }}
+      onLoadEnd={() => {
+        if (parseWebUrl(currentUrl.current)?.origin !== origin) return;
+        ready.current = true;
+        webView.current?.injectJavaScript(`if (window.top === window && window.location.origin === ${JSON.stringify(origin)}) { if (!window.__monetraNotificationNonce) Object.defineProperty(window, '__monetraNotificationNonce', { value: ${JSON.stringify(nonce.current)}, configurable: true }); window.dispatchEvent(new Event('monetra-native-ready')); } true;`);
+        openPendingTarget();
+      }}
+      onMessage={async ({ nativeEvent }) => {
+        const message = parseNotificationRequest(nativeEvent.data, nativeEvent.url, origin, nonce.current);
+        if (!message || parseWebUrl(currentUrl.current)?.origin !== origin) return;
+        const response = await handleNotificationBridgeMessage(nativeEvent.data, nativeEvent.url, origin, nonce.current);
+        if (!response || parseWebUrl(currentUrl.current)?.origin !== origin) return;
+        if (message.action === 'disable') pendingTarget.current.clear();
+        if (message.action === 'account-ready') { accountReady.current = true; openPendingTarget(); }
+        webView.current?.injectJavaScript(`if (window.location.origin === ${JSON.stringify(origin)}) window.dispatchEvent(new CustomEvent('monetra-notification-response', { detail: ${response} })); true;`);
+      }}
       onNavigationStateChange={(state) => {
         const destination = parseWebUrl(state.url);
+        currentUrl.current = state.url;
+        if (destination?.pathname === '/login') accountReady.current = false;
         if (Platform.OS === 'android' && destination && destination.origin !== origin) {
           webView.current?.stopLoading();
           showConnectionError();
