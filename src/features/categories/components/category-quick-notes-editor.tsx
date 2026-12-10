@@ -65,11 +65,11 @@ export function CategoryQuickNotesEditor({
       <div className="flex items-center justify-between gap-2">
         <label
           htmlFor="c-quick-note-input"
-          className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+          className="block text-sm font-medium text-[var(--text-secondary)]"
         >
           Ghi chú nhanh
         </label>
-        <span className="text-xs font-medium text-stone-400 tabular-nums dark:text-stone-500">
+        <span className="text-xs font-medium text-[var(--muted)] tabular-nums">
           {value.length}/{MAX_QUICK_NOTES_PER_CATEGORY}
         </span>
       </div>
@@ -96,14 +96,14 @@ export function CategoryQuickNotesEditor({
               ? `Đã đạt tối đa ${MAX_QUICK_NOTES_PER_CATEGORY} ghi chú`
               : 'VD: Ăn sáng, Cà phê...'
           }
-          className="min-h-11 min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0 sm:py-2 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
+          className="input-luxury min-h-11 min-w-0 flex-1 rounded-xl px-3.5 py-2.5 text-base placeholder:text-[var(--muted)]/70 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-10 sm:py-2 sm:text-sm"
         />
         <button
           type="button"
           onClick={handleAdd}
           disabled={disabled || isLimitReached || !draft.trim()}
           aria-label="Thêm ghi chú nhanh"
-          className="inline-flex min-h-11 shrink-0 touch-manipulation items-center gap-1 rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700 dark:focus-visible:ring-accent-400"
+          className="btn-luxury-secondary inline-flex min-h-11 shrink-0 touch-manipulation items-center gap-1 rounded-xl px-3.5 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10 dark:focus-visible:ring-accent-400"
         >
           <Plus className="h-4 w-4" />
           Thêm
@@ -121,7 +121,7 @@ export function CategoryQuickNotesEditor({
           {value.map((item, idx) => (
             <li
               key={`${item}-${idx}`}
-              className="inline-flex max-w-full items-center gap-1 rounded-full border border-stone-200 bg-stone-50 py-1 pr-1.5 pl-2.5 text-xs font-medium text-stone-700 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200"
+              className="inline-flex max-w-full items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] py-1 pr-1.5 pl-2.5 text-xs font-medium text-[var(--text-secondary)]"
             >
               <span className="truncate">{item}</span>
               <button
@@ -129,7 +129,7 @@ export function CategoryQuickNotesEditor({
                 onClick={() => handleRemove(idx)}
                 disabled={disabled}
                 aria-label={`Xóa ghi chú nhanh ${item}`}
-                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-stone-400 transition-colors hover:bg-stone-200 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-50 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-100 dark:focus-visible:ring-accent-400"
+                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[var(--muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-50 dark:focus-visible:ring-accent-400"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -137,7 +137,7 @@ export function CategoryQuickNotesEditor({
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-xs text-stone-400 dark:text-stone-500">
+        <p className="mt-2 text-xs text-[var(--muted)]">
           Chưa có ghi chú nhanh nào. Thêm để chọn nhanh khi ghi giao dịch.
         </p>
       )}

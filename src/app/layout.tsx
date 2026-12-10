@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Be_Vietnam_Pro } from 'next/font/google';
+import { Be_Vietnam_Pro, Newsreader } from 'next/font/google';
 import Script from 'next/script';
 import { ThemeProvider } from '@/components/theme-provider';
 import './globals.css';
@@ -7,7 +7,15 @@ import './globals.css';
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
   weight: ['400', '500', '600', '700'],
-  variable: '--font-sans',
+  variable: '--font-be-vietnam',
+  display: 'swap',
+});
+
+const newsreader = Newsreader({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500', '600'],
+  style: ['normal', 'italic'],
+  variable: '--font-newsreader',
   display: 'swap',
 });
 
@@ -21,8 +29,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#14532d' },
-    { media: '(prefers-color-scheme: dark)', color: '#0c0b0a' },
+    { media: '(prefers-color-scheme: light)', color: '#f6f4ef' },
+    { media: '(prefers-color-scheme: dark)', color: '#0a0908' },
   ],
 };
 
@@ -30,7 +38,11 @@ const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('monetra-t
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" className={beVietnamPro.variable} suppressHydrationWarning>
+    <html
+      lang="vi"
+      className={`${beVietnamPro.variable} ${newsreader.variable}`}
+      suppressHydrationWarning
+    >
       <body className="min-h-screen antialiased">
         <Script id="monetra-theme-init" strategy="beforeInteractive">
           {THEME_INIT_SCRIPT}

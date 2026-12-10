@@ -9,6 +9,12 @@ export const categoryKindSchema = z.enum(['expense', 'income']);
 export type CategoryKind = z.infer<typeof categoryKindSchema>;
 
 const hexColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Mã màu không hợp lệ');
+const categoryNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Tên danh mục không được để trống')
+  .max(50, 'Tối đa 50 ký tự');
+const categoryIconSchema = z.string().trim().min(1).max(50);
 
 export const quickNoteItemSchema = z
   .string()
@@ -25,16 +31,16 @@ export const quickNotesArraySchema = z
   );
 
 export const createCategorySchema = z.object({
-  name: z.string().trim().min(1, 'Tên danh mục không được để trống').max(50, 'Tối đa 50 ký tự'),
+  name: categoryNameSchema,
   kind: categoryKindSchema,
-  icon: z.string().trim().min(1).max(50),
+  icon: categoryIconSchema,
   color: hexColorSchema,
   quickNotes: quickNotesArraySchema.optional(),
 });
 
 export const updateCategorySchema = z.object({
-  name: z.string().trim().min(1, 'Tên danh mục không được để trống').max(50, 'Tối đa 50 ký tự').optional(),
-  icon: z.string().trim().min(1).max(50).optional(),
+  name: categoryNameSchema.optional(),
+  icon: categoryIconSchema.optional(),
   color: hexColorSchema.optional(),
   quickNotes: quickNotesArraySchema.optional(),
 });

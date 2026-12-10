@@ -6,10 +6,14 @@ import { closeDb, db } from '@/db';
 import { account, user, verification } from '@/db/schema';
 import { auth } from '@/lib/auth';
 
-const { deferred, sendMail } = vi.hoisted(() => ({
-  deferred: [] as Array<() => Promise<void>>,
-  sendMail: vi.fn<(message: { text: string; to: string }) => Promise<{ accepted: string[] }>>(),
-}));
+const { deferred, sendMail } = vi.hoisted(() => {
+  // Reload auth with the mocked Next.js request scheduler.
+  vi.resetModules();
+  return {
+    deferred: [] as Array<() => Promise<void>>,
+    sendMail: vi.fn<(message: { text: string; to: string }) => Promise<{ accepted: string[] }>>(),
+  };
+});
 vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/server')>()),
   after: (task: () => Promise<void>) => deferred.push(task),

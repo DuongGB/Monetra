@@ -9,9 +9,11 @@ export const DynamicExpenseDonut = dynamic(
     loading: () => (
       <div
         aria-hidden="true"
-        className="mx-auto flex h-[200px] w-[200px] items-center justify-center"
+        className="mx-auto flex h-52 w-52 items-center justify-center"
       >
-        <div className="h-40 w-40 animate-pulse rounded-full border-[18px] border-stone-200 dark:border-stone-800" />
+        <div className="luxury-shimmer h-40 w-40 rounded-full p-5">
+          <div className="h-full w-full rounded-full bg-[var(--surface)]" />
+        </div>
       </div>
     ),
   },
@@ -24,7 +26,7 @@ export const DynamicTrendBarChart = dynamic(
     loading: () => (
       <div
         aria-hidden="true"
-        className="h-[260px] w-full animate-pulse rounded-xl bg-stone-100 dark:bg-stone-800/70"
+        className="luxury-shimmer h-64 w-full rounded-2xl sm:h-72"
       />
     ),
   },

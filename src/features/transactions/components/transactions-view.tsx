@@ -39,7 +39,7 @@ interface TransactionsViewProps {
 }
 
 const FILTER_CONTROL_CLASS =
-  'min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:min-h-0 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:focus:border-accent-400';
+  'input-luxury min-h-11 w-full rounded-xl px-3.5 py-2 text-base sm:min-h-10 sm:text-sm';
 
 export function TransactionsView({
   initialItems,
@@ -129,9 +129,13 @@ export function TransactionsView({
     if (!deletingTx || deleting) return;
     setDeleting(true);
     try {
-      const res = await deleteTransactionAction(deletingTx.id);
+      const res = await deleteTransactionAction(deletingTx.id, deletingTx.revision);
       if (!res.ok) {
         toast.error(res.error.message);
+        if (res.error.code === 'CONFLICT' || res.error.code === 'NOT_FOUND') {
+          setDeletingTx(null);
+          router.refresh();
+        }
         return;
       }
       setItems((prev) => prev.filter((t) => t.id !== deletingTx.id));
@@ -158,13 +162,13 @@ export function TransactionsView({
   }, [items]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 lg:space-y-7">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-50">
+          <h1 className="font-editorial text-[1.875rem] leading-[1.12] font-medium text-[var(--text)] sm:text-[2.25rem]">
             Giao dịch
           </h1>
-          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+          <p className="mt-1 text-sm text-[var(--muted)]">
             Lịch sử thu chi và chuyển ví của bạn
           </p>
         </div>
@@ -172,7 +176,7 @@ export function TransactionsView({
           <button
             type="button"
             onClick={() => router.push('/transactions')}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
+            className="btn-luxury-secondary inline-flex min-h-10 touch-manipulation items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text)]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Xóa bộ lọc
@@ -180,7 +184,7 @@ export function TransactionsView({
         )}
       </header>
 
-      <section className="card-surface grid grid-cols-2 gap-2.5 rounded-2xl border border-stone-200/80 bg-white p-3 sm:gap-3 sm:p-4 lg:grid-cols-4 dark:border-stone-800/90 dark:bg-stone-900">
+      <section className="card-surface grid grid-cols-1 gap-2.5 rounded-2xl border border-[var(--border)] p-3.5 sm:grid-cols-2 sm:gap-3 sm:p-4 lg:grid-cols-4">
         <MonthInputVi
           ariaLabel="Lọc theo tháng"
           value={filters.month ?? ''}
@@ -293,7 +297,7 @@ export function TransactionsView({
               <button
                 type="button"
                 onClick={() => router.push('/transactions')}
-                className="rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+                className="btn-luxury-secondary rounded-xl px-4 py-2 text-sm font-medium"
               >
                 Xóa bộ lọc
               </button>
@@ -305,51 +309,51 @@ export function TransactionsView({
           {[...groups.entries()].map(([dateLabel, group]) => (
             <section
               key={dateLabel}
-              className="card-surface overflow-hidden rounded-2xl border border-stone-200/80 bg-white dark:border-stone-800/90 dark:bg-stone-900"
+              className="card-surface overflow-hidden rounded-2xl border border-[var(--border)]"
             >
-              <div className="flex items-center justify-between border-b border-stone-100 bg-stone-50/80 px-4 py-2.5 text-xs font-semibold text-stone-600 dark:border-stone-800 dark:bg-stone-800/50 dark:text-stone-400">
-                <span className="tabular-nums">{dateLabel}</span>
+              <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-subtle)]/75 px-4 py-2.5 text-xs font-semibold sm:px-5">
+                <span className="text-[var(--muted)] tabular-nums">{dateLabel}</span>
                 <span
-                  className={`tabular-nums ${
+                  className={`rounded-full px-2.5 py-0.5 tabular-nums ${
                     group.net > 0
-                      ? 'text-emerald-700 dark:text-emerald-400'
+                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
                       : group.net < 0
-                        ? 'text-rose-700 dark:text-rose-400'
-                        : 'text-stone-600 dark:text-stone-400'
+                        ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400'
+                        : 'text-[var(--muted)]'
                   }`}
                 >
                   {group.net > 0 ? '+' : ''}
                   {formatVnd(group.net)}
                 </span>
               </div>
-              <ul className="divide-y divide-stone-100 dark:divide-stone-800/80">
+              <ul className="divide-y divide-[var(--border)]">
                 {group.items.map((tx) => {
                   const amountToneClass =
                     tx.type === 'income'
-                      ? 'text-emerald-700 dark:text-emerald-400'
+                      ? 'text-[var(--income)]'
                       : tx.type === 'expense'
-                        ? 'text-rose-700 dark:text-rose-400'
-                        : 'text-stone-700 dark:text-stone-300';
+                        ? 'text-[var(--expense)]'
+                        : 'text-[var(--text-secondary)]';
                   const formattedAmount = `${tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : ''}${formatVnd(tx.amount)}`;
 
                   return (
                     <li
                       key={tx.id}
-                      className="flex flex-col gap-2 px-4 py-3 text-sm transition-colors hover:bg-stone-50/70 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-3.5 dark:hover:bg-stone-800/40"
+                      className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-sm transition-colors hover:bg-[var(--surface-hover)] sm:gap-3 sm:px-5 sm:py-3.5"
                     >
                       <button
                         type="button"
                         onClick={() => setViewing(tx)}
-                        className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
+                        className="flex min-h-12 min-w-0 flex-1 cursor-pointer touch-manipulation items-center justify-between gap-3 rounded-xl px-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
                       >
                         <div className="flex min-w-0 flex-1 items-center gap-3">
                           <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ${
                               tx.type === 'income'
-                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400'
+                                ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/12 dark:bg-emerald-950/60 dark:text-emerald-400 dark:ring-emerald-400/15'
                                 : tx.type === 'expense'
-                                  ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400'
-                                  : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300'
+                                  ? 'bg-rose-50 text-rose-700 ring-rose-600/12 dark:bg-rose-950/60 dark:text-rose-400 dark:ring-rose-400/15'
+                                  : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)] ring-[var(--border)]'
                             }`}
                           >
                             {tx.type === 'income' ? (
@@ -361,12 +365,12 @@ export function TransactionsView({
                             )}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate font-medium text-stone-900 dark:text-stone-100">
+                            <p className="truncate font-medium text-[var(--text)]">
                               {tx.type === 'transfer'
                                 ? `${tx.walletName} → ${tx.toWalletName}`
                                 : tx.categoryName}
                             </p>
-                            <p className="truncate text-xs text-stone-500 tabular-nums dark:text-stone-400">
+                            <p className="mt-0.5 truncate text-xs text-[var(--muted)] tabular-nums">
                               {formatTimeVi(new Date(tx.occurredAt))} · {tx.walletName}
                               {tx.note ? ` · ${tx.note}` : ''}
                             </p>
@@ -378,15 +382,15 @@ export function TransactionsView({
                         </span>
                       </button>
 
-                      <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
-                        <span className={`hidden shrink-0 font-semibold tabular-nums sm:inline ${amountToneClass}`}>
+                      <div className="hidden shrink-0 items-center justify-end gap-1.5 sm:flex sm:gap-2">
+                        <span className={`shrink-0 pr-1 font-semibold tabular-nums ${amountToneClass}`}>
                           {formattedAmount}
                         </span>
                         <button
                           type="button"
                           onClick={() => setEditing(tx)}
                           aria-label="Sửa giao dịch"
-                          className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl bg-stone-100/80 text-stone-600 transition-colors hover:bg-stone-200/80 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 sm:h-8 sm:w-8 sm:bg-transparent sm:text-stone-500 sm:hover:bg-stone-100 dark:bg-stone-800/70 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-stone-100 dark:focus-visible:ring-accent-400 sm:dark:bg-transparent sm:dark:text-stone-400"
+                          className="inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-xl text-[var(--muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
@@ -394,7 +398,7 @@ export function TransactionsView({
                           type="button"
                           onClick={() => setDeletingTx(tx)}
                           aria-label="Xóa giao dịch"
-                          className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-xl bg-rose-50/80 text-rose-600 transition-colors hover:bg-rose-100 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 sm:h-8 sm:w-8 sm:bg-transparent sm:hover:bg-rose-50 dark:bg-rose-950/40 dark:text-rose-400 dark:hover:bg-rose-950/70 sm:dark:bg-transparent"
+                          className="inline-flex h-8 w-8 touch-manipulation items-center justify-center rounded-xl text-rose-600/80 transition-colors hover:bg-rose-50 hover:text-rose-700 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:text-rose-400/85 dark:hover:bg-rose-950/60"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -407,12 +411,12 @@ export function TransactionsView({
           ))}
 
           {cursor && (
-            <div className="pt-1 text-center">
+            <div className="pt-2 text-center">
               <button
                 type="button"
                 disabled={loadingMore}
                 onClick={onLoadMore}
-                className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800 dark:focus-visible:ring-accent-400"
+                className="btn-luxury-secondary min-h-11 rounded-xl px-6 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-60 sm:min-h-10 dark:focus-visible:ring-accent-400"
               >
                 {loadingMore ? 'Đang tải...' : 'Tải thêm'}
               </button>
@@ -447,7 +451,7 @@ export function TransactionsView({
       <TransactionFormSheet
         open={Boolean(editing)}
         onClose={() => setEditing(null)}
-        onSaved={(updated) => {
+        onUpdated={(updated) => {
           setItems((prev) =>
             prev
               .map((t) => (t.id === updated.id ? updated : t))

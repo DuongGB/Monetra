@@ -17,6 +17,9 @@ interface AuthFormProps {
 
 const EXISTING_ACCOUNT_MESSAGE = 'Email này đã có tài khoản. Vui lòng đăng nhập.';
 
+const INPUT_CLASS =
+  'input-luxury mt-1.5 min-h-11 w-full rounded-xl px-3.5 py-2.5 text-base placeholder:text-[var(--muted)]/70 sm:min-h-10 sm:py-2 sm:text-sm';
+
 function localizeAuthError(raw?: string | null): string {
   if (!raw) return 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.';
   const lower = raw.toLowerCase();
@@ -189,10 +192,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
     >
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         <div>
-          <label
-            htmlFor="email"
-            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
-          >
+          <label htmlFor="email" className="block text-sm font-medium text-[var(--text-secondary)]">
             Email
           </label>
           <input
@@ -205,7 +205,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
+            className={INPUT_CLASS}
             placeholder="ban@example.com"
           />
           {registering && (codeSent || sendAgainAt > 0) && (
@@ -219,7 +219,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
                 setError(null);
                 document.getElementById('email')?.focus();
               }}
-              className="mt-2 text-sm text-accent-800 underline underline-offset-4 dark:text-accent-400"
+              className="mt-2 text-sm font-medium text-accent-800 underline underline-offset-4 dark:text-accent-400"
             >
               Đổi email
             </button>
@@ -230,7 +230,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
           <div>
             <label
               htmlFor="registration-code"
-              className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+              className="block text-sm font-medium text-[var(--text-secondary)]"
             >
               Mã xác thực
             </label>
@@ -246,19 +246,16 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
               aria-describedby="registration-code-help"
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-              className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-200"
+              className={`${INPUT_CLASS} tracking-[0.25em] font-semibold tabular-nums`}
             />
-            <p
-              id="registration-code-help"
-              className="mt-2 text-sm text-stone-600 dark:text-stone-400"
-            >
+            <p id="registration-code-help" className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
               Kiểm tra email để lấy mã 6 chữ số. Mã có hiệu lực trong 5 phút.
             </p>
             <button
               type="button"
               disabled={pending || remaining > 0}
               onClick={sendCode}
-              className="mt-2 text-sm font-semibold text-accent-800 underline underline-offset-4 disabled:text-stone-500 dark:text-accent-400 dark:disabled:text-stone-400"
+              className="mt-2 text-sm font-semibold text-accent-800 underline underline-offset-4 disabled:text-[var(--muted)] dark:text-accent-400"
             >
               Gửi lại mã{countdown}
             </button>
@@ -267,10 +264,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
 
         {registering && codeSent && (
           <div>
-            <label
-              htmlFor="name"
-              className="block text-sm font-medium text-stone-700 dark:text-stone-300"
-            >
+            <label htmlFor="name" className="block text-sm font-medium text-[var(--text-secondary)]">
               Tên hiển thị
             </label>
             <input
@@ -281,7 +275,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
               maxLength={100}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
+              className={INPUT_CLASS}
               placeholder="Nguyễn Văn A"
             />
           </div>
@@ -290,16 +284,13 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
         {(!registering || codeSent) && (
           <div>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium text-stone-700 dark:text-stone-300"
-              >
+              <label htmlFor="password" className="block text-sm font-medium text-[var(--text-secondary)]">
                 Mật khẩu
               </label>
               {!registering && (
                 <Link
                   href="/forgot-password"
-                  className="text-sm font-semibold text-accent-800 hover:underline dark:text-accent-400"
+                  className="text-xs font-semibold text-accent-800 underline-offset-4 hover:underline dark:text-accent-400"
                 >
                   Quên mật khẩu?
                 </Link>
@@ -315,14 +306,14 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
                 autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-11 pl-3.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
+                className="input-luxury min-h-11 w-full rounded-xl py-2.5 pr-11 pl-3.5 text-base placeholder:text-[var(--muted)]/70 sm:min-h-10 sm:py-2 sm:text-sm"
                 placeholder={`Ít nhất ${MIN_PASSWORD_LENGTH} ký tự`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-400 transition-colors hover:text-stone-700 dark:text-stone-500 dark:hover:text-stone-200"
+                className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:text-[var(--text)]"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -342,7 +333,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
         <button
           type="submit"
           disabled={pending || (registering && !codeSent && remaining > 0)}
-          className="w-full rounded-xl bg-accent-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-accent-950/15 transition-all hover:bg-accent-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900"
+          className="btn-luxury-primary min-h-11 w-full touch-manipulation rounded-xl px-4 py-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 disabled:opacity-60 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900"
         >
           {pending
             ? 'Đang xử lý...'
@@ -354,13 +345,13 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-stone-600 dark:text-stone-400">
+      <p className="mt-6 text-center text-sm text-[var(--muted)]">
         {mode === 'register' ? (
           <>
             Đã có tài khoản?{' '}
             <Link
               href="/login"
-              className="font-semibold text-accent-800 hover:underline dark:text-accent-400"
+              className="font-semibold text-accent-800 underline-offset-4 hover:underline dark:text-accent-400"
             >
               Đăng nhập
             </Link>
@@ -370,7 +361,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
             Chưa có tài khoản?{' '}
             <Link
               href="/register"
-              className="font-semibold text-accent-800 hover:underline dark:text-accent-400"
+              className="font-semibold text-accent-800 underline-offset-4 hover:underline dark:text-accent-400"
             >
               Đăng ký ngay
             </Link>

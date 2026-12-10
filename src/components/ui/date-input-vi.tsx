@@ -12,7 +12,7 @@ import {
 } from '@/lib/date';
 
 const BASE_INPUT_CLASS =
-  'min-h-11 w-full rounded-xl border border-stone-300 bg-white py-2 pr-10 pl-3 text-base text-stone-900 tabular-nums placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:min-h-0 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400';
+  'input-luxury min-h-11 w-full rounded-xl py-2 pr-10 pl-3.5 text-base tabular-nums placeholder:text-[var(--muted)]/70 sm:min-h-10 sm:text-sm';
 
 function tryShowPicker(input: HTMLInputElement) {
   if (typeof input.showPicker === 'function') {
@@ -60,7 +60,7 @@ export function DateInputVi({
   }
 
   return (
-    <div className={`relative w-full sm:w-40 ${className}`}>
+    <div className={`relative w-full sm:w-44 ${className}`}>
       <input type="hidden" name={name} value={ymd} />
       <input
         type="text"
@@ -70,9 +70,9 @@ export function DateInputVi({
         value={text}
         onChange={(e) => handleTextChange(e.target.value)}
         onBlur={handleBlur}
-        className={`${BASE_INPUT_CLASS} py-1.5 dark:bg-stone-900`}
+        className={BASE_INPUT_CLASS}
       />
-      <div className="absolute top-1/2 right-1.5 flex h-8 w-8 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100">
+      <div className="absolute top-1/2 right-1.5 flex h-8 w-8 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text)]">
         <Calendar aria-hidden="true" className="h-4 w-4" />
         <input
           type="date"
@@ -143,7 +143,7 @@ export function DateTimeInputVi({
         onBlur={handleBlur}
         className={BASE_INPUT_CLASS}
       />
-      <div className="absolute top-1/2 right-1.5 flex h-8 w-8 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100">
+      <div className="absolute top-1/2 right-1.5 flex h-8 w-8 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text)]">
         <Calendar aria-hidden="true" className="h-4 w-4" />
         <input
           type="datetime-local"
@@ -214,12 +214,12 @@ export function MonthInputVi({ ariaLabel, value, onChange, className = '' }: Mon
             type="button"
             onClick={handleClear}
             aria-label="Xóa lọc tháng"
-            className="flex h-7 w-7 touch-manipulation items-center justify-center rounded-lg text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700 dark:text-stone-500 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+            className="flex h-7 w-7 touch-manipulation items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text)]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         )}
-        <div className="relative flex h-8 w-8 touch-manipulation items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100">
+        <div className="relative flex h-8 w-8 touch-manipulation items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text)]">
           <Calendar aria-hidden="true" className="h-4 w-4" />
           <input
             type="month"

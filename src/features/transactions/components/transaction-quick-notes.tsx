@@ -122,7 +122,7 @@ export function TransactionQuickNotes({
   }
 
   return (
-    <div className="mt-2 space-y-2">
+    <div className="mt-2.5 space-y-2">
       <div className="flex flex-wrap items-center gap-1.5">
         {quickNotes.map((chip) => {
           const isApplied = isQuickNoteInTransactionNote(currentNote, chip);
@@ -132,7 +132,7 @@ export function TransactionQuickNotes({
             return (
               <span
                 key={chip}
-                className="inline-flex max-w-full items-center gap-1 rounded-full border border-stone-200 bg-stone-50 py-1 pr-1 pl-2.5 text-xs font-medium text-stone-700 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200"
+                className="inline-flex max-w-full items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface-subtle)] py-1 pr-1 pl-2.5 text-xs font-medium text-[var(--text-secondary)]"
               >
                 <span className="truncate">{chip}</span>
                 <button
@@ -155,10 +155,10 @@ export function TransactionQuickNotes({
               onClick={() => handleSelectChip(chip)}
               disabled={disabled}
               aria-pressed={isApplied}
-              className={`max-w-full truncate touch-manipulation rounded-full border px-2.5 py-1 text-xs font-medium transition-colors active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-60 dark:focus-visible:ring-accent-400 ${
+              className={`max-w-full truncate touch-manipulation rounded-full border px-3 py-1 text-xs font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-60 dark:focus-visible:ring-accent-400 ${
                 isApplied
-                  ? 'border-accent-500/60 bg-accent-50 text-accent-800 dark:border-accent-500/50 dark:bg-accent-950/60 dark:text-accent-300'
-                  : 'border-stone-200 bg-stone-50 text-stone-700 hover:border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200 dark:hover:border-stone-600 dark:hover:bg-stone-800'
+                  ? 'border-accent-500/55 bg-accent-50 text-accent-900 dark:border-accent-500/50 dark:bg-accent-950/60 dark:text-accent-300'
+                  : 'border-[var(--border)] bg-[var(--surface-subtle)]/80 text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text)]'
               }`}
             >
               {chip}
@@ -175,7 +175,7 @@ export function TransactionQuickNotes({
               setAdding(true);
             }}
             disabled={disabled}
-            className="inline-flex touch-manipulation items-center gap-1 rounded-full border border-dashed border-stone-300 px-2.5 py-1 text-xs font-medium text-stone-500 transition-colors hover:border-accent-700/50 hover:text-accent-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-50 dark:border-stone-700 dark:text-stone-400 dark:hover:border-accent-400/50 dark:hover:text-accent-300 dark:focus-visible:ring-accent-400"
+            className="inline-flex touch-manipulation items-center gap-1 rounded-full border border-dashed border-[var(--border-strong)] px-2.5 py-1 text-xs font-medium text-[var(--muted)] transition-colors hover:border-accent-700/60 hover:text-accent-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-50 dark:hover:border-accent-400/50 dark:hover:text-accent-300 dark:focus-visible:ring-accent-400"
           >
             <Plus className="h-3 w-3" />
             {quickNotes.length === 0 ? 'Thêm ghi chú nhanh' : 'Thêm'}
@@ -187,7 +187,7 @@ export function TransactionQuickNotes({
             type="button"
             onClick={() => setEditMode((v) => !v)}
             disabled={disabled || removingNote !== null}
-            className="ml-auto touch-manipulation rounded-lg px-2 py-1 text-xs font-medium text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-50 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-200 dark:focus-visible:ring-accent-400"
+            className="ml-auto touch-manipulation rounded-lg px-2 py-1 text-xs font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-50 dark:focus-visible:ring-accent-400"
           >
             {effectiveEditMode ? 'Xong' : 'Sửa'}
           </button>
@@ -218,14 +218,14 @@ export function TransactionQuickNotes({
               }}
               placeholder="Nhập ghi chú nhanh mới..."
               aria-label="Nội dung ghi chú nhanh mới"
-              className="min-h-9 min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
+              className="input-luxury min-h-10 min-w-0 flex-1 rounded-xl px-3 py-1.5 text-sm placeholder:text-[var(--muted)]/70 disabled:opacity-60"
             />
             <button
               type="button"
               onClick={() => void handleAddQuickNote()}
               disabled={disabled || savingAdd || !draft.trim()}
               aria-label="Lưu ghi chú nhanh"
-              className="inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-xl bg-accent-900 text-white transition-colors hover:bg-accent-950 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-50 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400"
+              className="btn-luxury-primary inline-flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-50 dark:focus-visible:ring-accent-400"
             >
               <Check className="h-4 w-4" />
             </button>
@@ -234,7 +234,7 @@ export function TransactionQuickNotes({
               onClick={closeAdd}
               disabled={savingAdd}
               aria-label="Hủy thêm ghi chú nhanh"
-              className="inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-xl border border-stone-300 bg-white text-stone-600 transition-colors hover:bg-stone-100 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 dark:focus-visible:ring-accent-400"
+              className="btn-luxury-secondary inline-flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center rounded-xl text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-50 dark:focus-visible:ring-accent-400"
             >
               <X className="h-4 w-4" />
             </button>

@@ -4,9 +4,11 @@ import {
   boolean,
   check,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -96,6 +98,7 @@ export const transactions = pgTable(
     }),
     occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
     note: varchar('note', { length: 255 }),
+    revision: integer('revision').notNull().default(1),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -123,6 +126,20 @@ export const transactions = pgTable(
     index('transactions_wallet_idx').on(table.walletId),
     index('transactions_to_wallet_idx').on(table.toWalletId),
   ],
+);
+
+export const mobileTransactionCreates = pgTable(
+  'mobile_transaction_creates',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    key: uuid('key').notNull(),
+    fingerprint: text('fingerprint').notNull(),
+    // A retry must keep its original result after the transaction is deleted.
+    transactionId: uuid('transaction_id').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.key] })],
 );
 
 export const themePreferenceEnum = pgEnum('theme_preference', ['light', 'dark', 'system']);
