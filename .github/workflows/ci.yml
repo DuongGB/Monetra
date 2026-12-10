@@ -41,6 +41,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm --filter @monetra/mobile typecheck
+      - run: pnpm exec eslint --no-ignore "apps/mobile/**/*.{ts,tsx}"
       - run: pnpm test:unit
       - run: pnpm db:migrate
       - run: pnpm test:integration
