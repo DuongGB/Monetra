@@ -21,7 +21,7 @@ export async function sendWebPush(input: Extract<RegistrationInput, { platform: 
     return await new Promise<SendOutcome>(resolve => {
       const timer = setTimeout(() => { req.destroy(); resolve({ status: 'unknown' }); }, 5000);
       const req = request(target.url, {
-        method: 'POST', headers: details.headers, agent: false, family: target.family, autoSelectFamily: false,
+        method: 'POST', headers: details.headers, agent: false, family: target.family,
         lookup: (_hostname, _options, callback) => callback(null, target.address, target.family),
       }, response => {
         clearTimeout(timer); response.destroy(); // No redirects; response bodies are never needed.

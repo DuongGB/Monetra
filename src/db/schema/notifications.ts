@@ -1,4 +1,4 @@
-import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
 import type { RegistrationInput } from '@/features/notifications/contract';
 
@@ -18,3 +18,26 @@ export const notificationRegistrations = pgTable('notification_registrations', {
   lastTestAt: timestamp('last_test_at', { withTimezone: true }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex('notification_destination_unique').on(t.destinationDigest), index('notification_registration_owner_idx').on(t.userId)]);
+
+export const notificationRuns = pgTable('notification_runs', {
+  day: text('day').primaryKey(), cursor: uuid('cursor'), complete: boolean('complete').notNull().default(false),
+});
+export const notificationSnapshots = pgTable('notification_snapshots', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  day: text('day').notNull(), cutoff: timestamp('cutoff', { withTimezone: true }).notNull(),
+  income: bigint('income', { mode: 'number' }).notNull(), expense: bigint('expense', { mode: 'number' }).notNull(),
+  previousIncome: bigint('previous_income', { mode: 'number' }).notNull(), previousExpense: bigint('previous_expense', { mode: 'number' }).notNull(),
+}, t => [uniqueIndex('notification_snapshot_owner_day').on(t.userId, t.day)]);
+export const notificationDeliveries = pgTable('notification_deliveries', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  registrationId: uuid('registration_id').notNull().references(() => notificationRegistrations.id, { onDelete: 'cascade' }),
+  snapshotId: uuid('snapshot_id').notNull().references(() => notificationSnapshots.id, { onDelete: 'cascade' }),
+  day: text('day').notNull(), registrationRevision: integer('registration_revision').notNull(),
+  status: text('status').$type<'pending' | 'submitting' | 'accepted' | 'retryable' | 'failed' | 'invalid' | 'unknown'>().notNull().default('pending'),
+  attemptId: uuid('attempt_id'), attempts: integer('attempts').notNull().default(0),
+  nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).notNull(),
+  submittedAt: timestamp('submitted_at', { withTimezone: true }),
+  receiptId: text('receipt_id'), receiptCheckedAt: timestamp('receipt_checked_at', { withTimezone: true }),
+}, t => [uniqueIndex('notification_delivery_registration_day').on(t.registrationId, t.day), index('notification_delivery_due').on(t.day, t.status, t.nextAttemptAt)]);
