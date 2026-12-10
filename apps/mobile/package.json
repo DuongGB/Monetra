@@ -1,0 +1,37 @@
+{
+  "name": "@monetra/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start --go",
+    "typecheck": "tsc --noEmit",
+    "export:ios": "expo export --platform ios --output-dir dist",
+    "export:android": "expo export --platform android --output-dir dist-android"
+  },
+  "dependencies": {
+    "@better-auth/expo": "1.7.29",
+    "@expo/metro-runtime": "~58.0.19",
+    "@react-native-community/datetimepicker": "9.2.1",
+    "@react-native-segmented-control/segmented-control": "2.5.7",
+    "better-auth": "1.7.29",
+    "expo": "~58.1.2",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-linking": "~58.0.17",
+    "expo-network": "~58.0.6",
+    "expo-router": "~58.0.35",
+    "expo-secure-store": "~58.0.4",
+    "expo-status-bar": "~58.0.6",
+    "expo-symbols": "~58.0.5",
+    "expo-web-browser": "~58.1.0",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~5.9.3"
+  }
+}
