@@ -1,7 +1,22 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '@/db';
-import { userPreferences, wallets } from '@/db/schema';
+import { transactions, user, userPreferences, wallets } from '@/db/schema';
 import type { UpdatePreferencesInput, UserPreferencesDto } from './schema';
+
+export async function deleteUserAccount(userId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    // The user lock prevents new records from referencing this account during deletion.
+    const [owner] = await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.id, userId))
+      .for('update');
+    if (!owner) return;
+
+    await tx.delete(transactions).where(eq(transactions.userId, userId));
+    await tx.delete(user).where(eq(user.id, userId));
+  });
+}
 
 const PREFERENCES_COLUMNS = {
   theme: userPreferences.theme,

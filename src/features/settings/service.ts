@@ -3,10 +3,20 @@ import { isForeignKeyViolation } from '@/db/errors';
 import { AppError } from '@/lib/result';
 import * as repo from './repository';
 import {
+  deleteAccountSchema,
   DEFAULT_USER_PREFERENCES,
   type UserPreferencesDto,
   updatePreferencesSchema,
 } from './schema';
+
+export async function deleteAccount(userId: string, rawInput: unknown): Promise<void> {
+  const { accountId } = deleteAccountSchema.parse(rawInput);
+  if (accountId !== userId) {
+    throw new AppError('CONFLICT', 'Tài khoản đăng nhập đã thay đổi. Vui lòng tải lại Cài đặt.');
+  }
+
+  await repo.deleteUserAccount(userId);
+}
 
 const getUserPreferencesCached = cache(async (userId: string): Promise<UserPreferencesDto> => {
   const row = await repo.findUserPreferences(userId);
