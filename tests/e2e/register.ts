@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { config } from 'dotenv';
 
-export async function register(page: Page, email: string, name: string, password: string) {
+export function requireRegistrationTestSecret(): string {
   config({
     path: ['.env.development.local', '.env.local', '.env.development', '.env'],
     quiet: true,
@@ -12,7 +12,11 @@ export async function register(page: Page, email: string, name: string, password
   }
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret) throw new Error('The Playwright registration fixture requires BETTER_AUTH_SECRET');
+  return secret;
+}
 
+export async function register(page: Page, email: string, name: string, password: string) {
+  const secret = requireRegistrationTestSecret();
   const { createRegistrationService } = await import('../../src/features/auth/registration');
   let code = '';
   const registration = createRegistrationService({

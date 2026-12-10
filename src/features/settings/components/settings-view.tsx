@@ -9,12 +9,15 @@ import {
   Moon,
   Palette,
   Sun,
+  Trash2,
   User as UserIcon,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
+import { AlertDialog } from '@/components/ui/alert-dialog';
 import { useUserPreferences } from '@/components/user-preferences-provider';
+import { deleteAccountAction } from '@/features/settings/actions';
 import {
   ACCENT_LABELS,
   AUTOMATIC_WALLET_LABEL,
@@ -22,6 +25,7 @@ import {
   TRANSACTION_TYPE_LABELS,
 } from '@/features/settings/preference-labels';
 import {
+  ACCOUNT_DELETION_CONFIRMATION,
   ACCENT_COLORS,
   type AccentColor,
   type DefaultTransactionType,
@@ -730,6 +734,107 @@ function PersonalizationCard({ wallets }: { wallets: WalletOptionDto[] }) {
   );
 }
 
+function AccountDeletionCard({ accountId }: { accountId: string }) {
+  const [open, setOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const canConfirm = confirmation === ACCOUNT_DELETION_CONFIRMATION;
+
+  function closeDialog() {
+    setOpen(false);
+    setConfirmation('');
+    setError(null);
+  }
+
+  function confirmDeletion() {
+    if (!canConfirm || pending) return;
+
+    setError(null);
+    startTransition(async () => {
+      try {
+        const result = await deleteAccountAction({ accountId, confirmation });
+        if (!result.ok) {
+          setError(result.error.message);
+          return;
+        }
+        window.location.replace('/login');
+      } catch {
+        setError('Không thể xóa tài khoản. Vui lòng thử lại.');
+      }
+    });
+  }
+
+  return (
+    <section aria-labelledby="settings-delete-account-heading" className={CARD_CLASS}>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <h2
+              id="settings-delete-account-heading"
+              className="text-base font-semibold text-stone-900 dark:text-stone-100"
+            >
+              Xóa tài khoản
+            </h2>
+            <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+              Xóa vĩnh viễn tài khoản và dữ liệu của bạn.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 sm:min-h-0 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/50"
+        >
+          Xóa tài khoản
+        </button>
+      </div>
+
+      <AlertDialog
+        open={open}
+        onClose={closeDialog}
+        onConfirm={confirmDeletion}
+        title="Xóa tài khoản vĩnh viễn?"
+        description="Tài khoản, thông tin đăng nhập, toàn bộ giao dịch, ví, danh mục và tùy chọn của bạn sẽ bị xóa vĩnh viễn. Bạn sẽ được đăng xuất trên mọi thiết bị."
+        confirmLabel="Xóa tài khoản"
+        confirmDisabled={!canConfirm}
+        pending={pending}
+      >
+        <div className="mt-4">
+          <label
+            htmlFor="settings-delete-account-confirmation"
+            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+          >
+            Nhập <code className="font-semibold">{ACCOUNT_DELETION_CONFIRMATION}</code> để xác nhận
+          </label>
+          <input
+            id="settings-delete-account-confirmation"
+            type="text"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            disabled={pending}
+            value={confirmation}
+            onChange={(event) => {
+              setConfirmation(event.target.value);
+              setError(null);
+            }}
+            className={INPUT_CLASS}
+          />
+          {error && (
+            <p role="alert" className="mt-2 text-sm text-rose-700 dark:text-rose-300">
+              {error}
+            </p>
+          )}
+        </div>
+      </AlertDialog>
+    </section>
+  );
+}
+
 export function SettingsView({ user, wallets }: { user: SessionUser; wallets: WalletOptionDto[] }) {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -746,6 +851,7 @@ export function SettingsView({ user, wallets }: { user: SessionUser; wallets: Wa
         <ProfileCard user={user} />
         <PasswordCard />
         <PersonalizationCard wallets={wallets} />
+        <AccountDeletionCard key={user.id} accountId={user.id} />
       </div>
 
       <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-2 pb-4 text-xs text-stone-500 dark:text-stone-400">
