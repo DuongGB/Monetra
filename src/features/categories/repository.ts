@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { db } from '@/db';
+import { db, type Db } from '@/db';
 import { categories } from '@/db/schema';
 import type { CategoryDto, CategoryKind } from './schema';
 
@@ -32,8 +32,8 @@ export async function listCategoryRows(
   return rows.map(toCategoryDto);
 }
 
-export async function findCategoryById(userId: string, id: string) {
-  const [row] = await db
+export async function findCategoryById(userId: string, id: string, reader: Pick<Db, 'select'> = db) {
+  const [row] = await reader
     .select()
     .from(categories)
     .where(and(eq(categories.userId, userId), eq(categories.id, id)))

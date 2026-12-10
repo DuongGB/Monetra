@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import type { Db } from '@/db';
 import { z } from 'zod';
 import { isForeignKeyViolation } from '@/db/errors';
 import { findCategoryById } from '@/features/categories/repository';
@@ -14,6 +16,8 @@ import {
 } from './schema';
 
 const transactionIdSchema = z.string().uuid('ID giao dịch không hợp lệ');
+const missingTransaction = 'Không tìm thấy giao dịch.';
+const changedTransaction = 'Giao dịch đã thay đổi. Vui lòng tải lại trước khi tiếp tục.';
 
 interface AllowedArchivedRefs {
   walletIds: Set<string>;
@@ -24,6 +28,7 @@ async function validateReferences(
   userId: string,
   input: TransactionInput,
   allowedArchived?: AllowedArchivedRefs,
+  reader?: Pick<Db, 'select'>,
 ): Promise<{
   walletName: string;
   toWalletId: string | null;
@@ -38,8 +43,8 @@ async function validateReferences(
 
   if (input.type === 'transfer') {
     const [wallet, toWallet] = await Promise.all([
-      findWalletById(userId, input.walletId),
-      findWalletById(userId, input.toWalletId),
+      findWalletById(userId, input.walletId, reader),
+      findWalletById(userId, input.toWalletId, reader),
     ]);
     if (!wallet) throw new AppError('NOT_FOUND', 'Không tìm thấy ví nguồn.');
     if (wallet.archivedAt && !isWalletArchivedAllowed(wallet.id)) {
@@ -61,8 +66,8 @@ async function validateReferences(
   }
 
   const [wallet, category] = await Promise.all([
-    findWalletById(userId, input.walletId),
-    findCategoryById(userId, input.categoryId),
+    findWalletById(userId, input.walletId, reader),
+    findCategoryById(userId, input.categoryId, reader),
   ]);
   if (!wallet) throw new AppError('NOT_FOUND', 'Không tìm thấy ví nguồn.');
   if (wallet.archivedAt && !isWalletArchivedAllowed(wallet.id)) {
@@ -86,6 +91,32 @@ async function validateReferences(
   };
 }
 
+function transactionValues(input: TransactionInput) {
+  return {
+    type: input.type,
+    amount: input.amount,
+    walletId: input.walletId,
+    toWalletId: input.type === 'transfer' ? input.toWalletId : null,
+    categoryId: input.type === 'transfer' ? null : input.categoryId,
+    occurredAt: input.occurredAt,
+    note: input.note?.trim() || null,
+  };
+}
+
+function translateReferenceError(error: unknown): never {
+  if (isForeignKeyViolation(error)) {
+    throw new AppError('NOT_FOUND', 'Ví hoặc danh mục không còn tồn tại.');
+  }
+  throw error;
+}
+
+async function reportFailedMutation(userId: string, id: string, revision?: number): Promise<never> {
+  if (revision !== undefined && await repo.findTransactionRefs(userId, id)) {
+    throw new AppError('CONFLICT', changedTransaction);
+  }
+  throw new AppError('NOT_FOUND', missingTransaction);
+}
+
 export async function listTransactions(
   userId: string,
   rawQuery?: ListTransactionsQuery,
@@ -104,51 +135,49 @@ export async function createTransaction(
 ): Promise<TransactionDto> {
   const input = transactionInputSchema.parse(rawInput);
   const refs = await validateReferences(userId, input);
-  const note = input.note?.trim() || null;
-  let id: string;
+  const values = transactionValues(input);
   try {
-    id = await repo.insertTransaction(userId, {
-      type: input.type,
-      amount: input.amount,
-      walletId: input.walletId,
-      toWalletId: refs.toWalletId,
-      categoryId: refs.categoryId,
-      occurredAt: input.occurredAt,
-      note,
+    const id = await repo.insertTransaction(userId, values);
+    return { id, ...values, ...refs };
+  } catch (error) {
+    translateReferenceError(error);
+  }
+}
+
+export async function createTransactionOnce(userId: string, key: string, rawInput: unknown) {
+  const input = transactionInputSchema.parse(rawInput);
+  const values = transactionValues(input);
+  const fingerprint = createHash('sha256').update(JSON.stringify(values)).digest('hex');
+  try {
+    return await repo.insertTransactionOnce(userId, key, fingerprint, async (reader) => {
+      await validateReferences(userId, input, undefined, reader);
+      return values;
     });
   } catch (error) {
-    if (isForeignKeyViolation(error)) {
-      throw new AppError('NOT_FOUND', 'Ví hoặc danh mục không còn tồn tại.');
-    }
-    throw error;
+    translateReferenceError(error);
   }
-  return {
-    id,
-    type: input.type,
-    amount: input.amount,
-    walletId: input.walletId,
-    walletName: refs.walletName,
-    toWalletId: refs.toWalletId,
-    toWalletName: refs.toWalletName,
-    categoryId: refs.categoryId,
-    categoryName: refs.categoryName,
-    categoryIcon: refs.categoryIcon,
-    categoryColor: refs.categoryColor,
-    occurredAt: input.occurredAt,
-    note,
-  };
+}
+
+export async function getTransaction(userId: string, id: string) {
+  const row = await repo.findTransaction(userId, transactionIdSchema.parse(id));
+  if (!row) throw new AppError('NOT_FOUND', missingTransaction);
+  return row;
 }
 
 export async function updateTransaction(
   userId: string,
   id: string,
   rawInput: unknown,
+  revision?: number,
 ): Promise<TransactionDto> {
   const txId = transactionIdSchema.parse(id);
   const input = transactionInputSchema.parse(rawInput);
 
   const existing = await repo.findTransactionRefs(userId, txId);
-  if (!existing) throw new AppError('NOT_FOUND', 'Không tìm thấy giao dịch.');
+  if (!existing) throw new AppError('NOT_FOUND', missingTransaction);
+  if (revision !== undefined && existing.revision !== revision) {
+    throw new AppError('CONFLICT', changedTransaction);
+  }
 
   const allowedArchived: AllowedArchivedRefs = {
     walletIds: new Set(
@@ -157,44 +186,19 @@ export async function updateTransaction(
     categoryId: existing.categoryId,
   };
   const refs = await validateReferences(userId, input, allowedArchived);
-  const note = input.note?.trim() || null;
+  const values = transactionValues(input);
   let updated: boolean;
   try {
-    updated = await repo.updateTransactionRow(userId, txId, {
-      type: input.type,
-      amount: input.amount,
-      walletId: input.walletId,
-      toWalletId: refs.toWalletId,
-      categoryId: refs.categoryId,
-      occurredAt: input.occurredAt,
-      note,
-    });
+    updated = await repo.updateTransactionRow(userId, txId, values, revision);
   } catch (error) {
-    if (isForeignKeyViolation(error)) {
-      throw new AppError('NOT_FOUND', 'Ví hoặc danh mục không còn tồn tại.');
-    }
-    throw error;
+    translateReferenceError(error);
   }
-  if (!updated) throw new AppError('NOT_FOUND', 'Không tìm thấy giao dịch.');
-  return {
-    id: txId,
-    type: input.type,
-    amount: input.amount,
-    walletId: input.walletId,
-    walletName: refs.walletName,
-    toWalletId: refs.toWalletId,
-    toWalletName: refs.toWalletName,
-    categoryId: refs.categoryId,
-    categoryName: refs.categoryName,
-    categoryIcon: refs.categoryIcon,
-    categoryColor: refs.categoryColor,
-    occurredAt: input.occurredAt,
-    note,
-  };
+  if (!updated) return reportFailedMutation(userId, txId, revision);
+  return { id: txId, ...values, ...refs };
 }
 
-export async function deleteTransaction(userId: string, id: string): Promise<void> {
+export async function deleteTransaction(userId: string, id: string, revision?: number): Promise<void> {
   const txId = transactionIdSchema.parse(id);
-  const deleted = await repo.deleteTransactionRow(userId, txId);
-  if (!deleted) throw new AppError('NOT_FOUND', 'Không tìm thấy giao dịch.');
+  const deleted = await repo.deleteTransactionRow(userId, txId, revision);
+  if (!deleted) return reportFailedMutation(userId, txId, revision);
 }

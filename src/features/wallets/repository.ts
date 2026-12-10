@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm';
-import { db } from '@/db';
+import { db, type Db } from '@/db';
 import { transactions, wallets } from '@/db/schema';
 import type { WalletDto, WalletOptionDto, WalletType } from './schema';
 
@@ -86,8 +86,8 @@ export async function listWalletsWithBalance(
   }));
 }
 
-export async function findWalletById(userId: string, id: string) {
-  const [row] = await db
+export async function findWalletById(userId: string, id: string, reader: Pick<Db, 'select'> = db) {
+  const [row] = await reader
     .select()
     .from(wallets)
     .where(and(eq(wallets.userId, userId), eq(wallets.id, id)))
