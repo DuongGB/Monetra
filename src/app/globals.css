@@ -284,6 +284,16 @@ body {
   box-shadow: var(--sheet-shadow);
 }
 
+.dark .sheet-surface {
+  border-color: color-mix(in srgb, var(--accent-400) 65%, white);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent-400) 25%, transparent),
+    0 0 6px color-mix(in srgb, var(--accent-400) 55%, transparent),
+    0 0 22px color-mix(in srgb, var(--accent-400) 30%, transparent),
+    0 0 48px color-mix(in srgb, var(--accent-500) 15%, transparent),
+    var(--sheet-shadow);
+}
+
 /* Quiet Luxury Primary & Secondary Buttons (One system app-wide) */
 .btn-luxury-primary {
   background-color: var(--accent-900);
