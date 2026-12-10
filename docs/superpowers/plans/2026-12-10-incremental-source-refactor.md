@@ -1,6 +1,6 @@
 # Incremental Source Refactor Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Improve readability and reduce duplication across Monetra's backend, web frontend, and Expo shell through independently verifiable refactors.
 
@@ -57,14 +57,14 @@
 - Retain category schema/type exports, including `createCategorySchema`, `updateCategorySchema`, `quickNotesArraySchema`, and `CategoryDto`.
 - Keep schema inputs and parsed outputs compatible with existing services, forms, and repositories.
 
-- [ ] Record baseline results for `pnpm lint`, `pnpm typecheck`, `pnpm --filter @monetra/mobile typecheck`, and `pnpm test:unit`. Record pre-existing failures separately in execution notes in this plan. Inspect test service configuration without exposing environment secrets.
-- [ ] Add wallet tests that assert creation trims `name` and supplies `openingBalance: 0`, while `updateWalletSchema.parse({})` returns `{}` and parsing `{ openingBalance: undefined }` never supplies zero. Assert explicit zero and both `MAX_AMOUNT` bounds pass, fractions and values beyond the bounds fail, and blank/over-50-character names fail under both schemas. Capture existing Vietnamese name error messages.
-- [ ] Add category tests that assert `updateCategorySchema.parse({ kind: 'income' })` returns `{}`, omitted quick notes remain absent, and matching create/update name and icon inputs produce matching normalized values. Reuse existing quick-note normalization and limits tests.
-- [ ] Run `pnpm exec vitest run --project unit tests/unit/wallet-schema.test.ts tests/unit/category-schema.test.ts tests/unit/category-quick-notes.test.ts tests/unit/settings-schema.test.ts` against the current implementation. Expected result is passing characterization tests.
-- [ ] In the wallet schema, introduce private `walletNameSchema` and `openingBalanceSchema`. Apply `.default(0)` only to the create field and `.optional()` to update fields. In the category schema, introduce private `categoryNameSchema` and `categoryIconSchema` and reuse them in the two objects. Preserve explicit object shapes and existing messages.
-- [ ] Review settings schemas, wallet/category services and repositories, and registration with CodeGraph. Record any justified additional simplification or a concrete reason to leave each area as written. Keep registration transaction and delivery algorithms outside this mechanical batch.
-- [ ] Rerun the focused unit command and `pnpm typecheck`. When disposable database services are available, run `pnpm exec vitest run --project integration tests/integration/wallets.integration.test.ts tests/integration/categories.integration.test.ts tests/integration/settings.integration.test.ts`. Expected result is all selected tests passing.
-- [ ] Inspect the diff, stage only Task 1 changes, and commit with `refactor: share feature validation fields`.
+- [x] Record baseline results for `pnpm lint`, `pnpm typecheck`, `pnpm --filter @monetra/mobile typecheck`, and `pnpm test:unit`. Record pre-existing failures separately in execution notes in this plan. Inspect test service configuration without exposing environment secrets.
+- [x] Add wallet tests that assert creation trims `name` and supplies `openingBalance: 0`, while `updateWalletSchema.parse({})` returns `{}` and parsing `{ openingBalance: undefined }` never supplies zero. Assert explicit zero and both `MAX_AMOUNT` bounds pass, fractions and values beyond the bounds fail, and blank/over-50-character names fail under both schemas. Capture existing Vietnamese name error messages.
+- [x] Add category tests that assert `updateCategorySchema.parse({ kind: 'income' })` returns `{}`, omitted quick notes remain absent, and matching create/update name and icon inputs produce matching normalized values. Reuse existing quick-note normalization and limits tests.
+- [x] Run `pnpm exec vitest run --project unit tests/unit/wallet-schema.test.ts tests/unit/category-schema.test.ts tests/unit/category-quick-notes.test.ts tests/unit/settings-schema.test.ts` against the current implementation. Expected result is passing characterization tests.
+- [x] In the wallet schema, introduce private `walletNameSchema` and `openingBalanceSchema`. Apply `.default(0)` only to the create field and `.optional()` to update fields. In the category schema, introduce private `categoryNameSchema` and `categoryIconSchema` and reuse them in the two objects. Preserve explicit object shapes and existing messages.
+- [x] Review settings schemas, wallet/category services and repositories, and registration with CodeGraph. Record any justified additional simplification or a concrete reason to leave each area as written. Keep registration transaction and delivery algorithms outside this mechanical batch.
+- [x] Rerun the focused unit command and `pnpm typecheck`. When disposable database services are available, run `pnpm exec vitest run --project integration tests/integration/wallets.integration.test.ts tests/integration/categories.integration.test.ts tests/integration/settings.integration.test.ts`. Expected result is all selected tests passing.
+- [x] Inspect the diff, stage only Task 1 changes, and commit with `refactor: share feature validation fields`.
 
 ## Task 2 — Focused web settings components
 
@@ -82,13 +82,13 @@
 - Export `PasswordField(props: PasswordFieldProps)` with `id`, `label`, `value`, `onChange: (value: string) => void`, `autoComplete: 'current-password' | 'new-password'`, `placeholder`, `showLabel`, `hideLabel`, `visible: boolean`, `onToggle: () => void`, and optional `error: string` props. It renders existing markup and derives the error element ID as `${id}-error`.
 - Password visibility, form errors, and submission state remain owned by `PasswordCard`. Keep `mapChangePasswordError` private in that file.
 
-- [ ] Read the installed Next.js client boundary guides listed above. Inspect callers of the settings entry point and the existing alert dialog before moving code.
-- [ ] Extend the existing settings browser test immediately before its password-change submission. Assert each password input starts with `type="password"`, current/new fields retain their autocomplete values, toggling one field changes only its type and accessible toggle name, and toggling back restores masking. Submit mismatched confirmation and assert `aria-invalid` and `aria-describedby` point to the visible confirmation error before correcting it. Run `pnpm exec playwright test tests/e2e/settings.spec.ts` against disposable local services. Expected result is passing assertions on the current markup.
-- [ ] Move each card and its exclusive imports/constants to its named file, with a client directive on interactive component modules. Move shared style strings to `settings-styles.ts`. Preserve `key={user.id}` on `AccountDeletionCard`, dialog ownership, and all current class strings and copy.
-- [ ] Implement `PasswordField` with the stated controlled interface and replace the three repeated input/toggle/error blocks. Keep the current field-specific clearing of errors and the post-success reset behavior in `PasswordCard`.
-- [ ] Review wallet and remaining feature views for duplication using the same criteria. Reuse existing UI primitives where a matching API already exists. Record follow-up edits only when they remove concrete duplication without adding branching or changing presentation.
-- [ ] Run `pnpm lint`, `pnpm typecheck`, and the settings browser suite. The stale-account deletion test must still reject a changed account and keep keyboard focus in the dialog. At desktop and 390-pixel widths, check profile saving, independent password toggles, preference updates, deletion cancellation, both themes, and keyboard accessibility. Record unavailable browser services explicitly.
-- [ ] Inspect the diff, stage only Task 2 changes, and commit with `refactor: split settings components by responsibility`.
+- [x] Read the installed Next.js client boundary guides listed above. Inspect callers of the settings entry point and the existing alert dialog before moving code.
+- [x] Extend the existing settings browser test immediately before its password-change submission. Assert each password input starts with `type="password"`, current/new fields retain their autocomplete values, toggling one field changes only its type and accessible toggle name, and toggling back restores masking. Submit mismatched confirmation and assert `aria-invalid` and `aria-describedby` point to the visible confirmation error before correcting it. Run `pnpm exec playwright test tests/e2e/settings.spec.ts` against disposable local services. Expected result is passing assertions on the current markup.
+- [x] Move each card and its exclusive imports/constants to its named file, with a client directive on interactive component modules. Move shared style strings to `settings-styles.ts`. Preserve `key={user.id}` on `AccountDeletionCard`, dialog ownership, and all current class strings and copy.
+- [x] Implement `PasswordField` with the stated controlled interface and replace the three repeated input/toggle/error blocks. Keep the current field-specific clearing of errors and the post-success reset behavior in `PasswordCard`.
+- [x] Review wallet and remaining feature views for duplication using the same criteria. Reuse existing UI primitives where a matching API already exists. Record follow-up edits only when they remove concrete duplication without adding branching or changing presentation.
+- [x] Run `pnpm lint`, `pnpm typecheck`, and the settings browser suite. The stale-account deletion test must still reject a changed account and keep keyboard focus in the dialog. At desktop and 390-pixel widths, check profile saving, independent password toggles, preference updates, deletion cancellation, both themes, and keyboard accessibility. Record unavailable browser services explicitly.
+- [x] Inspect the diff, stage only Task 2 changes, and commit with `refactor: split settings components by responsibility`.
 
 ## Task 3 — Focused Expo app composition
 
@@ -106,11 +106,11 @@
 - Keep `openExternal(url: string): void` private in `website.tsx`. Consume `parseWebUrl(value: string): URL | null` from the existing URL module.
 - Keep `getWebsiteOrigin(value: string | undefined, development: boolean): string | null`, environment resolution, safe-area provider, status bar, and keyboard container in their current roles. The `App` default export composes them.
 
-- [ ] Run `pnpm exec vitest run --project unit tests/unit/mobile-website-url.test.ts` and the mobile type check. Expected result is passing URL policy tests and compilation.
-- [ ] Move palette constants into `theme.ts`, feedback markup and its styles into `feedback.tsx`, and the website component plus `openExternal` into `website.tsx`. Keep the fill style local to `App.tsx`. Preserve hook ownership, effect cleanup, callbacks, WebView props, and retry remount behavior.
-- [ ] Run `pnpm --filter @monetra/mobile typecheck`, `pnpm --filter @monetra/mobile export:ios`, `pnpm --filter @monetra/mobile export:android`, and the focused URL test command. Expected result is successful compilation, both exports, and passing tests.
-- [ ] On an available Android device/emulator, navigate within Monetra and use Back, open an external link and window, start offline then reconnect and retry, and verify form keyboard clearance. On an available iOS device/simulator, check swipe Back and safe-area/keyboard layout. Verify sign-in persists across an app restart and both themes render. If process termination can be triggered, verify feedback and retry recover. Record unavailable device/process checks as unverified.
-- [ ] Inspect the diff, stage only Task 3 changes, and commit with `refactor: separate mobile website and feedback components`.
+- [x] Run `pnpm exec vitest run --project unit tests/unit/mobile-website-url.test.ts` and the mobile type check. Expected result is passing URL policy tests and compilation.
+- [x] Move palette constants into `theme.ts`, feedback markup and its styles into `feedback.tsx`, and the website component plus `openExternal` into `website.tsx`. Keep the fill style local to `App.tsx`. Preserve hook ownership, effect cleanup, callbacks, WebView props, and retry remount behavior.
+- [x] Run `pnpm --filter @monetra/mobile typecheck`, `pnpm --filter @monetra/mobile export:ios`, `pnpm --filter @monetra/mobile export:android`, and the focused URL test command. Expected result is successful compilation, both exports, and passing tests.
+- [x] On an available Android device/emulator, navigate within Monetra and use Back, open an external link and window, start offline then reconnect and retry, and verify form keyboard clearance. On an available iOS device/simulator, check swipe Back and safe-area/keyboard layout. Verify sign-in persists across an app restart and both themes render. If process termination can be triggered, verify feedback and retry recover. Record unavailable device/process checks as unverified.
+- [x] Inspect the diff, stage only Task 3 changes, and commit with `refactor: separate mobile website and feedback components`.
 
 ## Task 4 — Final verification and review
 
@@ -122,12 +122,22 @@
 
 - Consume the preserved public entry points from Tasks 1–3. Produce a final report naming source changes, passing checks, pre-existing failures, and environmental limitations.
 
-- [ ] Run `pnpm lint`, `pnpm typecheck`, `pnpm --filter @monetra/mobile typecheck`, `pnpm test:unit`, and `pnpm build`. Expected result is clean lint/type checks, passing unit tests, and a successful production build.
-- [ ] Run `pnpm test:integration` and `pnpm test:e2e` with configured disposable services. Browser registration fixtures require a local database and the configured test auth secret. Record service blockers without printing secret values.
-- [ ] Review public call paths and the diff against the approved design, checking validation defaults, client imports, registration compatibility, account deletion identity, mobile origin policy, and generated-file noise. Resolve actionable findings and rerun only affected checks.
-- [ ] Use the chosen execution method's final independent review. Complete required fixes before reporting the work done.
-- [ ] Report verification honestly, including any native-device behavior that could not be exercised.
+- [x] Run `pnpm lint`, `pnpm typecheck`, `pnpm --filter @monetra/mobile typecheck`, `pnpm test:unit`, and `pnpm build`. Expected result is clean lint/type checks, passing unit tests, and a successful production build.
+- [x] Run `pnpm test:integration` and `pnpm test:e2e` with configured disposable services. Browser registration fixtures require a local database and the configured test auth secret. Record service blockers without printing secret values.
+- [x] Review public call paths and the diff against the approved design, checking validation defaults, client imports, registration compatibility, account deletion identity, mobile origin policy, and generated-file noise. Resolve actionable findings and rerun only affected checks.
+- [x] Use the chosen execution method's final independent review. Complete required fixes before reporting the work done.
+- [x] Report verification honestly, including any native-device behavior that could not be exercised.
 
 ## Execution Notes
 
-Planning and self-review are complete. Implementation and baseline execution start after plan review and execution-method selection under the writing-plans skill.
+Implementation completed on `feature/refactor` in commits `0a11c29`, `4015f1d`, and `cd8e646`. A final test-only follow-up makes the settings sign-out flow work through the existing mobile utility menu.
+
+Verification passed for 153 unit tests, 42 integration tests on an isolated fully migrated local database, 11 browser tests, root and mobile TypeScript checks, source-only ESLint, the production web build, and both Expo exports. The build used network access to fetch the existing configured Google Fonts. The configured integration database initially lacked the existing revision migration, so verification used a newly created disposable local database that was dropped afterward.
+
+Root `pnpm lint` already failed before source changes because it scans generated `.next` files and local skill scripts. Source lint passed using `pnpm exec eslint src tests scripts next.config.ts vitest.config.ts playwright.config.ts`.
+
+A fresh reviewer found no runtime regressions. Two minor test improvements were deferred under the execution skill's review policy, adding an explicit visibility assertion to the confirmation-error test and using strict object equality for the empty wallet update. Both current tests pass.
+
+Native device checks remain unverified because no device or simulator was available. Both platform bundles compile, and URL-policy tests pass. All three settings browser tests also passed at a 390 by 844 viewport after adapting sign-out to the existing mobile utility menu. Native-device behavior is a separate verification limit.
+
+Execution decisions were to work in the current feature checkout, maintain a manual progress ledger because sibling helper scripts were unavailable, and use characterization tests for mechanical refactoring. These decisions trade workspace isolation and automatic bookkeeping for keeping the authorized work in the active checkout. Characterization tests protect existing contracts while existing integration and browser suites exercise user-facing behavior.

@@ -148,6 +148,8 @@ test('user profile, personalization preferences, password change, and sign-in fl
   await expect(page.getByText('Đã đổi mật khẩu thành công.').first()).toBeVisible();
 
   // 11. Sign out, verify redirect to /login, sign back in with new password
+  const mobileMenu = page.getByRole('button', { name: 'Mở menu tiện ích', exact: true });
+  if (await mobileMenu.isVisible()) await mobileMenu.click();
   await page.getByRole('button', { name: 'Đăng xuất' }).first().click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Đăng xuất' }).click();
   await expect(page).toHaveURL('/login');
