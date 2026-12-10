@@ -43,6 +43,7 @@ Trước khi mở đăng ký trên Production, xác minh việc gửi và nhận
 ## 4. Sau deploy lần đầu — smoke test
 
 - [ ] Đăng ký bằng một email mới. Kiểm tra mã 6 chữ số trong hộp thư, nhập mã để vào ứng dụng, kiểm tra ví "Tiền mặt" và danh mục mặc định.
+- [ ] Bấm **Gửi mã xác thực** với email đã đăng ký. Trang hiển thị thông báo tài khoản đã tồn tại và không gửi mã mới.
 - [ ] Với một email khác, xác nhận mã hết hạn sau 5 phút và có thể gửi lại. Sau khi mã gửi lần thứ tư hết hạn, kiểm tra thời gian chờ 2 giờ.
 - [ ] Đăng nhập bằng tài khoản đã có trước khi nâng cấp.
 - [ ] Thêm / sửa / xoá một giao dịch; mở Báo cáo thấy số liệu đúng.
@@ -52,6 +53,14 @@ Trước khi mở đăng ký trên Production, xác minh việc gửi và nhận
 ## 5. Đăng ký tài khoản
 
 Chia sẻ đường dẫn `/register`. Người dùng có thể đăng ký bằng địa chỉ email mà họ có quyền truy cập. Mỗi email được gửi một mã đầu tiên và có thể gửi lại tối đa ba lần. Nếu mã cuối cùng hết hạn, email đó có thể đăng ký lại sau hai giờ. Nếu email không đến, kiểm tra mục Đã gửi của Gmail, thư rác của hộp thư nhận và [giới hạn gửi của Gmail](https://support.google.com/mail/answer/22839).
+
+### Khi thư xác thực vào mục Spam
+
+Gmail SMTP chấp nhận thư gửi đi không có nghĩa là thư đã vào Hộp thư đến. Trên bản Preview đã cấu hình Gmail, gửi thử một mã đến mỗi hộp thư kiểm thử bạn quản lý. Ghi lại thư đến Hộp thư đến, Spam hay chưa đến.
+
+1. Trong Gmail của người nhận, mở thư và chọn **Thêm → Hiển thị thư gốc**. Ghi kết quả SPF, DKIM và DMARC, cùng lý do Gmail hiển thị trong thư Spam nếu có. Không chia sẻ địa chỉ đầy đủ, nội dung thư hoặc mã xác thực. [Kiểm tra xác thực thư trong Gmail](https://support.google.com/mail/answer/180707)
+2. Nếu xác thực lỗi, kiểm tra địa chỉ **From** có đúng với tài khoản `GMAIL_USER` đã xác thực qua SMTP hay không. Nếu dùng Google Workspace với tên miền riêng, kiểm tra cấu hình SPF, DKIM và DMARC cho tên miền gửi. [Hướng dẫn của Google cho người gửi](https://support.google.com/mail/answer/81126)
+3. Nếu xác thực đạt nhưng thư vẫn vào Spam, đối chiếu lý do Gmail hiển thị và thử với một hộp thư nhận khác để phân biệt lỗi ở một hộp thư với vấn đề trên nhiều hộp thư. Đánh dấu thư kiểm thử là **Không phải thư rác** khi bạn xác nhận thư đến từ Monetra.
 
 ## 6. Backup & restore
 

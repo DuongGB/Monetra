@@ -102,6 +102,7 @@ async function rejectDelivery(
 }
 
 async function reserveDelivery(
+  email: string,
   emailKey: string,
   secret: string,
   now: () => number,
@@ -113,6 +114,11 @@ async function reserveDelivery(
     await repository.initialize(new Date(now() + COOLDOWN));
     const stored = await repository.lock();
     if (!stored) throw new Error('Registration reservation disappeared');
+    if (await repository.accountExists(email)) {
+      await repository.remove();
+      return { status: 'existing' };
+    }
+
     const time = now();
     const leaseUntil = time + DELIVERY_LEASE;
     const attempt = await resolveExpiredDelivery(repository, stored, secret, time);
@@ -155,7 +161,7 @@ export function createRegistrationService({
       const email = parsed.data;
       const key = secret();
       const emailKey = keyedDigest(key, 'monetra-registration-email', email).toString('hex');
-      const reservation = await reserveDelivery(emailKey, key, now);
+      const reservation = await reserveDelivery(email, emailKey, key, now);
       if (reservation.status !== 'send') return reservation;
 
       const { id } = reservation;

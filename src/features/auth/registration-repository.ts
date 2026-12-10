@@ -1,10 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
-import { db } from '@/db';
+import { db, type Db } from '@/db';
 import { account, registrationAttempt, user } from '@/db/schema';
 import { seedDefaultUserData } from '@/db/seed-user';
 
 export type Attempt = typeof registrationAttempt.$inferSelect;
+
+async function accountExists(database: Pick<Db, 'select'>, email: string) {
+  const [existingUser] = await database
+    .select({ id: user.id })
+    .from(user)
+    .where(sql`lower(btrim(${user.email}) collate "C") = ${email}`)
+    .limit(1);
+  return Boolean(existingUser);
+}
 
 export async function pruneRegistrationAttempts(before: Date) {
   await db.execute(sql`
@@ -44,7 +53,12 @@ export function withRegistrationAttempt<T>(
       async remove() {
         await tx.delete(registrationAttempt).where(eq(registrationAttempt.emailKey, emailKey));
       },
+      accountExists(email) {
+        return accountExists(tx, email);
+      },
       async createAccount({ email, name, hashPassword }) {
+        if (await accountExists(tx, email)) return false;
+
         const id = randomUUID();
         const [created] = await tx
           .insert(user)
@@ -71,6 +85,7 @@ export interface RegistrationAttemptRepository {
   lock(): Promise<Attempt | undefined>;
   update(changes: Partial<Omit<Attempt, 'emailKey'>>): Promise<void>;
   remove(): Promise<void>;
+  accountExists(email: string): Promise<boolean>;
   createAccount(input: {
     email: string;
     name: string;

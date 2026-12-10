@@ -17,6 +17,8 @@ interface AuthFormProps {
   decoration: ReactNode;
 }
 
+const EXISTING_ACCOUNT_MESSAGE = 'Email này đã có tài khoản. Vui lòng đăng nhập.';
+
 const HIGHLIGHTS = [
   {
     icon: Zap,
@@ -89,6 +91,13 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
     setError(null);
     try {
       const result = await submitRegistration({ action: 'send', email });
+      if (result.status === 'existing') {
+        setCode('');
+        setCodeSent(false);
+        setSendAgainAt(0);
+        setError(EXISTING_ACCOUNT_MESSAGE);
+        return;
+      }
       if (result.status === 'code') {
         setCode('');
         setCodeSent(true);
@@ -144,7 +153,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
           code,
         });
         if (result.status === 'existing') {
-          setError('Email này đã có tài khoản. Vui lòng đăng nhập.');
+          setError(EXISTING_ACCOUNT_MESSAGE);
           return;
         }
         if (result.status !== 'completed') {

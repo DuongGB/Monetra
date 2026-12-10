@@ -225,23 +225,48 @@ describe('public registration', () => {
       providerId: 'credential',
       password: await context.password.hash(password),
     });
-    sendResult = 'rejected';
-    expect(await registration.requestCode(email)).toEqual(
-      await registration.requestCode('different@example.com'),
-    );
-    sendResult = 'accepted';
-    expect((await registration.requestCode(email)).status).toBe('code');
-    expect(
-      await registration.complete({
-        name,
-        email,
-        password: 'another-password',
-        code: deliveries.at(-1)!.code,
-      }),
-    ).toBe('existing');
+    expect(await registration.requestCode(email)).toEqual({ status: 'existing' });
+    expect(deliveries).toHaveLength(0);
     expect(await db.select().from(user)).toHaveLength(1);
     expect(await db.select().from(wallets)).toHaveLength(0);
     expect((await passwordAuth('sign-in')).status).toBe(200);
+  });
+
+  it('blocks code delivery and completion when a mixed-case account already exists', async () => {
+    const legacyId = 'mixed-case-user';
+    expect(await registration.requestCode(email)).toEqual({
+      status: 'code',
+      expiresAt: now + 5 * minute,
+    });
+    const code = deliveries[0]!.code;
+
+    const [legacyUser] = await db
+      .insert(user)
+      .values({ id: legacyId, email: email.toUpperCase(), name, emailVerified: false })
+      .returning();
+    const [credential] = await db
+      .insert(account)
+      .values({
+        id: 'legacy-credential',
+        accountId: legacyId,
+        userId: legacyId,
+        providerId: 'credential',
+        password: 'original-password-hash',
+      })
+      .returning();
+
+    const wrongCode = code === '000000' ? '000001' : '000000';
+    expect(await registration.complete({ name, email, password, code: wrongCode })).toBe('invalid');
+    expect(await registration.complete({ name, email, password, code })).toBe('existing');
+    expect(await registration.complete({ name, email, password, code })).toBe('invalid');
+    expect(await registration.requestCode(email)).toEqual({ status: 'existing' });
+    expect(deliveries).toHaveLength(1);
+    expect(await db.select().from(registrationAttempt)).toHaveLength(0);
+
+    expect(await db.select().from(user)).toEqual([legacyUser]);
+    expect(await db.select().from(account)).toEqual([credential]);
+    expect(await db.select().from(wallets)).toHaveLength(0);
+    expect(await db.select().from(categories)).toHaveLength(0);
   });
 
   it('sends and verifies a real registration request through the public API', async () => {
@@ -278,6 +303,9 @@ describe('public registration', () => {
       expect(
         await (await post({ action: 'complete', email, name, password, code: delivered })).json(),
       ).toEqual({ status: 'completed' });
+      expect(await (await post({ action: 'send', email: email.toUpperCase() })).json()).toEqual({
+        status: 'existing',
+      });
       expect(createTransport).toHaveBeenCalledWith(
         expect.objectContaining({
           host: 'smtp.gmail.com',
