@@ -1,9 +1,10 @@
-import type { DeviceStatus, NativeRequest, NativeResponse, RegistrationDto } from './contract';
+import type { DeviceStatus, NativeRequest, NativeResponse, NotificationUnavailableReason, RegistrationDto } from './contract';
 import { currentAccount, deactivateStoredDevice, forgetDevice, notificationApi, ownDevice, saveDevice, storedDevice } from './client-state';
 
 declare global { interface Window { ReactNativeWebView?: { postMessage(message: string): void }; __monetraNotificationNonce?: string; } }
 export function isNativeNotificationShell() { return typeof window !== 'undefined' && !!window.ReactNativeWebView; }
 let requestSequence = 0;
+let lastUnavailableReason: NotificationUnavailableReason | null = null;
 export function requestNativeNotification(action: NativeRequest['action'], token?: string): Promise<NativeResponse> {
   return new Promise((resolve, reject) => {
     if (!window.ReactNativeWebView) { reject(new Error('Ứng dụng chưa sẵn sàng.')); return; }
@@ -15,6 +16,7 @@ export function requestNativeNotification(action: NativeRequest['action'], token
     const listener = (event: Event) => {
       const data = (event as CustomEvent<NativeResponse>).detail;
       if (!data || data.channel !== 'monetra-notifications' || data.requestId !== requestId) return;
+      if (action === 'status' || action === 'enable') lastUnavailableReason = data.unavailableReason ?? null;
       finish(); if (data.error) reject(new Error(data.error)); else resolve(data);
     };
     window.addEventListener('monetra-notification-response', listener);
@@ -34,6 +36,7 @@ export async function prepareNativeNotificationAccount() {
   if (saved || binding.cleanupToken) { await requestNativeNotification('disable'); forgetDevice(); }
 }
 export const nativeNotificationClient = {
+  getUnavailableReason(): NotificationUnavailableReason | null { return lastUnavailableReason; },
   async getStatus(): Promise<DeviceStatus> {
     await prepareNativeNotificationAccount();
     const response = await requestNativeNotification('status');

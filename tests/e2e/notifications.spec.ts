@@ -30,3 +30,23 @@ test('notification controls preserve consent and account privacy on desktop and 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/notifications-mobile.png' });
 });
+
+test('Expo Go shows that push is not enabled and explains the required installed build', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, '__monetraNotificationNonce', { value: 'test-native-nonce' });
+    Object.defineProperty(window, 'ReactNativeWebView', { value: { postMessage(raw: string) {
+      const request = JSON.parse(raw);
+      const reply = { channel: request.channel, requestId: request.requestId, status: request.action === 'status' ? 'unavailable' : 'disabled', ...(request.action === 'status' ? { unavailableReason: 'expo-go' } : {}) };
+      queueMicrotask(() => window.dispatchEvent(new CustomEvent('monetra-notification-response', { detail: reply })));
+    } } });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await register(page, `notifications-expo-go-${Date.now()}@example.com`, 'Expo Go Test', 'password123');
+  await page.goto('/settings');
+  const section = page.getByRole('region', { name: 'Thông báo tổng kết hằng ngày' });
+  await expect(section.getByText('Chưa bật', { exact: true })).toBeVisible();
+  await expect(section.getByText(/Expo Go không hỗ trợ thông báo đẩy/)).toBeVisible();
+  await expect(section.getByRole('button', { name: 'Không thể bật trong Expo Go' })).toBeDisabled();
+  await section.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/notifications-expo-go.png' });
+});

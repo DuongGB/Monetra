@@ -45,3 +45,9 @@ Deferred minor: the browser worker ignores malformed payloads and uses the suppl
 - Hourly receipt checks use a bounded 24-hour lookback so late accepted tickets can be resolved while the fixed one-hour summary send window remains closed. The documented scheduler capability is still required.
 
 See [release setup](../daily-summary-notifications.md) for required secrets, credentials, migrations and live verification.
+
+## Mobile status follow-up
+
+Settings now shows an explicit enabled/off/blocked/unknown status. The native bridge distinguishes Expo Go, missing project configuration and unsupported devices, instead of displaying one generic unavailable message. Expo Go shows that push is not enabled and requires an installed development/release build; a code change cannot add remote-push support to Expo Go itself.
+
+Verified 203 unit tests, web/mobile type checks, targeted lint, both platform JavaScript exports, and two browser E2E scenarios. The new mobile E2E simulates the Expo Go bridge response and verifies its visible explanation and disabled enable control at 390 × 844; it is not a physical-device push test. The prior browser consent/privacy scenario still passes. No server queries or migrations changed in this follow-up. Local app database migrations 0008 and 0009 were applied during the preceding missing-table fix.

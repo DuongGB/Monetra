@@ -8,6 +8,8 @@ Open **Cài đặt → Thông báo tổng kết hằng ngày → Bật thông b�
 
 Phone users should use the native Monetra app for native push. Supported browsers use Web Push; browser/OS support and local notification settings determine availability. A browser and native app enabled on one phone can both notify. Notification taps open Reports for the indicated date; later transaction edits can make the report differ from the original snapshot.
 
+Settings shows a device status explicitly: **Đang bật** means enabled, **Đang tắt** means off, **Đã chặn quyền** means permission is blocked, and **Chưa xác định** means the status could not be checked. An error is not presented as a confirmed off state. In Expo Go, Settings shows **Chưa bật** and explains that remote push cannot be enabled in Expo Go. Reload Expo Go to receive updated status messaging; use a configured development/release build to enable actual push. A build missing its Expo project configuration reports that separate setup issue instead of a generic retry message.
+
 ## Server configuration
 
 Configure these in the deployment's secret storage, using `.env.example` as the reference:
