@@ -1,0 +1,45 @@
+import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
+import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
+import { db } from '@/db';
+import { notificationRegistrations as registrations, notificationSettings as settings, user } from '@/db/schema';
+import type { RegistrationInput, RegistrationDto } from './contract';
+
+const dto = { id: registrations.id, platform: registrations.platform, active: registrations.active, revision: registrations.revision };
+export async function upsertRegistration(userId: string, input: RegistrationInput): Promise<RegistrationDto> {
+  const destination = input.platform === 'web' ? input.endpoint : input.token;
+  const digest = createHash('sha256').update(destination).digest('hex');
+  return db.transaction(async tx => {
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for('key share');
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${digest}, 0))`);
+    const [existing] = await tx.select().from(registrations).where(eq(registrations.destinationDigest, digest)).for('update');
+    if (existing && existing.userId === userId && existing.active && isDeepStrictEqual(existing.subscription, input)) {
+      return { id: existing.id, platform: existing.platform, active: true, revision: existing.revision };
+    }
+    if (existing) {
+      const [updated] = await tx.update(registrations).set({ userId, platform: input.platform, subscription: input, active: true, revision: existing.revision + 1, enabledAt: new Date(), lastTestAt: null, updatedAt: new Date() }).where(eq(registrations.id, existing.id)).returning(dto);
+      return updated!;
+    }
+    const [created] = await tx.insert(registrations).values({ userId, destinationDigest: digest, subscription: input, platform: input.platform }).returning(dto);
+    return created!;
+  });
+}
+export async function findRegistration(userId: string, id: string) {
+  const [row] = await db.select(dto).from(registrations).where(and(eq(registrations.id, id), eq(registrations.userId, userId)));
+  return row ?? null;
+}
+export async function deactivateRegistration(userId: string, id: string) {
+  const rows = await db.update(registrations).set({ active: false, revision: sql`${registrations.revision} + 1`, updatedAt: new Date() }).where(and(eq(registrations.id, id), eq(registrations.userId, userId))).returning(dto);
+  return rows.length > 0;
+}
+export async function readHideAmounts(userId: string) {
+  const [row] = await db.select().from(settings).where(eq(settings.userId, userId));
+  return row?.hideAmounts ?? false;
+}
+export async function writeHideAmounts(userId: string, hideAmounts: boolean) {
+  await db.insert(settings).values({ userId, hideAmounts }).onConflictDoUpdate({ target: settings.userId, set: { hideAmounts } });
+}
+export async function reserveTest(userId: string, id: string, now: Date) {
+  const rows = await db.update(registrations).set({ lastTestAt: now }).where(and(eq(registrations.id, id), eq(registrations.userId, userId), eq(registrations.active, true), or(isNull(registrations.lastTestAt), lte(registrations.lastTestAt, new Date(now.getTime() - 60000))))).returning({ id: registrations.id });
+  return rows.length === 1;
+}
