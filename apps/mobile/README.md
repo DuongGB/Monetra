@@ -1,5 +1,7 @@
 # Monetra for Android and iOS
 
+Daily summary push notifications require a configured development/release build; Expo Go is a website preview only. See [notification setup](../../docs/daily-summary-notifications.md) for project identity, platform credentials, device opt-in, and verification.
+
 The Expo app opens the responsive Monetra website. Sign in with the same account you use in a browser. If you upgraded from the previous mobile app, sign in once to start a web session in Expo. Password reset email links open in your phone’s browser. After resetting your password, return to Monetra and sign in.
 
 ## Run the preview
