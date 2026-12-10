@@ -22,7 +22,7 @@ Monetra cho phép người dùng tự đăng ký bằng email và xác thực qu
 | `DATABASE_URL_UNPOOLED` | Chuỗi Direct từ Neon |
 | `BETTER_AUTH_SECRET` | Chạy `openssl rand -base64 32` (hoặc PowerShell: `$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)`) |
 | `BETTER_AUTH_URL` | `https://<tên-project>.vercel.app` (không có `/` ở cuối) |
-| `GMAIL_USER` | Địa chỉ Gmail dùng để gửi mã xác thực |
+| `GMAIL_USER` | Địa chỉ Gmail dùng để gửi mã xác thực và liên kết đặt lại mật khẩu |
 | `GMAIL_APP_PASSWORD` | Mật khẩu ứng dụng gồm 16 ký tự do Google tạo cho tài khoản trên |
 
 4. Đăng nhập tài khoản Gmail gửi mã, bật [Xác minh 2 bước](https://myaccount.google.com/signinoptions/two-step-verification), rồi vào [Mật khẩu ứng dụng](https://myaccount.google.com/apppasswords). Tạo mật khẩu tên `Monetra` và lưu ngay vào `GMAIL_APP_PASSWORD` trên Vercel. Dùng Gmail đầy đủ cho `GMAIL_USER`. Tài khoản phải hỗ trợ [Mật khẩu ứng dụng của Google](https://support.google.com/accounts/answer/185833).
@@ -46,6 +46,7 @@ Trước khi mở đăng ký trên Production, xác minh việc gửi và nhận
 - [ ] Bấm **Gửi mã xác thực** với email đã đăng ký. Trang hiển thị thông báo tài khoản đã tồn tại và không gửi mã mới.
 - [ ] Với một email khác, xác nhận mã hết hạn sau 5 phút và có thể gửi lại. Sau khi mã gửi lần thứ tư hết hạn, kiểm tra thời gian chờ 2 giờ.
 - [ ] Đăng nhập bằng tài khoản đã có trước khi nâng cấp.
+- [ ] Dùng **Quên mật khẩu?** với tài khoản thử nghiệm. Mở liên kết trong email, đặt mật khẩu mới và kiểm tra đăng nhập lại. Xác nhận mật khẩu cũ, phiên đăng nhập cũ và liên kết đã dùng đều không còn hiệu lực.
 - [ ] Thêm / sửa / xoá một giao dịch; mở Báo cáo thấy số liệu đúng.
 - [ ] Đăng nhập sai mật khẩu 6 lần trong 1 phút → bị chặn tạm thời (HTTP 429, thông báo `"Too many requests. Please try again later."`).
 - [ ] Trên điện thoại: mở link → "Thêm vào màn hình chính" → mở như app.
