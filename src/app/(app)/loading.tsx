@@ -1,19 +1,25 @@
 export default function DashboardLoading() {
   return (
-    <div className="space-y-6 animate-pulse">
-      <div className="h-9 w-44 rounded-xl bg-stone-200 dark:bg-stone-800" />
+    <div className="space-y-6 lg:space-y-7" aria-hidden="true">
+      <div className="flex items-end justify-between gap-3">
+        <div className="space-y-2">
+          <div className="luxury-shimmer h-9 w-40 rounded-xl" />
+          <div className="luxury-shimmer h-4 w-56 rounded-lg" />
+        </div>
+        <div className="luxury-shimmer h-10 w-28 rounded-xl" />
+      </div>
       <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
-        <div className="h-44 rounded-2xl bg-stone-200 lg:col-span-7 dark:bg-stone-800" />
-        <div className="h-44 rounded-2xl bg-stone-200 lg:col-span-5 dark:bg-stone-800" />
+        <div className="luxury-shimmer h-56 rounded-2xl lg:col-span-7" />
+        <div className="luxury-shimmer h-56 rounded-2xl lg:col-span-5" />
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <div className="h-24 rounded-2xl bg-stone-200 dark:bg-stone-800" />
-        <div className="h-24 rounded-2xl bg-stone-200 dark:bg-stone-800" />
-        <div className="col-span-2 h-20 rounded-2xl bg-stone-200 sm:col-span-1 sm:h-24 dark:bg-stone-800" />
+        <div className="luxury-shimmer h-24 rounded-2xl" />
+        <div className="luxury-shimmer h-24 rounded-2xl" />
+        <div className="luxury-shimmer col-span-2 h-24 rounded-2xl sm:col-span-1" />
       </div>
       <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
-        <div className="h-72 rounded-2xl bg-stone-200 lg:col-span-7 dark:bg-stone-800" />
-        <div className="h-72 rounded-2xl bg-stone-200 lg:col-span-5 dark:bg-stone-800" />
+        <div className="luxury-shimmer h-72 rounded-2xl lg:col-span-7" />
+        <div className="luxury-shimmer h-72 rounded-2xl lg:col-span-5" />
       </div>
     </div>
   );

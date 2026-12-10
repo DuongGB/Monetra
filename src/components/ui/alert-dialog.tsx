@@ -115,19 +115,19 @@ export function AlertDialog({
           onClose();
         }
       }}
-      className="animate-overlay-in fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-[2px]"
+      className="animate-overlay-in fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-[4px]"
     >
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="animate-dialog-in w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl dark:border-stone-800 dark:bg-stone-900"
+        className="sheet-surface animate-dialog-in w-full max-w-sm rounded-2xl border border-[var(--border)] p-5 sm:p-6"
       >
         <div className="flex items-start gap-3.5">
           <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ${
               isDanger
-                ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/70 dark:text-rose-400'
-                : 'bg-amber-50 text-amber-600 dark:bg-amber-950/70 dark:text-amber-400'
+                ? 'bg-rose-50 text-rose-700 ring-rose-600/15 dark:bg-rose-950/60 dark:text-rose-400 dark:ring-rose-400/20'
+                : 'bg-amber-50 text-amber-700 ring-amber-600/15 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-400/20'
             }`}
           >
             <Icon className="h-5 w-5" />
@@ -135,11 +135,11 @@ export function AlertDialog({
           <div className="min-w-0 flex-1">
             <h2
               id={titleId}
-              className="text-base font-semibold tracking-tight text-stone-900 dark:text-stone-50"
+              className="text-base font-semibold tracking-tight text-[var(--text)]"
             >
               {title}
             </h2>
-            <p id={descriptionId} className="mt-1.5 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
+            <p id={descriptionId} className="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">
               {description}
             </p>
           </div>
@@ -147,13 +147,13 @@ export function AlertDialog({
 
         {children}
 
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end sm:gap-2">
           <button
             ref={cancelBtnRef}
             type="button"
             disabled={pending}
             onClick={onClose}
-            className="inline-flex min-h-11 touch-manipulation items-center justify-center rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 transition-all hover:bg-stone-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-60 sm:min-h-0 sm:py-2 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700 dark:focus-visible:ring-accent-400"
+            className="btn-luxury-secondary inline-flex min-h-11 touch-manipulation items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-60 sm:min-h-10 sm:py-2 dark:focus-visible:ring-accent-400"
           >
             {cancelLabel}
           </button>
@@ -161,10 +161,10 @@ export function AlertDialog({
             type="button"
             disabled={pending || confirmDisabled}
             onClick={onConfirm}
-            className={`inline-flex min-h-11 touch-manipulation items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium text-white transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 disabled:opacity-60 sm:min-h-0 sm:py-2 ${
+            className={`inline-flex min-h-11 touch-manipulation items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 disabled:opacity-60 sm:min-h-10 sm:py-2 ${
               isDanger
-                ? 'bg-rose-600 hover:bg-rose-700 focus-visible:ring-rose-500 dark:bg-rose-600 dark:hover:bg-rose-500'
-                : 'bg-accent-900 hover:bg-accent-950 focus-visible:ring-accent-700 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400'
+                ? 'bg-rose-700 text-white shadow-xs hover:bg-rose-800 focus-visible:ring-rose-500 dark:bg-rose-600 dark:hover:bg-rose-500'
+                : 'btn-luxury-primary focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400'
             }`}
           >
             {pending ? 'Đang xử lý...' : confirmLabel}

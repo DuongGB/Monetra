@@ -51,7 +51,7 @@ export function ThemeToggle({ variant = 'icon', size = 'md' }: ThemeToggleProps)
       <div
         role="group"
         aria-label="Chọn giao diện"
-        className="grid grid-cols-3 gap-0.5 rounded-full bg-stone-100 p-1 dark:bg-stone-800/90"
+        className="grid grid-cols-3 gap-0.5 rounded-xl bg-[var(--surface-subtle)] p-1 ring-1 ring-[var(--border)]"
       >
         {OPTIONS.map((opt) => {
           const active = theme === opt.value;
@@ -61,10 +61,10 @@ export function ThemeToggle({ variant = 'icon', size = 'md' }: ThemeToggleProps)
               type="button"
               onClick={() => handleSelectTheme(opt.value)}
               aria-pressed={active}
-              className={`rounded-full px-2 py-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
+              className={`rounded-[9px] px-2 py-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
                 active
-                  ? 'bg-white text-stone-900 shadow-xs dark:bg-stone-950 dark:text-stone-100'
-                  : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
+                  ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-xs ring-1 ring-[var(--border)]'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
               {opt.label}
@@ -75,8 +75,7 @@ export function ThemeToggle({ variant = 'icon', size = 'md' }: ThemeToggleProps)
     );
   }
 
-  const sizeClass =
-    size === 'sm' ? 'h-8 w-8 min-[400px]:h-9 min-[400px]:w-9' : 'h-10 w-10 sm:h-9 sm:w-9';
+  const sizeClass = size === 'sm' ? 'h-10 w-10 sm:h-9 sm:w-9' : 'h-10 w-10 sm:h-9 sm:w-9';
 
   return (
     <button
@@ -86,9 +85,13 @@ export function ThemeToggle({ variant = 'icon', size = 'md' }: ThemeToggleProps)
         resolvedTheme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'
       }
       title={resolvedTheme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}
-      className={`inline-flex ${sizeClass} shrink-0 touch-manipulation items-center justify-center rounded-xl border border-stone-200/90 bg-white text-stone-600 shadow-2xs transition-all hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-stone-100 dark:focus-visible:ring-accent-400`}
+      className={`btn-luxury-secondary inline-flex ${sizeClass} shrink-0 touch-manipulation items-center justify-center rounded-xl text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400`}
     >
-      {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      {resolvedTheme === 'dark' ? (
+        <Sun className="h-[17px] w-[17px]" />
+      ) : (
+        <Moon className="h-[17px] w-[17px]" />
+      )}
     </button>
   );
 }

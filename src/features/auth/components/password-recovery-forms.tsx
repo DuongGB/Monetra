@@ -8,11 +8,12 @@ import { authClient } from '@/lib/auth-client';
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@/lib/password-policy';
 
 const inputClass =
-  'mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:focus:border-accent-400';
-const labelClass = 'block text-sm font-medium text-stone-700 dark:text-stone-300';
-const linkClass = 'text-sm font-semibold text-accent-800 hover:underline dark:text-accent-400';
+  'input-luxury mt-1.5 min-h-11 w-full rounded-xl px-3.5 py-2.5 text-base sm:min-h-10 sm:py-2 sm:text-sm';
+const labelClass = 'block text-sm font-medium text-[var(--text-secondary)]';
+const linkClass =
+  'inline-block text-sm font-semibold text-accent-800 underline-offset-4 hover:underline dark:text-accent-400';
 const buttonClass =
-  'w-full rounded-xl bg-accent-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 disabled:opacity-60 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900';
+  'btn-luxury-primary min-h-11 w-full touch-manipulation rounded-xl px-4 py-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 disabled:opacity-60 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900';
 const confirmation =
   'Nếu email này có tài khoản Monetra, bạn sẽ nhận được liên kết đặt lại mật khẩu.';
 const invalidLink = 'Liên kết đặt lại mật khẩu không hợp lệ, đã hết hạn hoặc đã được sử dụng.';
@@ -87,7 +88,14 @@ export function ForgotPasswordForm() {
           {pending ? 'Đang gửi…' : 'Gửi liên kết đặt lại'}
         </button>
       </form>
-      <p role="status" className={sent ? 'text-sm text-stone-700 dark:text-stone-300' : 'sr-only'}>
+      <p
+        role="status"
+        className={
+          sent
+            ? 'rounded-xl border border-accent-200/80 bg-accent-50/75 px-3.5 py-2.5 text-sm text-accent-950 dark:border-accent-800/50 dark:bg-accent-950/50 dark:text-accent-200'
+            : 'sr-only'
+        }
+      >
         {sent ? confirmation : ''}
       </p>
       <Link href="/login" className={linkClass}>
@@ -145,7 +153,7 @@ export function ResetPasswordForm() {
     setPending(false);
   }
 
-  if (token === null) return <p className="mt-6 text-sm">Đang mở liên kết…</p>;
+  if (token === null) return <p className="mt-6 text-sm text-[var(--muted)]">Đang mở liên kết…</p>;
 
   if (!token || token === rejectedToken) {
     return (

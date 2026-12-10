@@ -41,7 +41,7 @@ const starterIcons: Record<StarterQuestionId, LucideIcon> = {
 const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700 dark:focus-visible:outline-accent-400';
 const assistantMark =
-  'grid shrink-0 place-items-center bg-accent-100 text-accent-900 dark:bg-accent-950 dark:text-accent-300';
+  'grid shrink-0 place-items-center bg-accent-50 text-accent-900 ring-1 ring-accent-200/70 dark:bg-accent-950/80 dark:text-accent-300 dark:ring-accent-800/60';
 const composerError = 'Không thể gửi câu hỏi. Vui lòng thử lại.';
 
 interface AssistantChatProps {
@@ -214,19 +214,19 @@ function AssistantConversation({
             dismiss();
           }
         }}
-        className={`${styles.panel} absolute right-0 bottom-0 flex flex-col overflow-y-auto overscroll-contain rounded-3xl border border-stone-200 bg-white text-stone-900 shadow-[0_24px_64px_-20px_rgb(28_25_23_/_0.32),0_6px_16px_-10px_rgb(28_25_23_/_0.18)] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:shadow-black/60`}
+        className={`${styles.panel} sheet-surface absolute right-0 bottom-0 flex flex-col overflow-y-auto overscroll-contain rounded-3xl border border-[var(--border)] text-[var(--text)]`}
       >
         <header
-          className={`${styles.header} flex shrink-0 items-center gap-3 border-b border-stone-200/80 px-4 py-2.5 sm:px-5 dark:border-stone-800`}
+          className={`${styles.header} flex shrink-0 items-center gap-3 border-b border-[var(--border)] px-4 py-3 sm:px-5`}
         >
           <span className={`${assistantMark} size-10 rounded-xl`}>
             <Sparkles size={19} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id={`${panelId}-title`} className="text-sm font-semibold tracking-tight">
+            <h2 id={`${panelId}-title`} className="text-sm font-semibold tracking-tight text-[var(--text)]">
               Trợ lý Monetra
             </h2>
-            <p className="mt-0.5 text-xs text-stone-600 dark:text-stone-400">
+            <p className="mt-0.5 text-xs text-[var(--muted)]">
               Monetra, tài khoản và hỏi đáp
             </p>
           </div>
@@ -235,7 +235,7 @@ function AssistantConversation({
             type="button"
             onClick={() => dismiss()}
             aria-label="Đóng trợ lý"
-            className={`grid size-11 shrink-0 place-items-center rounded-xl text-stone-600 transition-colors hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800 ${focusRing}`}
+            className={`grid size-11 shrink-0 place-items-center rounded-xl text-[var(--muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text)] ${focusRing}`}
           >
             <X size={19} aria-hidden="true" />
           </button>
@@ -246,7 +246,7 @@ function AssistantConversation({
           role="log"
           aria-label="Cuộc trò chuyện"
           tabIndex={0}
-          className={`${styles.transcript} min-h-0 flex-1 overflow-y-auto overscroll-contain bg-stone-50/70 px-4 py-5 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-700 sm:px-5 dark:bg-stone-950/35 dark:focus-visible:outline-accent-400`}
+          className={`${styles.transcript} min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[var(--surface-subtle)]/55 px-4 py-5 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-700 sm:px-5 dark:focus-visible:outline-accent-400`}
         >
           <div
             className={turns.length === 0 ? 'flex min-h-full flex-col justify-center' : 'space-y-5'}
@@ -254,20 +254,20 @@ function AssistantConversation({
             {turns.length === 0 && (
               <div className={`${styles.welcome} mb-5 text-center`}>
                 <div
-                  className={`${styles.welcomeMark} mx-auto mb-4 grid size-20 shrink-0 place-items-center rounded-full border border-accent-200/60 bg-accent-50/80 dark:border-accent-900/70 dark:bg-accent-950/45`}
+                  className={`${styles.welcomeMark} mx-auto mb-4 grid size-20 shrink-0 place-items-center rounded-full border border-accent-200/70 bg-accent-50/75 dark:border-accent-900/70 dark:bg-accent-950/45`}
                 >
                   <span
-                    className={`${assistantMark} ${styles.welcomeGlyph} size-13 rounded-2xl border border-accent-200/80 dark:border-accent-800/70`}
+                    className={`${assistantMark} ${styles.welcomeGlyph} size-13 rounded-2xl`}
                   >
-                    <Sparkles size={25} strokeWidth={1.7} aria-hidden="true" />
+                    <Sparkles size={24} strokeWidth={1.7} aria-hidden="true" />
                   </span>
                 </div>
                 <div>
-                  <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">
+                  <h3 className="font-editorial text-2xl font-medium text-[var(--text)]">
                     Bạn muốn hỏi gì?
                   </h3>
                   <p
-                    className={`${styles.welcomeDescription} mx-auto mt-1.5 max-w-64 text-sm leading-relaxed text-stone-600 dark:text-stone-400`}
+                    className={`${styles.welcomeDescription} mx-auto mt-1.5 max-w-64 text-sm leading-relaxed text-[var(--muted)]`}
                   >
                     Hỏi về Monetra, tài khoản của bạn hoặc những điều thường ngày.
                   </p>
@@ -343,16 +343,16 @@ function AssistantConversation({
                         focusAfterAction();
                         void submitQuestion(question);
                       }}
-                      className={`${styles.suggestion} group flex min-h-12 w-full items-center gap-2.5 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-left font-medium text-stone-800 transition-colors hover:border-accent-300 hover:bg-accent-50 motion-safe:transition-[background-color,border-color,translate] motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-accent-800 dark:hover:bg-accent-950/35 ${focusRing}`}
+                      className={`${styles.suggestion} group flex min-h-12 w-full items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-left font-medium text-[var(--text)] shadow-2xs transition-all hover:border-accent-300 hover:bg-accent-50/70 motion-safe:hover:-translate-y-px motion-safe:active:translate-y-px dark:hover:border-accent-800 dark:hover:bg-accent-950/40 ${focusRing}`}
                     >
-                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-stone-100 text-accent-800 transition-colors group-hover:bg-accent-100 dark:bg-stone-800 dark:text-accent-300 dark:group-hover:bg-accent-950">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--surface-subtle)] text-accent-800 transition-colors group-hover:bg-accent-100 dark:text-accent-300 dark:group-hover:bg-accent-950">
                         <Icon size={16} aria-hidden="true" />
                       </span>
                       <span className="flex-1">{question}</span>
                       <ChevronRight
                         size={16}
                         aria-hidden="true"
-                        className="shrink-0 text-stone-500 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 dark:text-stone-400"
+                        className="shrink-0 text-[var(--muted)] motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
                       />
                     </button>
                   );
@@ -374,9 +374,9 @@ function AssistantConversation({
 
         <form
           onSubmit={handleSubmit}
-          className={`${styles.composer} shrink-0 border-t border-stone-200/80 px-4 pt-3 pb-3.5 sm:px-5 dark:border-stone-800`}
+          className={`${styles.composer} shrink-0 border-t border-[var(--border)] px-4 pt-3 pb-3.5 sm:px-5`}
         >
-          <div className="flex items-center gap-1.5 rounded-2xl border border-stone-300 bg-stone-50 p-1.5 transition-[border-color,box-shadow] focus-within:border-accent-600 focus-within:ring-2 focus-within:ring-accent-200/80 dark:border-stone-700 dark:bg-stone-950/50 dark:focus-within:border-accent-500 dark:focus-within:ring-accent-900">
+          <div className="flex items-center gap-1.5 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-subtle)]/65 p-1.5 transition-[border-color,box-shadow] focus-within:border-accent-700 focus-within:ring-2 focus-within:ring-accent-200/80 dark:focus-within:border-accent-400 dark:focus-within:ring-accent-900">
             <input
               ref={input}
               type="text"
@@ -387,20 +387,20 @@ function AssistantConversation({
               onChange={(event) => setDraft(event.target.value)}
               maxLength={MAX_QUESTION_LENGTH}
               autoComplete="off"
-              className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-stone-500 md:text-sm dark:placeholder:text-stone-400"
+              className="min-h-11 min-w-0 flex-1 bg-transparent px-2.5 text-base outline-none placeholder:text-[var(--muted)] md:text-sm"
             />
             <button
               type="submit"
               disabled={pending || !draft.trim()}
               aria-label="Gửi câu hỏi"
-              className={`grid size-11 shrink-0 place-items-center rounded-xl bg-accent-900 text-white transition-colors enabled:hover:bg-accent-950 disabled:bg-stone-200 disabled:text-stone-500 motion-safe:transition-[background-color,color,scale] motion-safe:enabled:active:scale-95 dark:bg-accent-400 dark:text-stone-950 dark:enabled:hover:bg-accent-300 dark:disabled:bg-stone-800 dark:disabled:text-stone-400 ${focusRing}`}
+              className={`grid size-11 shrink-0 place-items-center rounded-xl bg-accent-900 text-white transition-all enabled:hover:bg-accent-950 disabled:bg-[var(--border)] disabled:text-[var(--muted)] motion-safe:enabled:active:scale-95 dark:bg-accent-500 dark:text-stone-950 dark:enabled:hover:bg-accent-400 ${focusRing}`}
             >
               <ArrowUp size={20} aria-hidden="true" />
             </button>
           </div>
           <p
             id={`${panelId}-privacy`}
-            className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-stone-600 dark:text-stone-400"
+            className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-[var(--muted)]"
           >
             <LockKeyhole size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>
@@ -417,7 +417,7 @@ function AssistantConversation({
         aria-haspopup="dialog"
         aria-expanded={shown}
         aria-controls={panelId}
-        className={`${shown ? 'invisible' : ''} flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-accent-900 px-3.5 text-sm font-semibold text-white shadow-lg shadow-accent-950/20 transition-colors hover:bg-accent-950 motion-safe:transition-[background-color,translate,scale] motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-95 dark:bg-accent-400 dark:text-stone-950 dark:hover:bg-accent-300 ${focusRing}`}
+        className={`${shown ? 'invisible' : ''} btn-luxury-primary flex h-12 min-w-12 items-center justify-center gap-2 rounded-full px-3.5 text-sm font-semibold motion-safe:hover:-translate-y-0.5 ${focusRing}`}
       >
         <Sparkles size={19} aria-hidden="true" />
       </button>

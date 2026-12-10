@@ -16,22 +16,22 @@ export function RecentTransactionsList({ items }: RecentTransactionsListProps) {
 
   return (
     <>
-      <ul className="mt-4 divide-y divide-stone-100 dark:divide-stone-800/80">
+      <ul className="mt-4 divide-y divide-[var(--border)]">
         {items.map((tx) => (
           <li key={tx.id} className="py-1 first:pt-0 last:pb-0">
             <button
               type="button"
               onClick={() => setViewing(tx)}
-              className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-2 text-left text-sm transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:hover:bg-stone-800/50 dark:focus-visible:ring-accent-400"
+              className="flex min-h-14 w-full cursor-pointer touch-manipulation items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-left text-sm transition-colors hover:bg-[var(--surface-hover)] active:bg-[var(--surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ${
                     tx.type === 'income'
-                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400'
+                      ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/12 dark:bg-emerald-950/60 dark:text-emerald-400 dark:ring-emerald-400/15'
                       : tx.type === 'expense'
-                        ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-400'
-                        : 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300'
+                        ? 'bg-rose-50 text-rose-700 ring-rose-600/12 dark:bg-rose-950/60 dark:text-rose-400 dark:ring-rose-400/15'
+                        : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)] ring-[var(--border)]'
                   }`}
                 >
                   {tx.type === 'income' ? (
@@ -43,12 +43,12 @@ export function RecentTransactionsList({ items }: RecentTransactionsListProps) {
                   )}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-stone-900 dark:text-stone-100">
+                  <p className="truncate font-medium text-[var(--text)]">
                     {tx.type === 'transfer'
                       ? `${tx.walletName} → ${tx.toWalletName}`
                       : tx.categoryName}
                   </p>
-                  <p className="truncate text-xs text-stone-500 tabular-nums dark:text-stone-400">
+                  <p className="mt-0.5 truncate text-xs text-[var(--muted)] tabular-nums">
                     {formatDateTimeVi(new Date(tx.occurredAt))} · {tx.walletName}
                     {tx.note ? ` · ${tx.note}` : ''}
                   </p>
@@ -57,10 +57,10 @@ export function RecentTransactionsList({ items }: RecentTransactionsListProps) {
               <span
                 className={`shrink-0 font-semibold tabular-nums ${
                   tx.type === 'income'
-                    ? 'text-emerald-700 dark:text-emerald-400'
+                    ? 'text-[var(--income)]'
                     : tx.type === 'expense'
-                      ? 'text-rose-700 dark:text-rose-400'
-                      : 'text-stone-700 dark:text-stone-300'
+                      ? 'text-[var(--expense)]'
+                      : 'text-[var(--text-secondary)]'
                 }`}
               >
                 {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : ''}

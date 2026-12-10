@@ -25,6 +25,7 @@ export function Dialog({
   description,
   children,
   size = 'sm',
+  mobileSheet = false,
   disableClose = false,
 }: DialogProps) {
   const titleId = useId();
@@ -86,7 +87,7 @@ export function Dialog({
 
   if (!open || typeof document === 'undefined') return null;
 
-  const maxWidthClass = size === 'md' ? 'max-w-md' : 'max-w-sm';
+  const maxWidthClass = size === 'md' ? 'sm:max-w-[460px]' : 'sm:max-w-sm';
 
   return createPortal(
     <div
@@ -99,24 +100,37 @@ export function Dialog({
           onClose();
         }
       }}
-      className="animate-overlay-in fixed inset-0 z-[60] flex items-center justify-center bg-stone-950/55 p-4 backdrop-blur-[2px]"
+      className={`animate-overlay-in fixed inset-0 z-[60] flex justify-center bg-stone-950/55 backdrop-blur-[4px] ${
+        mobileSheet ? 'items-end p-0 sm:items-center sm:p-5' : 'items-center p-4 sm:p-5'
+      }`}
     >
       <div
         ref={panelRef}
-        className={`animate-dialog-in flex max-h-[85dvh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl dark:border-stone-800 dark:bg-stone-900`}
+        className={`sheet-surface flex w-full ${maxWidthClass} flex-col overflow-hidden border-[var(--border)] ${
+          mobileSheet
+            ? 'animate-sheet-in sm:animate-dialog-in max-h-[92dvh] rounded-t-[28px] border-t sm:max-h-[85dvh] sm:rounded-2xl sm:border'
+            : 'animate-dialog-in max-h-[86dvh] rounded-2xl border'
+        }`}
       >
+        {/* Native iOS Sheet Grabber Handle */}
+        {mobileSheet && (
+          <div aria-hidden="true" className="flex shrink-0 justify-center pt-2.5 pb-0.5 sm:hidden">
+            <span className="h-1 w-10 rounded-full bg-stone-300/90 dark:bg-stone-700" />
+          </div>
+        )}
+
         {/* Pinned Header */}
-        <div className="shrink-0 border-b border-stone-100 px-4 py-3.5 sm:px-5 sm:py-4 dark:border-stone-800/80">
+        <div className="shrink-0 border-b border-[var(--border)] px-5 py-3.5 sm:px-6 sm:py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 pt-0.5">
               <h2
                 id={titleId}
-                className="text-base font-semibold tracking-tight text-stone-900 sm:text-lg dark:text-stone-50"
+                className="text-base font-semibold tracking-tight text-[var(--text)] sm:text-[1.0625rem]"
               >
                 {title}
               </h2>
               {description && (
-                <p id={descriptionId} className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+                <p id={descriptionId} className="mt-0.5 text-sm text-[var(--muted)]">
                   {description}
                 </p>
               )}
@@ -126,15 +140,19 @@ export function Dialog({
               onClick={onClose}
               disabled={disableClose}
               aria-label="Đóng"
-              className="-mr-1 inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-xl text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-50 sm:mr-0 sm:h-8 sm:w-8 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100 dark:focus-visible:ring-accent-400"
+              className="-mr-1.5 inline-flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center rounded-xl text-[var(--muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 disabled:opacity-50 sm:mr-0 sm:h-9 sm:w-9 dark:focus-visible:ring-accent-400"
             >
-              <X className="h-4 w-4" />
+              <X className="h-[18px] w-[18px]" />
             </button>
           </div>
         </div>
 
         {/* Independently Scrollable Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+        <div
+          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 sm:px-6 sm:py-5 ${
+            mobileSheet ? 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]' : 'pb-5'
+          }`}
+        >
           {children}
         </div>
       </div>

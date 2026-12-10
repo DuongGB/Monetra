@@ -3,10 +3,12 @@
 import {
   BarChart3,
   BookOpen,
+  ChevronRight,
   CircleHelp,
   LayoutDashboard,
   ListOrdered,
   LogOut,
+  Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -22,7 +24,9 @@ import { PrivacyToggleButton } from '@/components/balance-amount';
 import { BrandLogo } from '@/components/brand-logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { AlertDialog } from '@/components/ui/alert-dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { useUserPreferences } from '@/components/user-preferences-provider';
+import { AssistantChat } from '@/features/assistant/components/assistant-chat';
 import type { CategoryDto } from '@/features/categories/schema';
 import { ACCENT_COLORS, type DefaultTransactionType } from '@/features/settings/schema';
 import { TransactionFormSheet } from '@/features/transactions/components/transaction-form-sheet';
@@ -30,7 +34,6 @@ import type { WalletOptionDto } from '@/features/wallets/schema';
 import { clearAccentVariables, getAccentShadeStyleVars } from '@/lib/accent-palettes';
 import { APP_META } from '@/lib/app-meta';
 import { authClient } from '@/lib/auth-client';
-import { AssistantChat } from '@/features/assistant/components/assistant-chat';
 
 interface AppShellProps {
   viewerId: string;
@@ -65,18 +68,42 @@ function subscribeSidebarHidden(callback: () => void): () => void {
   };
 }
 
-const NAV_ITEMS = [
+const PRIMARY_TABS = [
   { href: '/', label: 'Tổng quan', icon: LayoutDashboard },
   { href: '/transactions', label: 'Giao dịch', icon: ListOrdered },
   { href: '/reports', label: 'Báo cáo', icon: BarChart3 },
   { href: '/wallets', label: 'Ví', icon: Wallet },
 ];
 
-const DESKTOP_NAV_ITEMS = [
-  ...NAV_ITEMS,
+const FINANCE_NAV_ITEMS = [
+  ...PRIMARY_TABS,
   { href: '/categories', label: 'Danh mục', icon: Tags },
+];
+
+const UTILITY_NAV_ITEMS = [
   { href: '/guide', label: 'Hướng dẫn', icon: BookOpen },
   { href: '/settings', label: 'Cài đặt', icon: Settings },
+];
+
+const MOBILE_UTILITY_ITEMS = [
+  {
+    href: '/categories',
+    label: 'Danh mục & nguồn thu',
+    description: 'Quản lý phân loại thu chi và ghi chú nhanh',
+    icon: Tags,
+  },
+  {
+    href: '/guide',
+    label: 'Hướng dẫn sử dụng',
+    description: 'Mẹo ghi chép nhanh và câu hỏi thường gặp',
+    icon: CircleHelp,
+  },
+  {
+    href: '/settings',
+    label: 'Cài đặt',
+    description: 'Hồ sơ, bảo mật, màu nhấn và mặc định',
+    icon: Settings,
+  },
 ];
 
 export function AppShell({
@@ -91,6 +118,8 @@ export function AppShell({
   const router = useRouter();
   const { preferences } = useUserPreferences();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [tabletExpanded, setTabletExpanded] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -142,6 +171,9 @@ export function AppShell({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [toggleSidebar]);
 
+  const isOnUtilityRoute =
+    pathname === '/categories' || pathname === '/guide' || pathname === '/settings';
+
   async function confirmSignOut() {
     setSigningOut(true);
     try {
@@ -175,184 +207,309 @@ export function AppShell({
     <div
       data-accent={preferences.accentColor}
       style={accentStyle}
-      className="min-h-[100dvh] overflow-x-clip bg-[#f8f7f4] pb-[calc(5.25rem+env(safe-area-inset-bottom))] text-stone-900 md:flex md:min-h-screen md:pb-0 dark:bg-[#0c0b0a] dark:text-stone-50"
+      className="app-canvas-bg min-h-[100dvh] overflow-x-clip pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-[var(--text)] md:flex md:min-h-screen md:pb-0"
     >
-      {/* Desktop / Tablet collapsible sidebar */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[80] focus:rounded-xl focus:bg-[var(--surface-elevated)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[var(--text)] focus:shadow-lg focus:ring-2 focus:ring-accent-700"
+      >
+        Chuyển đến nội dung chính
+      </a>
+
+      {/* Tablet Icon-Rail (md) / Desktop Full Sidebar (lg+) */}
       <aside
         aria-hidden={sidebarHidden}
         inert={sidebarHidden}
-        className={`hidden shrink-0 overflow-hidden bg-white transition-[width,opacity] duration-200 ease-out md:sticky md:top-0 md:flex md:h-screen md:flex-col dark:bg-stone-900/95 ${
+        className={`hidden shrink-0 overflow-hidden bg-[var(--surface)] transition-[width,opacity] duration-200 ease-out md:sticky md:top-0 md:flex md:h-screen md:flex-col ${
           sidebarHidden
             ? 'pointer-events-none w-0 border-r-0 opacity-0'
-            : 'w-[252px] border-r border-stone-200/80 opacity-100 dark:border-stone-800/80'
+            : tabletExpanded
+              ? 'w-[264px] border-r border-[var(--border)] opacity-100 lg:w-[268px]'
+              : 'w-[82px] border-r border-[var(--border)] opacity-100 lg:w-[268px]'
         }`}
       >
-        <div className="flex w-[252px] items-center justify-between px-5 pt-6 pb-5">
+        {/* Top brand bar */}
+        <div
+          className={`flex items-center pt-6 pb-5 ${
+            tabletExpanded
+              ? 'justify-between px-5'
+              : 'flex-col gap-3 px-3 lg:flex-row lg:justify-between lg:px-5'
+          }`}
+        >
           <Link
             href="/"
             tabIndex={sidebarHidden ? -1 : undefined}
             className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
           >
-            <BrandLogo />
+            {tabletExpanded ? (
+              <BrandLogo />
+            ) : (
+              <>
+                <span className="lg:hidden">
+                  <BrandLogo markOnly />
+                </span>
+                <span className="hidden lg:inline-flex">
+                  <BrandLogo />
+                </span>
+              </>
+            )}
           </Link>
+
           <div className="flex items-center gap-1">
-            <PrivacyToggleButton variant="icon" size="sm" />
+            <span className={tabletExpanded ? 'inline-flex' : 'hidden lg:inline-flex'}>
+              <PrivacyToggleButton variant="icon" size="sm" />
+            </span>
+
+            {/* Tablet expand / collapse rail toggle */}
+            <button
+              type="button"
+              onClick={() => setTabletExpanded((v) => !v)}
+              tabIndex={sidebarHidden ? -1 : undefined}
+              aria-label={tabletExpanded ? 'Thu gọn thanh bên' : 'Mở rộng thanh bên'}
+              title={tabletExpanded ? 'Thu gọn thanh bên' : 'Mở rộng thanh bên'}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[var(--muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 lg:hidden dark:focus-visible:ring-accent-400"
+            >
+              {tabletExpanded ? (
+                <PanelLeftClose className="h-4 w-4" />
+              ) : (
+                <PanelLeftOpen className="h-4 w-4" />
+              )}
+            </button>
+
+            {/* Desktop hide sidebar toggle */}
             <button
               type="button"
               onClick={toggleSidebar}
               tabIndex={sidebarHidden ? -1 : undefined}
               aria-label="Ẩn thanh bên"
               title="Ẩn thanh bên (Ctrl+B)"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:text-stone-500 dark:hover:bg-stone-800 dark:hover:text-stone-200 dark:focus-visible:ring-accent-400"
+              className="hidden h-9 w-9 items-center justify-center rounded-xl text-[var(--muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 lg:inline-flex dark:focus-visible:ring-accent-400"
             >
               <PanelLeftClose className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        <div className="w-[252px] px-4 pb-5">
+        {/* Primary Quick-Add CTA */}
+        <div className={tabletExpanded ? 'px-4 pb-5' : 'px-3 pb-5 lg:px-4'}>
           <button
             type="button"
             onClick={() => setSheetOpen(true)}
             tabIndex={sidebarHidden ? -1 : undefined}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-accent-950/15 transition-all hover:bg-accent-950 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900"
+            aria-label="Thêm giao dịch"
+            title="Thêm giao dịch"
+            className={`btn-luxury-primary flex w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900 ${
+              tabletExpanded ? 'h-11 px-4' : 'h-11 px-0 lg:px-4'
+            }`}
           >
-            <Plus className="h-4 w-4 stroke-[2.25]" />
-            Thêm giao dịch
+            <Plus className="h-4 w-4 shrink-0 stroke-[2.4]" />
+            <span className={tabletExpanded ? 'inline' : 'sr-only lg:not-sr-only lg:inline'}>
+              Thêm giao dịch
+            </span>
           </button>
         </div>
 
+        {/* Grouped Navigation */}
         <nav
           aria-label="Điều hướng chính"
-          className="w-[252px] flex-1 space-y-1 overflow-y-auto px-3"
+          className={`flex-1 space-y-5 overflow-y-auto ${tabletExpanded ? 'px-3' : 'px-2.5 lg:px-3'}`}
         >
-          {DESKTOP_NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                tabIndex={sidebarHidden ? -1 : undefined}
-                aria-current={active ? 'page' : undefined}
-                className={`group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
-                  active
-                    ? 'bg-accent-50/90 text-accent-900 dark:bg-accent-950/70 dark:text-accent-300'
-                    : 'text-stone-600 hover:bg-stone-100/80 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800/70 dark:hover:text-stone-100'
-                }`}
-              >
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-accent-900 dark:bg-accent-400"
-                  />
-                )}
-                <Icon
-                  className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+          <div className="space-y-1">
+            <p
+              className={`px-3 pb-1 text-[11px] font-semibold tracking-[0.08em] text-[var(--muted)] uppercase ${
+                tabletExpanded ? 'block' : 'hidden lg:block'
+              }`}
+            >
+              Tài chính
+            </p>
+            {FINANCE_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  tabIndex={sidebarHidden ? -1 : undefined}
+                  aria-current={active ? 'page' : undefined}
+                  title={item.label}
+                  className={`group relative flex min-h-11 items-center rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
+                    tabletExpanded
+                      ? 'gap-3 px-3.5 py-2.5'
+                      : 'justify-center px-0 py-2.5 lg:justify-start lg:gap-3 lg:px-3.5'
+                  } ${
                     active
-                      ? 'text-accent-800 dark:text-accent-400'
-                      : 'text-stone-400 group-hover:text-stone-700 dark:text-stone-500 dark:group-hover:text-stone-200'
+                      ? 'bg-accent-50 text-accent-900 ring-1 ring-accent-200/70 dark:bg-accent-950/65 dark:text-accent-300 dark:ring-accent-800/60'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
                   }`}
-                />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
+                >
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-r-full bg-accent-800 dark:bg-accent-400"
+                    />
+                  )}
+                  <Icon
+                    className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+                      active
+                        ? 'text-accent-800 dark:text-accent-400'
+                        : 'text-[var(--muted)] group-hover:text-[var(--text)]'
+                    }`}
+                  />
+                  <span className={tabletExpanded ? 'inline' : 'sr-only lg:not-sr-only lg:inline'}>
+                    {item.label}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="space-y-1">
+            <div
+              aria-hidden="true"
+              className={`mx-2 border-t border-[var(--border)] ${
+                tabletExpanded ? 'hidden' : 'mb-3 block lg:hidden'
+              }`}
+            />
+            <p
+              className={`px-3 pb-1 text-[11px] font-semibold tracking-[0.08em] text-[var(--muted)] uppercase ${
+                tabletExpanded ? 'block' : 'hidden lg:block'
+              }`}
+            >
+              Tiện ích
+            </p>
+            {UTILITY_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  tabIndex={sidebarHidden ? -1 : undefined}
+                  aria-current={active ? 'page' : undefined}
+                  title={item.label}
+                  className={`group relative flex min-h-11 items-center rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
+                    tabletExpanded
+                      ? 'gap-3 px-3.5 py-2.5'
+                      : 'justify-center px-0 py-2.5 lg:justify-start lg:gap-3 lg:px-3.5'
+                  } ${
+                    active
+                      ? 'bg-accent-50 text-accent-900 ring-1 ring-accent-200/70 dark:bg-accent-950/65 dark:text-accent-300 dark:ring-accent-800/60'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'
+                  }`}
+                >
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-r-full bg-accent-800 dark:bg-accent-400"
+                    />
+                  )}
+                  <Icon
+                    className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+                      active
+                        ? 'text-accent-800 dark:text-accent-400'
+                        : 'text-[var(--muted)] group-hover:text-[var(--text)]'
+                    }`}
+                  />
+                  <span className={tabletExpanded ? 'inline' : 'sr-only lg:not-sr-only lg:inline'}>
+                    {item.label}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
         </nav>
 
-        <div className="w-[252px] space-y-3 border-t border-stone-200/70 p-4 dark:border-stone-800/80">
-          <ThemeToggle variant="segmented" />
+        {/* Bottom Dock */}
+        <div
+          className={`space-y-3 border-t border-[var(--border)] ${
+            tabletExpanded ? 'p-4' : 'flex flex-col items-center p-3 lg:block lg:p-4'
+          }`}
+        >
+          <div className={tabletExpanded ? 'block' : 'hidden lg:block'}>
+            <ThemeToggle variant="segmented" />
+          </div>
+          {!tabletExpanded && (
+            <div className="flex flex-col items-center gap-2 lg:hidden">
+              <PrivacyToggleButton variant="icon" size="sm" />
+              <ThemeToggle variant="icon" size="sm" />
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => setSignOutOpen(true)}
             tabIndex={sidebarHidden ? -1 : undefined}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:text-stone-400 dark:hover:bg-stone-800/70 dark:hover:text-stone-100 dark:focus-visible:ring-accent-400"
+            aria-label="Đăng xuất"
+            title="Đăng xuất"
+            className={`flex min-h-10 items-center rounded-xl text-sm font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
+              tabletExpanded
+                ? 'w-full gap-3 px-3 py-2'
+                : 'h-10 w-10 justify-center lg:w-full lg:justify-start lg:gap-3 lg:px-3 lg:py-2'
+            }`}
           >
-            <LogOut className="h-4 w-4" />
-            Đăng xuất
+            <LogOut className="h-4 w-4 shrink-0" />
+            <span className={tabletExpanded ? 'inline' : 'sr-only lg:not-sr-only lg:inline'}>
+              Đăng xuất
+            </span>
           </button>
-          <div className="flex items-center justify-between border-t border-stone-200/60 px-3 pt-2.5 text-[11px] text-stone-500 dark:border-stone-800/60 dark:text-stone-400">
+
+          <div
+            className={`items-center justify-between border-t border-[var(--border)] px-3 pt-2.5 text-[11px] text-[var(--muted)] ${
+              tabletExpanded ? 'flex' : 'hidden lg:flex'
+            }`}
+          >
             <span className="font-medium tabular-nums">{APP_META.version}</span>
             <span>bởi {APP_META.author}</span>
           </div>
         </div>
       </aside>
 
-      {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-stone-200/80 bg-white/80 px-3 pt-[calc(0.625rem+env(safe-area-inset-top))] pb-2.5 backdrop-blur-xl sm:px-4 md:hidden dark:border-stone-800/80 dark:bg-stone-950/80">
+      {/* Mobile Top Bar — clean iOS translucent chrome with generous 40px+ touch targets */}
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)]/84 px-4 pt-[calc(0.6rem+env(safe-area-inset-top))] pb-2.5 backdrop-blur-xl md:hidden">
         <Link
           href="/"
-          className="shrink-0 touch-manipulation rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
+          className="shrink-0 touch-manipulation rounded-xl py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
         >
           <BrandLogo size="sm" />
         </Link>
-        <div className="flex items-center gap-1 sm:gap-1.5">
-          <Link
-            href="/categories"
-            aria-current={pathname === '/categories' ? 'page' : undefined}
-            aria-label="Danh mục"
-            title="Danh mục"
-            className={`inline-flex h-8 w-8 shrink-0 touch-manipulation items-center justify-center gap-1.5 rounded-xl text-xs font-medium transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 min-[400px]:h-9 min-[400px]:w-9 min-[500px]:w-auto min-[500px]:px-2.5 dark:focus-visible:ring-accent-400 ${
-              pathname === '/categories'
-                ? 'bg-accent-50 text-accent-900 dark:bg-accent-950/70 dark:text-accent-300'
-                : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
-            }`}
-          >
-            <Tags className="h-4 w-4" />
-            <span className="hidden min-[500px]:inline">Danh mục</span>
-          </Link>
-          <Link
-            href="/guide"
-            aria-current={pathname === '/guide' ? 'page' : undefined}
-            aria-label="Hướng dẫn sử dụng"
-            title="Hướng dẫn sử dụng"
-            className={`inline-flex h-8 w-8 shrink-0 touch-manipulation items-center justify-center rounded-xl border shadow-2xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 min-[400px]:h-9 min-[400px]:w-9 dark:focus-visible:ring-accent-400 ${
-              pathname === '/guide'
-                ? 'border-accent-200 bg-accent-50 text-accent-900 dark:border-accent-900/70 dark:bg-accent-950/70 dark:text-accent-300'
-                : 'border-stone-200/90 bg-white text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
-            }`}
-          >
-            <CircleHelp className="h-4 w-4" />
-          </Link>
+        <div className="flex items-center gap-2">
           <PrivacyToggleButton variant="icon" size="sm" />
-          <Link
-            href="/settings"
-            aria-current={pathname === '/settings' ? 'page' : undefined}
-            aria-label="Cài đặt"
-            title="Cài đặt"
-            className={`inline-flex h-8 w-8 shrink-0 touch-manipulation items-center justify-center rounded-xl border shadow-2xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 min-[400px]:h-9 min-[400px]:w-9 dark:focus-visible:ring-accent-400 ${
-              pathname === '/settings'
-                ? 'border-accent-200 bg-accent-50 text-accent-900 dark:border-accent-900/70 dark:bg-accent-950/70 dark:text-accent-300'
-                : 'border-stone-200/90 bg-white text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
-            }`}
-          >
-            <Settings className="h-4 w-4" />
-          </Link>
           <ThemeToggle variant="icon" size="sm" />
           <button
             type="button"
-            onClick={() => setSignOutOpen(true)}
-            aria-label="Đăng xuất"
-            title="Đăng xuất"
-            className="inline-flex h-8 w-8 shrink-0 touch-manipulation items-center justify-center rounded-xl border border-stone-200/90 bg-white text-stone-600 shadow-2xs transition-all hover:bg-stone-100 hover:text-stone-900 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 min-[400px]:h-9 min-[400px]:w-9 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800 dark:focus-visible:ring-accent-400"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Mở menu tiện ích"
+            aria-haspopup="dialog"
+            aria-expanded={mobileMenuOpen}
+            className={`relative inline-flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center rounded-xl border transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
+              isOnUtilityRoute
+                ? 'border-accent-300 bg-accent-50 text-accent-900 dark:border-accent-800 dark:bg-accent-950/70 dark:text-accent-300'
+                : 'btn-luxury-secondary text-[var(--muted)] hover:text-[var(--text)]'
+            }`}
           >
-            <LogOut className="h-4 w-4" />
+            <Menu className="h-[18px] w-[18px]" />
+            {isOnUtilityRoute && (
+              <span
+                aria-hidden="true"
+                className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-accent-700 dark:bg-accent-400"
+              />
+            )}
           </button>
         </div>
       </header>
 
-      {/* Main column */}
+      {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Desktop / Tablet compact top bar when sidebar is hidden */}
         {sidebarHidden && (
-          <header className="sticky top-0 z-20 hidden items-center justify-between border-b border-stone-200/80 bg-white/85 px-6 py-3 backdrop-blur-md md:flex dark:border-stone-800/80 dark:bg-stone-900/85">
+          <header className="sticky top-0 z-20 hidden items-center justify-between border-b border-[var(--border)] bg-[var(--surface)]/85 px-6 py-3 backdrop-blur-xl md:flex">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={toggleSidebar}
                 aria-label="Hiện thanh bên"
                 title="Hiện thanh bên (Ctrl+B)"
-                className="inline-flex h-9 items-center gap-2 rounded-xl border border-stone-200/90 bg-white px-3 text-sm font-medium text-stone-700 shadow-2xs transition-colors hover:bg-stone-50 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800 dark:focus-visible:ring-accent-400"
+                className="btn-luxury-secondary inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
               >
                 <PanelLeftOpen className="h-4 w-4" />
               </button>
@@ -370,27 +527,30 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setSheetOpen(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-accent-900 px-3.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-accent-950 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400"
+                className="btn-luxury-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
               >
-                <Plus className="h-4 w-4 stroke-[2.25]" />
+                <Plus className="h-4 w-4 stroke-[2.4]" />
                 Thêm giao dịch
               </button>
             </div>
           </header>
         )}
 
-        {/* Main content */}
-        <main className="mx-auto w-full min-w-0 max-w-[1200px] flex-1 px-4 py-5 sm:px-6 md:px-8 md:py-8">
+        {/* Main Content */}
+        <main
+          id="main-content"
+          className="animate-page-in mx-auto w-full min-w-0 max-w-[1260px] flex-1 px-4 py-5 sm:px-6 md:px-7 md:py-7 lg:px-10 lg:py-9"
+        >
           {children}
         </main>
       </div>
 
-      {/* Mobile bottom tab bar with center quick-add action */}
+      {/* Mobile Bottom Tab Bar with elevated center quick-add action */}
       <nav
         aria-label="Điều hướng di động"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-end border-t border-stone-200/80 bg-white/85 px-1 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl md:hidden dark:border-stone-800/80 dark:bg-stone-950/85"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-end border-t border-[var(--border)] bg-[var(--surface)]/88 px-1.5 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-6px_28px_-14px_rgba(24,22,20,0.18)] backdrop-blur-xl md:hidden dark:shadow-[0_-10px_32px_-14px_rgba(0,0,0,0.75)]"
       >
-        {NAV_ITEMS.slice(0, 2).map((item) => {
+        {PRIMARY_TABS.slice(0, 2).map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
           return (
@@ -398,36 +558,36 @@ export function AppShell({
               key={item.href}
               href={item.href}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-h-11 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-medium transition-colors active:opacity-70 ${
+              className={`flex min-h-12 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-medium transition-colors active:opacity-70 ${
                 active
                   ? 'text-accent-800 dark:text-accent-400'
-                  : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
               <span
-                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                  active ? 'bg-accent-50 dark:bg-accent-950/80' : ''
+                className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
+                  active ? 'bg-accent-50 ring-1 ring-accent-200/70 dark:bg-accent-950/80 dark:ring-accent-800/60' : ''
                 }`}
               >
-                <Icon className="h-[18px] w-[18px]" />
+                <Icon className={`h-[18px] w-[18px] ${active ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
               </span>
               <span className="truncate">{item.label}</span>
             </Link>
           );
         })}
 
-        <div className="flex flex-col items-center justify-center pb-0.5">
+        <div className="flex flex-col items-center justify-center pb-1">
           <button
             type="button"
             onClick={() => setSheetOpen(true)}
             aria-label="Thêm giao dịch"
-            className="flex h-12 w-12 touch-manipulation items-center justify-center rounded-2xl bg-accent-900 text-white shadow-md shadow-accent-950/20 transition-transform hover:bg-accent-950 active:scale-92 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 dark:bg-accent-500 dark:text-stone-950 dark:shadow-accent-500/20 dark:hover:bg-accent-400 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-950"
+            className="btn-luxury-primary flex h-12 w-12 touch-manipulation items-center justify-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-950"
           >
             <Plus className="h-6 w-6 stroke-[2.5]" />
           </button>
         </div>
 
-        {NAV_ITEMS.slice(2).map((item) => {
+        {PRIMARY_TABS.slice(2).map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
           return (
@@ -435,18 +595,18 @@ export function AppShell({
               key={item.href}
               href={item.href}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-h-11 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-medium transition-colors active:opacity-70 ${
+              className={`flex min-h-12 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[11px] font-medium transition-colors active:opacity-70 ${
                 active
                   ? 'text-accent-800 dark:text-accent-400'
-                  : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
               <span
-                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
-                  active ? 'bg-accent-50 dark:bg-accent-950/80' : ''
+                className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
+                  active ? 'bg-accent-50 ring-1 ring-accent-200/70 dark:bg-accent-950/80 dark:ring-accent-800/60' : ''
                 }`}
               >
-                <Icon className="h-[18px] w-[18px]" />
+                <Icon className={`h-[18px] w-[18px] ${active ? 'stroke-[2.2]' : 'stroke-[1.8]'}`} />
               </span>
               <span className="truncate">{item.label}</span>
             </Link>
@@ -454,7 +614,76 @@ export function AppShell({
         })}
       </nav>
 
-      <AssistantChat viewerId={viewerId} suppressed={sheetOpen || signOutOpen} />
+      {/* Mobile Utility Bottom Sheet (iOS inset-grouped list) */}
+      <Dialog
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        title="Tiện ích & Tài khoản"
+        size="sm"
+        mobileSheet
+      >
+        <div className="space-y-4">
+          <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] divide-y divide-[var(--border)]">
+            {MOBILE_UTILITY_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex min-h-14 touch-manipulation items-center justify-between gap-3 px-4 py-3 transition-colors active:bg-[var(--surface-subtle)] ${
+                    active ? 'bg-accent-50/70 dark:bg-accent-950/40' : 'hover:bg-[var(--surface-hover)]'
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                        active
+                          ? 'bg-accent-100 text-accent-900 dark:bg-accent-950 dark:text-accent-300'
+                          : 'bg-[var(--surface-subtle)] text-[var(--muted)]'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p
+                        className={`truncate text-sm font-semibold ${
+                          active ? 'text-accent-900 dark:text-accent-300' : 'text-[var(--text)]'
+                        }`}
+                      >
+                        {item.label}
+                      </p>
+                      <p className="truncate text-xs text-[var(--muted)]">{item.description}</p>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted)]" />
+                </Link>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setSignOutOpen(true);
+            }}
+            className="flex min-h-12 w-full touch-manipulation items-center justify-center gap-2 rounded-xl border border-rose-200/80 bg-rose-50/70 px-4 py-2.5 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100/80 active:scale-[0.98] dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>Đăng xuất</span>
+          </button>
+
+          <p className="pt-1 text-center text-xs text-[var(--muted)]">
+            {APP_META.name} <span className="tabular-nums">{APP_META.version}</span> · bởi{' '}
+            {APP_META.author}
+          </p>
+        </div>
+      </Dialog>
+
+      <AssistantChat viewerId={viewerId} suppressed={sheetOpen || signOutOpen || mobileMenuOpen} />
 
       <TransactionFormSheet
         open={sheetOpen}

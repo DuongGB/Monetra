@@ -9,13 +9,13 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, description, action, icon }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-stone-300 bg-white/70 px-6 py-10 text-center dark:border-stone-800 dark:bg-stone-900/50">
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400">
-        {icon ?? <Inbox className="h-5 w-5" />}
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface-subtle)]/55 px-6 py-11 text-center">
+      <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] shadow-2xs">
+        {icon ?? <Inbox className="h-5 w-5 stroke-[1.75]" />}
       </div>
-      <p className="text-base font-semibold text-stone-900 dark:text-stone-100">{title}</p>
-      <p className="mt-1 max-w-sm text-sm text-stone-600 dark:text-stone-400">{description}</p>
-      {action && <div className="mt-4">{action}</div>}
+      <p className="text-[0.9375rem] font-semibold tracking-tight text-[var(--text)]">{title}</p>
+      <p className="mt-1 max-w-xs text-sm leading-relaxed text-[var(--muted)]">{description}</p>
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }

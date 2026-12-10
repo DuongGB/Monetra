@@ -15,7 +15,7 @@ export function ExpenseDonut({ items, centerLabel, compact = false }: ExpenseDon
 
   return (
     <div
-      className={`relative w-full min-w-0 overflow-hidden ${compact ? 'h-48' : 'h-60'}`}
+      className={`relative w-full min-w-0 overflow-hidden ${compact ? 'h-52' : 'h-64'}`}
       aria-label="Biểu đồ cơ cấu chi tiêu theo danh mục"
     >
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -24,9 +24,10 @@ export function ExpenseDonut({ items, centerLabel, compact = false }: ExpenseDon
             data={items}
             dataKey="amount"
             nameKey="name"
-            innerRadius={compact ? 54 : 62}
-            outerRadius={compact ? 80 : 92}
-            paddingAngle={2.5}
+            innerRadius={compact ? 58 : 68}
+            outerRadius={compact ? 84 : 98}
+            paddingAngle={3}
+            cornerRadius={5}
             stroke="var(--surface)"
             strokeWidth={2}
           >
@@ -40,10 +41,11 @@ export function ExpenseDonut({ items, centerLabel, compact = false }: ExpenseDon
             contentStyle={{
               backgroundColor: 'var(--chart-tooltip-bg)',
               borderColor: 'var(--chart-tooltip-border)',
-              borderRadius: '0.75rem',
+              borderRadius: '0.875rem',
               color: 'var(--chart-tooltip-text)',
               fontSize: '0.8125rem',
-              boxShadow: '0 10px 25px -5px rgb(0 0 0 / 0.15)',
+              padding: '0.5rem 0.75rem',
+              boxShadow: '0 14px 32px -8px rgb(0 0 0 / 0.18)',
             }}
             itemStyle={{ color: 'var(--chart-tooltip-text)', fontWeight: 600 }}
           />
@@ -51,10 +53,10 @@ export function ExpenseDonut({ items, centerLabel, compact = false }: ExpenseDon
       </ResponsiveContainer>
       {centerLabel && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-          <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400">
+          <span className="text-[11px] font-medium tracking-wide text-[var(--muted)]">
             Tổng chi
           </span>
-          <span className="mt-0.5 max-w-[116px] truncate text-sm font-bold text-stone-900 tabular-nums dark:text-stone-50">
+          <span className="mt-0.5 max-w-[120px] truncate text-sm font-semibold text-[var(--text)] tabular-nums">
             {centerLabel}
           </span>
         </div>

@@ -41,13 +41,13 @@ import { authClient } from '@/lib/auth-client';
 import type { SessionUser } from '@/lib/session';
 
 const CARD_CLASS =
-  'rounded-2xl border border-stone-200/80 bg-white p-5 sm:p-6 card-surface dark:border-stone-800 dark:bg-stone-900';
+  'card-surface rounded-2xl border border-[var(--border)] p-5 sm:p-6';
 
 const INPUT_CLASS =
-  'mt-1.5 min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:min-h-0 sm:py-2 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400';
+  'input-luxury mt-1.5 min-h-11 w-full rounded-xl px-3.5 py-2.5 text-base placeholder:text-[var(--muted)]/70 sm:min-h-10 sm:py-2 sm:text-sm';
 
 const PRIMARY_BUTTON_CLASS =
-  'inline-flex min-h-11 items-center justify-center rounded-xl bg-accent-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-accent-800 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0 sm:py-2 dark:bg-accent-600 dark:hover:bg-accent-500 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900';
+  'btn-luxury-primary inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-10 sm:py-2 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900';
 
 const THEME_META: Record<ThemePreference, { label: string; icon: typeof Sun }> = {
   light: { label: THEME_LABELS.light, icon: Sun },
@@ -56,11 +56,11 @@ const THEME_META: Record<ThemePreference, { label: string; icon: typeof Sun }> =
 };
 
 const ACCENT_META: Record<AccentColor, { label: string; hex: string }> = {
-  emerald: { label: ACCENT_LABELS.emerald, hex: '#059669' },
-  blue: { label: ACCENT_LABELS.blue, hex: '#2563eb' },
-  violet: { label: ACCENT_LABELS.violet, hex: '#7c3aed' },
-  amber: { label: ACCENT_LABELS.amber, hex: '#d97706' },
-  rose: { label: ACCENT_LABELS.rose, hex: '#e11d48' },
+  emerald: { label: ACCENT_LABELS.emerald, hex: '#0f7a53' },
+  blue: { label: ACCENT_LABELS.blue, hex: '#2359c8' },
+  violet: { label: ACCENT_LABELS.violet, hex: '#663ec6' },
+  amber: { label: ACCENT_LABELS.amber, hex: '#ab6214' },
+  rose: { label: ACCENT_LABELS.rose, hex: '#b62a50' },
 };
 
 const DEFAULT_TX_OPTIONS: { value: DefaultTransactionType; label: string }[] = [
@@ -154,18 +154,18 @@ function ProfileCard({ user }: { user: SessionUser }) {
 
   return (
     <section aria-labelledby="settings-profile-heading" className={CARD_CLASS}>
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300">
+      <div className="flex items-start gap-3.5">
+        <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-800 ring-1 ring-accent-200/70 dark:bg-accent-950/60 dark:text-accent-300 dark:ring-accent-800/50">
           <UserIcon className="h-4 w-4" aria-hidden="true" />
         </span>
         <div>
           <h2
             id="settings-profile-heading"
-            className="text-base font-semibold text-stone-900 dark:text-stone-100"
+            className="text-base font-semibold tracking-tight text-[var(--text)]"
           >
             Hồ sơ cá nhân
           </h2>
-          <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+          <p className="mt-0.5 text-sm text-[var(--muted)]">
             Cập nhật thông tin tài khoản hiển thị trên Monetra.
           </p>
         </div>
@@ -175,7 +175,7 @@ function ProfileCard({ user }: { user: SessionUser }) {
         <div>
           <label
             htmlFor="settings-email"
-            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+            className="block text-sm font-medium text-[var(--text-secondary)]"
           >
             Email
           </label>
@@ -185,14 +185,14 @@ function ProfileCard({ user }: { user: SessionUser }) {
             value={user.email}
             readOnly
             disabled
-            className="mt-1.5 min-h-11 w-full cursor-not-allowed rounded-xl border border-stone-200 bg-stone-100/80 px-3.5 py-2.5 text-base text-stone-500 sm:min-h-0 sm:py-2 sm:text-sm dark:border-stone-800 dark:bg-stone-950/60 dark:text-stone-400"
+            className="mt-1.5 min-h-11 w-full cursor-not-allowed rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)]/80 px-3.5 py-2.5 text-base text-[var(--muted)] sm:min-h-10 sm:py-2 sm:text-sm"
           />
         </div>
 
         <div>
           <label
             htmlFor="settings-display-name"
-            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+            className="block text-sm font-medium text-[var(--text-secondary)]"
           >
             Tên hiển thị
           </label>
@@ -323,18 +323,18 @@ function PasswordCard() {
 
   return (
     <section aria-labelledby="settings-security-heading" className={CARD_CLASS}>
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300">
+      <div className="flex items-start gap-3.5">
+        <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-800 ring-1 ring-accent-200/70 dark:bg-accent-950/60 dark:text-accent-300 dark:ring-accent-800/50">
           <Lock className="h-4 w-4" aria-hidden="true" />
         </span>
         <div>
           <h2
             id="settings-security-heading"
-            className="text-base font-semibold text-stone-900 dark:text-stone-100"
+            className="text-base font-semibold tracking-tight text-[var(--text)]"
           >
             Bảo mật — Đổi mật khẩu
           </h2>
-          <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+          <p className="mt-0.5 text-sm text-[var(--muted)]">
             Sử dụng mật khẩu mạnh tối thiểu 8 ký tự để bảo vệ tài khoản.
           </p>
         </div>
@@ -344,7 +344,7 @@ function PasswordCard() {
         <div>
           <label
             htmlFor="settings-current-password"
-            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+            className="block text-sm font-medium text-[var(--text-secondary)]"
           >
             Mật khẩu hiện tại
           </label>
@@ -365,14 +365,14 @@ function PasswordCard() {
               aria-describedby={
                 fieldErrors.currentPassword ? 'settings-current-password-error' : undefined
               }
-              className="min-h-11 w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-11 pl-3.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:min-h-0 sm:py-2 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
+              className="input-luxury min-h-11 w-full rounded-xl py-2.5 pr-11 pl-3.5 text-base placeholder:text-[var(--muted)]/70 sm:min-h-10 sm:py-2 sm:text-sm"
               placeholder="Nhập mật khẩu hiện tại"
             />
             <button
               type="button"
               onClick={() => setShowCurrent((prev) => !prev)}
               aria-label={showCurrent ? 'Ẩn mật khẩu hiện tại' : 'Hiện mật khẩu hiện tại'}
-              className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-400 transition-colors hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:text-stone-500 dark:hover:text-stone-200 dark:focus-visible:ring-accent-400"
+              className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
             >
               {showCurrent ? (
                 <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -395,7 +395,7 @@ function PasswordCard() {
         <div>
           <label
             htmlFor="settings-new-password"
-            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+            className="block text-sm font-medium text-[var(--text-secondary)]"
           >
             Mật khẩu mới
           </label>
@@ -414,14 +414,14 @@ function PasswordCard() {
               }}
               aria-invalid={Boolean(fieldErrors.newPassword)}
               aria-describedby={fieldErrors.newPassword ? 'settings-new-password-error' : undefined}
-              className="min-h-11 w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-11 pl-3.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:min-h-0 sm:py-2 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
+              className="input-luxury min-h-11 w-full rounded-xl py-2.5 pr-11 pl-3.5 text-base placeholder:text-[var(--muted)]/70 sm:min-h-10 sm:py-2 sm:text-sm"
               placeholder="Ít nhất 8 ký tự"
             />
             <button
               type="button"
               onClick={() => setShowNew((prev) => !prev)}
               aria-label={showNew ? 'Ẩn mật khẩu mới' : 'Hiện mật khẩu mới'}
-              className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-400 transition-colors hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:text-stone-500 dark:hover:text-stone-200 dark:focus-visible:ring-accent-400"
+              className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
             >
               {showNew ? (
                 <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -444,7 +444,7 @@ function PasswordCard() {
         <div>
           <label
             htmlFor="settings-confirm-password"
-            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+            className="block text-sm font-medium text-[var(--text-secondary)]"
           >
             Xác nhận mật khẩu mới
           </label>
@@ -465,14 +465,14 @@ function PasswordCard() {
               aria-describedby={
                 fieldErrors.confirmPassword ? 'settings-confirm-password-error' : undefined
               }
-              className="min-h-11 w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-11 pl-3.5 text-base text-stone-900 placeholder:text-stone-400 transition-colors focus:border-accent-800 focus:outline-none focus:ring-2 focus:ring-accent-700/20 sm:min-h-0 sm:py-2 sm:text-sm dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-accent-400"
+              className="input-luxury min-h-11 w-full rounded-xl py-2.5 pr-11 pl-3.5 text-base placeholder:text-[var(--muted)]/70 sm:min-h-10 sm:py-2 sm:text-sm"
               placeholder="Nhập lại mật khẩu mới"
             />
             <button
               type="button"
               onClick={() => setShowConfirm((prev) => !prev)}
               aria-label={showConfirm ? 'Ẩn xác nhận mật khẩu mới' : 'Hiện xác nhận mật khẩu mới'}
-              className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-stone-400 transition-colors hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:text-stone-500 dark:hover:text-stone-200 dark:focus-visible:ring-accent-400"
+              className="absolute top-1/2 right-1.5 flex h-9 w-9 -translate-y-1/2 touch-manipulation items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
             >
               {showConfirm ? (
                 <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -494,14 +494,14 @@ function PasswordCard() {
 
         <label
           htmlFor="settings-revoke-sessions"
-          className="flex cursor-pointer items-center gap-2.5 text-sm text-stone-700 select-none dark:text-stone-300"
+          className="flex cursor-pointer items-center gap-2.5 text-sm text-[var(--text-secondary)] select-none"
         >
           <input
             id="settings-revoke-sessions"
             type="checkbox"
             checked={revokeOtherSessions}
             onChange={(e) => setRevokeOtherSessions(e.target.checked)}
-            className="h-4 w-4 rounded border-stone-300 accent-accent-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 dark:border-stone-700 dark:bg-stone-950 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900"
+            className="h-4 w-4 rounded border-[var(--border-strong)] accent-accent-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900"
           />
           <span>Đăng xuất khỏi các thiết bị khác</span>
         </label>
@@ -543,18 +543,18 @@ function PersonalizationCard({ wallets }: { wallets: WalletOptionDto[] }) {
 
   return (
     <section aria-labelledby="settings-personalization-heading" className={CARD_CLASS}>
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300">
+      <div className="flex items-start gap-3.5">
+        <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-800 ring-1 ring-accent-200/70 dark:bg-accent-950/60 dark:text-accent-300 dark:ring-accent-800/50">
           <Palette className="h-4 w-4" aria-hidden="true" />
         </span>
         <div>
           <h2
             id="settings-personalization-heading"
-            className="text-base font-semibold text-stone-900 dark:text-stone-100"
+            className="text-base font-semibold tracking-tight text-[var(--text)]"
           >
             Cá nhân hóa
           </h2>
-          <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+          <p className="mt-0.5 text-sm text-[var(--muted)]">
             Tùy chỉnh giao diện, màu nhấn, quyền riêng tư và giá trị mặc định khi ghi chép.
           </p>
         </div>
@@ -563,13 +563,11 @@ function PersonalizationCard({ wallets }: { wallets: WalletOptionDto[] }) {
       <div className="mt-6 space-y-6">
         {/* Theme */}
         <div>
-          <span className="block text-sm font-medium text-stone-700 dark:text-stone-300">
-            Giao diện
-          </span>
+          <span className="block text-sm font-medium text-[var(--text-secondary)]">Giao diện</span>
           <div
             role="group"
             aria-label="Giao diện"
-            className="mt-2 grid grid-cols-3 gap-2 rounded-xl bg-stone-100 p-1 dark:bg-stone-800/90"
+            className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-[var(--surface-subtle)] p-1 ring-1 ring-[var(--border)]"
           >
             {THEME_PREFERENCES.map((value) => {
               const { label, icon: Icon } = THEME_META[value];
@@ -580,10 +578,10 @@ function PersonalizationCard({ wallets }: { wallets: WalletOptionDto[] }) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => void applyPreference({ theme: value })}
-                  className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
+                  className={`inline-flex min-h-10 touch-manipulation items-center justify-center gap-1.5 rounded-[9px] px-3 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
                     active
-                      ? 'bg-white text-stone-900 shadow-xs dark:bg-stone-950 dark:text-stone-100'
-                      : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
+                      ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-xs ring-1 ring-[var(--border)]'
+                      : 'text-[var(--muted)] hover:text-[var(--text)]'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -596,9 +594,7 @@ function PersonalizationCard({ wallets }: { wallets: WalletOptionDto[] }) {
 
         {/* Accent Color */}
         <div>
-          <span className="block text-sm font-medium text-stone-700 dark:text-stone-300">
-            Màu nhấn
-          </span>
+          <span className="block text-sm font-medium text-[var(--text-secondary)]">Màu nhấn</span>
           <div
             role="group"
             aria-label="Màu nhấn"
@@ -613,14 +609,14 @@ function PersonalizationCard({ wallets }: { wallets: WalletOptionDto[] }) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => void applyPreference({ accentColor: value })}
-                  className={`flex min-h-11 touch-manipulation items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
+                  className={`flex min-h-11 touch-manipulation items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
                     active
-                      ? 'border-accent-700 bg-accent-50/70 text-stone-900 ring-1 ring-accent-700/30 dark:border-accent-400 dark:bg-accent-950/40 dark:text-stone-100 dark:ring-accent-400/30'
-                      : 'border-stone-200 bg-white text-stone-700 hover:border-stone-300 hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-950/60 dark:text-stone-300 dark:hover:border-stone-700 dark:hover:bg-stone-900'
+                      ? 'border-accent-700 bg-accent-50/80 text-[var(--text)] ring-1 ring-accent-700/25 dark:border-accent-400 dark:bg-accent-950/50 dark:ring-accent-400/30'
+                      : 'border-[var(--border)] bg-[var(--surface-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text)]'
                   }`}
                 >
                   <span
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white shadow-xs"
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white shadow-xs ring-2 ring-white/40 dark:ring-black/30"
                     style={{ backgroundColor: hex }}
                     aria-hidden="true"
                   >
@@ -633,16 +629,16 @@ function PersonalizationCard({ wallets }: { wallets: WalletOptionDto[] }) {
           </div>
         </div>
 
-        {/* Privacy Mode */}
-        <div className="flex items-start justify-between gap-4 rounded-xl border border-stone-200/80 bg-stone-50/60 p-4 dark:border-stone-800 dark:bg-stone-950/50">
+        {/* Privacy Mode — iOS-style tactile switch */}
+        <div className="flex items-start justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)]/65 p-4">
           <div className="space-y-1">
             <p
               id="settings-privacy-label"
-              className="text-sm font-medium text-stone-900 dark:text-stone-100"
+              className="text-sm font-medium text-[var(--text)]"
             >
               Ẩn số dư mặc định khi mở ứng dụng
             </p>
-            <p id="settings-privacy-desc" className="text-xs text-stone-500 dark:text-stone-400">
+            <p id="settings-privacy-desc" className="text-xs leading-relaxed text-[var(--muted)]">
               Tự động che tổng số dư và số dư từng ví trên Tổng quan và trang Ví khi bạn mở ứng
               dụng.
             </p>
@@ -658,15 +654,15 @@ function PersonalizationCard({ wallets }: { wallets: WalletOptionDto[] }) {
                 hideBalancesByDefault: !preferences.hideBalancesByDefault,
               })
             }
-            className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900 ${
+            className={`relative mt-0.5 inline-flex h-7 w-12 shrink-0 cursor-pointer touch-manipulation items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900 ${
               preferences.hideBalancesByDefault
-                ? 'bg-accent-700 dark:bg-accent-600'
-                : 'bg-stone-300 dark:bg-stone-700'
+                ? 'bg-accent-800 dark:bg-accent-500'
+                : 'bg-[var(--border-strong)]'
             }`}
           >
             <span
               aria-hidden="true"
-              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
                 preferences.hideBalancesByDefault ? 'translate-x-6' : 'translate-x-1'
               }`}
             />
@@ -677,7 +673,7 @@ function PersonalizationCard({ wallets }: { wallets: WalletOptionDto[] }) {
         <div>
           <label
             htmlFor="settings-default-wallet"
-            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+            className="block text-sm font-medium text-[var(--text-secondary)]"
           >
             Ví mặc định khi thêm giao dịch
           </label>
@@ -701,13 +697,13 @@ function PersonalizationCard({ wallets }: { wallets: WalletOptionDto[] }) {
 
         {/* Default Transaction Type */}
         <div>
-          <span className="block text-sm font-medium text-stone-700 dark:text-stone-300">
+          <span className="block text-sm font-medium text-[var(--text-secondary)]">
             Loại giao dịch mặc định
           </span>
           <div
             role="group"
             aria-label="Loại giao dịch mặc định"
-            className="mt-2 grid grid-cols-2 gap-2 rounded-xl bg-stone-100 p-1 dark:bg-stone-800/90"
+            className="mt-2 grid grid-cols-2 gap-1 rounded-xl bg-[var(--surface-subtle)] p-1 ring-1 ring-[var(--border)]"
           >
             {DEFAULT_TX_OPTIONS.map((opt) => {
               const active = preferences.defaultTransactionType === opt.value;
@@ -717,10 +713,10 @@ function PersonalizationCard({ wallets }: { wallets: WalletOptionDto[] }) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => void applyPreference({ defaultTransactionType: opt.value })}
-                  className={`min-h-10 rounded-lg px-3 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
+                  className={`min-h-10 touch-manipulation rounded-[9px] px-3 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400 ${
                     active
-                      ? 'bg-white text-stone-900 shadow-xs dark:bg-stone-950 dark:text-stone-100'
-                      : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
+                      ? 'bg-[var(--surface-elevated)] text-[var(--text)] shadow-xs ring-1 ring-[var(--border)]'
+                      : 'text-[var(--muted)] hover:text-[var(--text)]'
                   }`}
                 >
                   {opt.label}
@@ -766,20 +762,23 @@ function AccountDeletionCard({ accountId }: { accountId: string }) {
   }
 
   return (
-    <section aria-labelledby="settings-delete-account-heading" className={CARD_CLASS}>
+    <section
+      aria-labelledby="settings-delete-account-heading"
+      className="card-surface rounded-2xl border border-rose-200/80 p-5 sm:p-6 dark:border-rose-900/50"
+    >
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+        <div className="flex items-start gap-3.5">
+          <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700 ring-1 ring-rose-600/15 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-400/20">
             <Trash2 className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
             <h2
               id="settings-delete-account-heading"
-              className="text-base font-semibold text-stone-900 dark:text-stone-100"
+              className="text-base font-semibold tracking-tight text-[var(--text)]"
             >
               Xóa tài khoản
             </h2>
-            <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
+            <p className="mt-0.5 text-sm text-[var(--muted)]">
               Xóa vĩnh viễn tài khoản và dữ liệu của bạn.
             </p>
           </div>
@@ -787,7 +786,7 @@ function AccountDeletionCard({ accountId }: { accountId: string }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 sm:min-h-0 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/50"
+          className="inline-flex min-h-11 touch-manipulation items-center justify-center rounded-xl border border-rose-200/90 bg-rose-50/70 px-4 py-2 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-100 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 sm:min-h-10 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
         >
           Xóa tài khoản
         </button>
@@ -806,9 +805,9 @@ function AccountDeletionCard({ accountId }: { accountId: string }) {
         <div className="mt-4">
           <label
             htmlFor="settings-delete-account-confirmation"
-            className="block text-sm font-medium text-stone-700 dark:text-stone-300"
+            className="block text-sm font-medium text-[var(--text-secondary)]"
           >
-            Nhập <code className="font-semibold">{ACCOUNT_DELETION_CONFIRMATION}</code> để xác nhận
+            Nhập <code className="font-semibold text-[var(--text)]">{ACCOUNT_DELETION_CONFIRMATION}</code> để xác nhận
           </label>
           <input
             id="settings-delete-account-confirmation"
@@ -837,25 +836,25 @@ function AccountDeletionCard({ accountId }: { accountId: string }) {
 
 export function SettingsView({ user, wallets }: { user: SessionUser; wallets: WalletOptionDto[] }) {
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6 lg:space-y-7">
       <header>
-        <h1 className="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-50">
+        <h1 className="font-editorial text-[1.875rem] leading-[1.12] font-medium text-[var(--text)] sm:text-[2.25rem]">
           Cài đặt
         </h1>
-        <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+        <p className="mt-1 text-sm text-[var(--muted)]">
           Quản lý hồ sơ, bảo mật và tùy chỉnh trải nghiệm Monetra
         </p>
       </header>
 
-      <div className="space-y-6">
+      <div className="space-y-5">
         <ProfileCard user={user} />
         <PasswordCard />
         <PersonalizationCard wallets={wallets} />
         <AccountDeletionCard key={user.id} accountId={user.id} />
       </div>
 
-      <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-2 pb-4 text-xs text-stone-500 dark:text-stone-400">
-        <span className="font-medium text-stone-600 dark:text-stone-300">{APP_META.name}</span>
+      <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-2 pb-4 text-xs text-[var(--muted)]">
+        <span className="font-medium text-[var(--text-secondary)]">{APP_META.name}</span>
         <span aria-hidden="true">·</span>
         <span className="tabular-nums">{APP_META.version}</span>
         <span aria-hidden="true">·</span>
