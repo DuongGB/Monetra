@@ -219,6 +219,114 @@ body {
   background-size: 48px 48px;
 }
 
+.holiday-decoration {
+  --holiday-ink: #ffdfa0;
+  --holiday-trim: #ffb79f;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at top right,
+    color-mix(in srgb, var(--holiday-ink) 11%, transparent),
+    transparent 65%
+  );
+}
+
+.holiday-decoration[data-holiday='mid-autumn'] {
+  --holiday-ink: #ffe29a;
+  --holiday-trim: #e8f2fb;
+}
+
+.holiday-decoration[data-holiday='halloween'] {
+  --holiday-ink: #ffc17d;
+  --holiday-trim: #ffe7bc;
+}
+
+.holiday-decoration[data-holiday='christmas'] {
+  --holiday-ink: #dcfce7;
+  --holiday-trim: #ffd8b3;
+}
+
+.holiday-decoration-art {
+  position: absolute;
+  top: var(--holiday-art-top, 48%);
+  right: -1rem;
+  width: min(64%, var(--holiday-art-size, 15rem));
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  color: var(--holiday-ink);
+  opacity: 0.38;
+  mask-image: linear-gradient(to right, transparent, black 30%);
+}
+
+.holiday-decoration-medallion {
+  position: absolute;
+  inset: 16%;
+  display: grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  outline: 1px dashed color-mix(in srgb, currentColor 65%, transparent);
+  outline-offset: 0.5rem;
+}
+
+.holiday-decoration-medallion::before {
+  position: absolute;
+  inset: 8%;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 50%;
+  content: '';
+}
+
+.holiday-decoration-medallion > svg {
+  width: 53%;
+  height: 53%;
+}
+
+.holiday-decoration[data-holiday='mid-autumn'] .holiday-decoration-medallion::after {
+  position: absolute;
+  top: 74%;
+  width: 8%;
+  height: 18%;
+  background: linear-gradient(currentColor, currentColor) top center / 1px 50% no-repeat,
+    repeating-linear-gradient(to right, currentColor 0 1px, transparent 1px 3px) bottom / 100% 50% no-repeat;
+  content: '';
+}
+
+.holiday-decoration-lower,
+.holiday-decoration-upper,
+.holiday-decoration-sparkle {
+  position: absolute;
+  color: var(--holiday-trim);
+}
+
+.holiday-decoration-lower {
+  bottom: 8%;
+  left: 5%;
+  width: 20%;
+  height: 20%;
+  transform: rotate(-17deg);
+}
+
+.holiday-decoration-upper {
+  top: 7%;
+  left: 21%;
+  width: 12%;
+  height: 12%;
+  transform: rotate(12deg);
+}
+
+.holiday-decoration-sparkle {
+  top: 36%;
+  left: 5%;
+  width: 8%;
+  height: 8%;
+}
+
+@media (forced-colors: active) {
+  .holiday-decoration {
+    display: none;
+  }
+}
+
 ::selection {
   background-color: var(--selection-bg);
   color: inherit;

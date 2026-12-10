@@ -1,4 +1,10 @@
-const REQUIRED = ['DATABASE_URL', 'DATABASE_URL_UNPOOLED', 'BETTER_AUTH_URL', 'ALLOWED_EMAILS'];
+const REQUIRED = [
+  'DATABASE_URL',
+  'DATABASE_URL_UNPOOLED',
+  'BETTER_AUTH_URL',
+  'GMAIL_USER',
+  'GMAIL_APP_PASSWORD',
+];
 
 /**
  * @param {Record<string, string | undefined>} env
@@ -21,9 +27,14 @@ export function validateDeployEnv(env) {
     errors.push('BETTER_AUTH_URL must start with https://');
   }
 
-  const emails = value('ALLOWED_EMAILS');
-  if (emails && emails.split(',').every((e) => !e.trim())) {
-    errors.push('ALLOWED_EMAILS must contain at least one email');
+  const sender = value('GMAIL_USER');
+  if (sender && !/^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/.test(sender)) {
+    errors.push('GMAIL_USER must be an email address');
+  }
+
+  const appPassword = value('GMAIL_APP_PASSWORD').replace(/\s/g, '');
+  if (appPassword && appPassword.length !== 16) {
+    errors.push('GMAIL_APP_PASSWORD must be 16 characters, ignoring spaces');
   }
 
   return errors;

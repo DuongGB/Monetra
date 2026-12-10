@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { BalanceAmount, PrivacyToggleButton } from '@/components/balance-amount';
 import { EmptyState } from '@/components/empty-state';
+import { HeroDecoration } from '@/components/hero-decoration';
 import { DynamicExpenseDonut } from '@/features/reports/components/dynamic-charts';
 import { getDashboardSummary } from '@/features/reports/service';
 import { RecentTransactionsList } from '@/features/transactions/components/recent-transactions-list';
@@ -73,7 +74,7 @@ export default async function DashboardPage() {
           }}
           className="relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-accent-900/15 p-5 text-white shadow-lg shadow-accent-950/10 sm:p-6 lg:col-span-7 dark:border-accent-500/20"
         >
-          <div aria-hidden="true" className="hero-grid-overlay pointer-events-none absolute inset-0" />
+          <HeroDecoration />
 
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">

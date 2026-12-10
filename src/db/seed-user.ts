@@ -1,4 +1,4 @@
-import { db } from '@/db';
+import { db, type Db } from '@/db';
 import { categories, wallets } from '@/db/schema';
 
 const DEFAULT_EXPENSE_CATEGORIES = [
@@ -22,24 +22,27 @@ const DEFAULT_INCOME_CATEGORIES = [
   { name: 'Khác', icon: 'wallet', color: '#64748b' },
 ] as const;
 
-export async function seedDefaultUserData(userId: string): Promise<void> {
-  await db.transaction(async (tx) => {
-    await tx
-      .insert(wallets)
-      .values({
-        userId,
-        name: 'Tiền mặt',
-        type: 'cash',
-        openingBalance: 0,
-      })
-      .onConflictDoNothing();
+export async function seedDefaultUserData(
+  userId: string,
+  transaction?: Pick<Db, 'insert'>,
+): Promise<void> {
+  if (!transaction) return db.transaction((tx) => seedDefaultUserData(userId, tx));
 
-    await tx
-      .insert(categories)
-      .values([
-        ...DEFAULT_EXPENSE_CATEGORIES.map((c) => ({ ...c, userId, kind: 'expense' as const })),
-        ...DEFAULT_INCOME_CATEGORIES.map((c) => ({ ...c, userId, kind: 'income' as const })),
-      ])
-      .onConflictDoNothing();
-  });
+  await transaction
+    .insert(wallets)
+    .values({
+      userId,
+      name: 'Tiền mặt',
+      type: 'cash',
+      openingBalance: 0,
+    })
+    .onConflictDoNothing();
+
+  await transaction
+    .insert(categories)
+    .values([
+      ...DEFAULT_EXPENSE_CATEGORIES.map((c) => ({ ...c, userId, kind: 'expense' as const })),
+      ...DEFAULT_INCOME_CATEGORIES.map((c) => ({ ...c, userId, kind: 'income' as const })),
+    ])
+    .onConflictDoNothing();
 }

@@ -36,6 +36,20 @@
       "when": 1796716952909,
       "tag": "0004_lyrical_star_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796807401118,
+      "tag": "0005_public_registration",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796809875813,
+      "tag": "0006_registration_delivery_digest",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,17 @@
-import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { expect, type Page, test } from '@playwright/test';
+import { eq, inArray } from 'drizzle-orm';
+import type { Db } from '../../src/db';
+import {
+  account,
+  categories,
+  session,
+  transactions,
+  user,
+  userPreferences,
+  wallets,
+} from '../../src/db/schema';
+import { register, requireRegistrationTestSecret } from './register';
 
 test('user profile, personalization preferences, password change, and sign-in flow', async ({
   page,
@@ -13,13 +26,7 @@ test('user profile, personalization preferences, password change, and sign-in fl
     );
 
   // 1. Register a fresh user
-  await page.goto('/register');
-  await page.getByLabel('Tên hiển thị', { exact: true }).fill('Người Dùng Ban Đầu');
-  await page.getByLabel('Email', { exact: true }).fill(email);
-  await page.getByLabel('Mật khẩu', { exact: true }).fill(initialPassword);
-  await page.getByRole('button', { name: 'Đăng ký' }).click();
-
-  await expect(page).toHaveURL('/');
+  await register(page, email, 'Người Dùng Ban Đầu', initialPassword);
 
   // 2. Navigate to /settings and update display name
   await page.goto('/settings');
@@ -32,7 +39,7 @@ test('user profile, personalization preferences, password change, and sign-in fl
 
   // 3. Select Dark theme ('Tối') and verify .dark persists across reload
   const darkThemeButton = page
-    .getByRole('group', { name: 'Giao diện' })
+    .getByRole('group', { name: 'Giao diện', exact: true })
     .getByRole('button', { name: 'Tối', exact: true });
   await Promise.all([waitForPreferencesSave(), darkThemeButton.click()]);
   await expect(darkThemeButton).toHaveAttribute('aria-pressed', 'true');
@@ -125,3 +132,207 @@ test('user profile, personalization preferences, password change, and sign-in fl
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
   await expect(page).toHaveURL('/');
 });
+
+const deletionTest = test.extend<{
+  deletion: { db: Db; email: string; otherEmail: string; otherDevice: Page };
+}>({
+  deletion: async ({ browser, baseURL }, runTest) => {
+    requireRegistrationTestSecret();
+    const { db } = await import('../../src/db');
+    const id = randomUUID();
+    const email = `e2e-delete-${id}@example.com`;
+    const otherEmail = `e2e-delete-other-${id}@example.com`;
+    const otherDevice = await browser.newPage({ baseURL });
+    try {
+      await runTest({ db, email, otherEmail, otherDevice });
+    } finally {
+      try {
+        const fixtureUsers = db
+          .select({ id: user.id })
+          .from(user)
+          .where(inArray(user.email, [email, otherEmail]));
+        await db.delete(transactions).where(inArray(transactions.userId, fixtureUsers));
+        await db.delete(user).where(inArray(user.email, [email, otherEmail]));
+      } finally {
+        await otherDevice.close();
+      }
+    }
+  },
+});
+
+deletionTest(
+  'account deletion requires confirmation and removes only the signed-in account',
+  async ({ page, deletion }) => {
+    const { db, email, otherEmail, otherDevice } = deletion;
+    const password = 'password123';
+    await register(page, email, 'Tài khoản thử nghiệm', password);
+
+    const [owner] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
+    if (!owner) throw new Error('Registration did not create the test account');
+    const otherId = `other-${owner.id}`;
+    await db.insert(user).values({ id: otherId, email: otherEmail, name: 'Other account' });
+    const [source, destination, otherWallet] = await db
+      .insert(wallets)
+      .values([
+        { userId: owner.id, name: 'Source', type: 'cash' },
+        { userId: owner.id, name: 'Destination', type: 'bank' },
+        { userId: otherId, name: 'Other wallet', type: 'cash' },
+      ])
+      .returning({ id: wallets.id });
+    const [expense, income, otherCategory] = await db
+      .insert(categories)
+      .values([
+        { userId: owner.id, name: 'Expense', kind: 'expense', icon: 'circle', color: '#000000' },
+        { userId: owner.id, name: 'Income', kind: 'income', icon: 'circle', color: '#000000' },
+        {
+          userId: otherId,
+          name: 'Other expense',
+          kind: 'expense',
+          icon: 'circle',
+          color: '#000000',
+        },
+      ])
+      .returning({ id: categories.id });
+    if (!source || !destination || !otherWallet || !expense || !income || !otherCategory) {
+      throw new Error('Could not create the account deletion fixtures');
+    }
+    const occurredAt = new Date();
+    const otherTransactions = () =>
+      db.select({ id: transactions.id }).from(transactions).where(eq(transactions.userId, otherId));
+    const [, , , otherTransaction] = await db
+      .insert(transactions)
+      .values([
+        {
+          userId: owner.id,
+          walletId: source.id,
+          categoryId: expense.id,
+          type: 'expense',
+          amount: 100,
+          occurredAt,
+        },
+        {
+          userId: owner.id,
+          walletId: source.id,
+          categoryId: income.id,
+          type: 'income',
+          amount: 500,
+          occurredAt,
+        },
+        {
+          userId: owner.id,
+          walletId: source.id,
+          toWalletId: destination.id,
+          type: 'transfer',
+          amount: 200,
+          occurredAt,
+        },
+        {
+          userId: otherId,
+          walletId: otherWallet.id,
+          categoryId: otherCategory.id,
+          type: 'expense',
+          amount: 300,
+          occurredAt,
+        },
+      ])
+      .returning({ id: transactions.id });
+    await db
+      .insert(userPreferences)
+      .values({ userId: owner.id, defaultWalletId: source.id })
+      .onConflictDoUpdate({ target: userPreferences.userId, set: { defaultWalletId: source.id } });
+
+    await otherDevice.goto('/login');
+    await otherDevice.getByLabel('Email', { exact: true }).fill(email);
+    await otherDevice.getByLabel('Mật khẩu', { exact: true }).fill(password);
+    await otherDevice.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await expect(otherDevice).toHaveURL('/');
+
+    await page.goto('/settings');
+    const trigger = page.getByRole('button', { name: 'Xóa tài khoản', exact: true });
+    const dialog = page.getByRole('alertdialog');
+    const confirmation = dialog.getByRole('textbox');
+    const confirm = dialog.getByRole('button', { name: 'Xóa tài khoản', exact: true });
+    await trigger.click();
+    await expect(confirm).toBeDisabled();
+    await confirmation.fill('DELETE');
+    await expect(confirm).toBeDisabled();
+    await confirmation.fill('delete');
+    await expect(confirm).toBeEnabled();
+    await dialog.getByRole('button', { name: 'Hủy', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    expect(
+      await db.select().from(transactions).where(eq(transactions.userId, owner.id)),
+    ).toHaveLength(3);
+
+    await trigger.click();
+    await expect(confirmation).toHaveValue('');
+    await confirmation.fill('delete');
+    await confirm.click();
+    await expect(page).toHaveURL('/login');
+    await otherDevice.goto('/settings');
+    await expect(otherDevice).toHaveURL('/login');
+
+    expect(
+      await db
+        .select({ id: user.id })
+        .from(user)
+        .where(inArray(user.id, [owner.id, otherId])),
+    ).toEqual([{ id: otherId }]);
+    expect(await db.select().from(transactions).where(eq(transactions.userId, owner.id))).toEqual(
+      [],
+    );
+    expect(await db.select().from(wallets).where(eq(wallets.userId, owner.id))).toEqual([]);
+    expect(await db.select().from(categories).where(eq(categories.userId, owner.id))).toEqual([]);
+    expect(
+      await db.select().from(userPreferences).where(eq(userPreferences.userId, owner.id)),
+    ).toEqual([]);
+    expect(await db.select().from(account).where(eq(account.userId, owner.id))).toEqual([]);
+    expect(await db.select().from(session).where(eq(session.userId, owner.id))).toEqual([]);
+    expect(await otherTransactions()).toEqual([otherTransaction]);
+  },
+);
+
+deletionTest(
+  'a stale account confirmation preserves both accounts and keeps keyboard focus in the dialog',
+  async ({ page, deletion }) => {
+    const { db, email, otherEmail, otherDevice } = deletion;
+    await register(page, email, 'Tài khoản ban đầu', 'password123');
+    await register(otherDevice, otherEmail, 'Tài khoản đang đăng nhập', 'password123');
+
+    await page.goto('/settings');
+    await page.getByRole('button', { name: 'Xóa tài khoản', exact: true }).click();
+    const dialog = page.getByRole('alertdialog');
+    await dialog.getByRole('textbox').fill('delete');
+
+    // Changing accounts in another tab replaces the shared session cookie.
+    await page.context().addCookies(await otherDevice.context().cookies());
+
+    const resumeRequest = Promise.withResolvers<void>();
+    await page.route('**/settings', async (route) => {
+      if (route.request().method() === 'POST') await resumeRequest.promise;
+      await route.continue();
+    });
+
+    try {
+      await dialog.getByRole('button', { name: 'Xóa tài khoản', exact: true }).click();
+      await expect(dialog.getByRole('textbox')).toBeDisabled();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(
+        true,
+      );
+    } finally {
+      resumeRequest.resolve();
+    }
+
+    await expect(dialog.getByRole('alert')).toHaveText(
+      'Tài khoản đăng nhập đã thay đổi. Vui lòng tải lại Cài đặt.',
+    );
+    await expect(dialog.getByRole('button', { name: 'Hủy', exact: true })).toBeFocused();
+    const remaining = await db
+      .select({ email: user.email })
+      .from(user)
+      .where(inArray(user.email, [email, otherEmail]));
+    expect(remaining).toHaveLength(2);
+  },
+);

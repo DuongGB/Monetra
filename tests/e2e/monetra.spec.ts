@@ -1,15 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { register } from './register';
 
-test('register, manage wallets, record income/expense/transfer, and verify reports', async ({ page }) => {
+test('register, manage wallets, record income/expense/transfer, and verify reports', async ({
+  page,
+}) => {
   const email = `e2e-${Date.now()}@example.com`;
 
-  await page.goto('/register');
-  await page.getByLabel('Tên hiển thị', { exact: true }).fill('Người Dùng Test');
-  await page.getByLabel('Email', { exact: true }).fill(email);
-  await page.getByLabel('Mật khẩu', { exact: true }).fill('password123');
-  await page.getByRole('button', { name: 'Đăng ký' }).click();
-
-  await expect(page).toHaveURL('/');
+  await register(page, email, 'Người Dùng Test', 'password123');
   await expect(page.getByText('Tổng quan').first()).toBeVisible();
 
   // Create a Bank wallet
@@ -26,7 +23,7 @@ test('register, manage wallets, record income/expense/transfer, and verify repor
     has: page.getByRole('heading', { name: 'Tiền mặt', exact: true }),
   });
   await expect(vcbCard).toBeVisible();
-  await expect(vcbCard.getByText('1.000.000 ₫', { exact: true })).toBeVisible();
+  await expect(vcbCard.getByRole('paragraph').filter({ hasText: /^1\.000\.000 ₫$/ })).toBeVisible();
 
   // Add an expense (50k) from Vietcombank via quick-add button
   await page.getByRole('button', { name: 'Thêm giao dịch' }).first().click();

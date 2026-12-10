@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+export const ACCOUNT_DELETION_CONFIRMATION = 'delete';
+
+export const deleteAccountSchema = z.object({
+  accountId: z.string().min(1),
+  confirmation: z.literal(ACCOUNT_DELETION_CONFIRMATION),
+});
+
 export const THEME_PREFERENCES = ['light', 'dark', 'system'] as const;
 export type ThemePreference = (typeof THEME_PREFERENCES)[number];
 

@@ -68,3 +68,21 @@ export const rateLimit = pgTable('rate_limit', {
   count: integer('count').notNull(),
   lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
 });
+
+export const registrationAttempt = pgTable(
+  'registration_attempt',
+  {
+    emailKey: text('email_key').primaryKey(),
+    deliveryId: text('delivery_id'),
+    codeDigest: text('code_digest'),
+    previousExpiresAt: timestamp('previous_expires_at', { withTimezone: true }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    sends: integer('sends').notNull().default(0),
+    guesses: integer('guesses').notNull().default(0),
+    pendingId: text('pending_id'),
+    reservedAt: timestamp('reserved_at', { withTimezone: true }),
+    retryAt: timestamp('retry_at', { withTimezone: true }),
+    retainUntil: timestamp('retain_until', { withTimezone: true }).notNull(),
+  },
+  (table) => [index('registration_attempt_retain_until_idx').on(table.retainUntil)],
+);

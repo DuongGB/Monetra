@@ -23,6 +23,7 @@ export default async function AuthenticatedLayout({ children }: { children: Reac
   return (
     <UserPreferencesProvider initialPreferences={preferences}>
       <AppShell
+        viewerId={userId}
         wallets={wallets}
         categories={categories}
         defaultWalletId={effectiveDefaultWalletId}

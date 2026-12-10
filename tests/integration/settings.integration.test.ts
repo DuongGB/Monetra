@@ -2,9 +2,14 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import { closeDb, db } from '@/db';
-import { userPreferences } from '@/db/schema';
+import { transactions, user, userPreferences } from '@/db/schema';
+import { deleteUserAccount } from '@/features/settings/repository';
 import { DEFAULT_USER_PREFERENCES } from '@/features/settings/schema';
-import { getUserPreferences, updateUserPreferences } from '@/features/settings/service';
+import {
+  deleteAccount,
+  getUserPreferences,
+  updateUserPreferences,
+} from '@/features/settings/service';
 import { archiveWallet, createWallet, deleteWallet } from '@/features/wallets/service';
 import { createTestUser, resetTestDb } from '../helpers/db';
 
@@ -89,5 +94,76 @@ describe('settings service', () => {
       .limit(1);
     expect(rawRow?.defaultWalletId).toBeNull();
     expect((await getUserPreferences(u1)).defaultWalletId).toBeNull();
+  });
+
+  it('rejects a deletion confirmation for a different signed-in account', async () => {
+    const original = await createTestUser('original');
+    const current = await createTestUser('current');
+
+    await expect(
+      deleteAccount(current, { accountId: original, confirmation: 'delete' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+
+    expect(await db.select({ id: user.id }).from(user).orderBy(user.id)).toEqual([
+      { id: current },
+      { id: original },
+    ]);
+  });
+
+  it.each(['DELETE', 'delete '])(
+    'rejects confirmation %j without deleting the account',
+    async (confirmation) => {
+      const userId = await createTestUser();
+
+      await expect(
+        deleteAccount(userId, { accountId: userId, confirmation }),
+      ).rejects.toBeInstanceOf(ZodError);
+      expect(await db.select({ id: user.id }).from(user).where(eq(user.id, userId))).toEqual([
+        { id: userId },
+      ]);
+    },
+  );
+
+  it('preserves the account and its transactions when an existing reference prevents deletion', async () => {
+    const userId = await createTestUser('owner');
+    const otherId = await createTestUser('other');
+    const source = await createWallet(userId, { name: 'Source', type: 'cash', openingBalance: 0 });
+    const destination = await createWallet(userId, {
+      name: 'Destination',
+      type: 'bank',
+      openingBalance: 0,
+    });
+    const other = await createWallet(otherId, { name: 'Other', type: 'cash', openingBalance: 0 });
+    const occurredAt = new Date();
+    await db.insert(transactions).values([
+      {
+        userId,
+        type: 'transfer',
+        walletId: source.id,
+        toWalletId: destination.id,
+        amount: 100,
+        occurredAt,
+      },
+      {
+        userId: otherId,
+        type: 'transfer',
+        walletId: other.id,
+        toWalletId: source.id,
+        amount: 100,
+        occurredAt,
+      },
+    ]);
+
+    await expect(deleteUserAccount(userId)).rejects.toMatchObject({ cause: { code: '23503' } });
+
+    expect(await db.select({ id: user.id }).from(user).where(eq(user.id, userId))).toEqual([
+      { id: userId },
+    ]);
+    expect(
+      await db.select().from(transactions).where(eq(transactions.userId, userId)),
+    ).toHaveLength(1);
+    expect(
+      await db.select().from(transactions).where(eq(transactions.userId, otherId)),
+    ).toHaveLength(1);
   });
 });

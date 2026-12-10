@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertTriangle, Archive } from 'lucide-react';
-import { useEffect, useId, useRef } from 'react';
+import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 interface AlertDialogProps {
@@ -14,10 +14,12 @@ interface AlertDialogProps {
   cancelLabel?: string;
   variant?: 'danger' | 'warning';
   pending?: boolean;
+  confirmDisabled?: boolean;
+  children?: ReactNode;
 }
 
 const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'button:not([disabled]), input:not([disabled]):not([type="hidden"]), [tabindex]:not([tabindex="-1"])';
 
 export function AlertDialog({
   open,
@@ -29,6 +31,8 @@ export function AlertDialog({
   cancelLabel = 'Hủy',
   variant = 'danger',
   pending = false,
+  confirmDisabled = false,
+  children,
 }: AlertDialogProps) {
   const titleId = useId();
   const descriptionId = useId();
@@ -57,20 +61,23 @@ export function AlertDialog({
         onCloseRef.current();
         return;
       }
-      if (e.key === 'Tab' && panelRef.current) {
-        const focusables = Array.from(
-          panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-        );
-        if (focusables.length === 0) return;
-        const first = focusables[0]!;
-        const last = focusables[focusables.length - 1]!;
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
+      const panel = panelRef.current;
+      if (e.key !== 'Tab' || !panel) return;
+
+      const focusables = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+      const first = focusables[0];
+      const last = focusables.at(-1);
+      if (!first || !last) {
+        e.preventDefault();
+        panel.focus();
+        return;
+      }
+
+      const active = document.activeElement;
+      const boundary = e.shiftKey ? first : last;
+      if (active === boundary || !focusables.some((element) => element === active)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
       }
     }
 
@@ -82,6 +89,15 @@ export function AlertDialog({
       previouslyFocused?.focus();
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (pending) {
+      panelRef.current?.focus();
+    } else if (document.activeElement === panelRef.current) {
+      cancelBtnRef.current?.focus();
+    }
+  }, [open, pending]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -103,6 +119,7 @@ export function AlertDialog({
     >
       <div
         ref={panelRef}
+        tabIndex={-1}
         className="animate-dialog-in w-full max-w-sm rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl dark:border-stone-800 dark:bg-stone-900"
       >
         <div className="flex items-start gap-3.5">
@@ -128,6 +145,8 @@ export function AlertDialog({
           </div>
         </div>
 
+        {children}
+
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             ref={cancelBtnRef}
@@ -140,7 +159,7 @@ export function AlertDialog({
           </button>
           <button
             type="button"
-            disabled={pending}
+            disabled={pending || confirmDisabled}
             onClick={onConfirm}
             className={`inline-flex min-h-11 touch-manipulation items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium text-white transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 disabled:opacity-60 sm:min-h-0 sm:py-2 ${
               isDanger
