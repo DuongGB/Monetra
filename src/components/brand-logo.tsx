@@ -1,32 +1,38 @@
+import Image from 'next/image';
+import ribbon from '@/app/icon.png';
+import wordmark from '@/assets/monetra-wordmark.png';
+
 interface BrandLogoProps {
   size?: 'sm' | 'md';
   inverted?: boolean;
 }
 
 export function BrandLogo({ size = 'md', inverted = false }: BrandLogoProps) {
-  const iconClass = size === 'sm' ? 'h-7 w-7 rounded-lg' : 'h-8 w-8 rounded-xl';
+  const heightClass = size === 'sm' ? 'h-7' : 'h-8';
+  const ribbonClass = size === 'sm' ? 'size-7 rounded-lg' : 'size-8 rounded-xl';
+  const wordmarkClass = size === 'sm' ? 'w-26' : 'w-30';
   const textClass = size === 'sm' ? 'text-lg' : 'text-[1.25rem]';
 
   return (
-    <span className="inline-flex items-center gap-2.5">
+    <span className={`inline-flex ${heightClass} items-center align-middle`}>
+      {!inverted && (
+        <Image
+          src={wordmark}
+          alt="Monetra"
+          className={`${wordmarkClass} h-auto dark:hidden`}
+          unoptimized
+        />
+      )}
       <span
-        className={`inline-flex ${iconClass} items-center justify-center shadow-xs ${
-          inverted
-            ? 'bg-white/15 text-white ring-1 ring-white/20'
-            : 'bg-accent-900 text-white dark:bg-accent-500 dark:text-stone-950'
-        }`}
-        aria-hidden="true"
+        className={`${inverted ? 'inline-flex' : 'hidden dark:inline-flex'} items-center gap-2 text-white`}
       >
-        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <path d="M4.5 18V6.5l7.5 7 7.5-7V18" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </span>
-      <span
-        className={`${textClass} font-bold tracking-tight ${
-          inverted ? 'text-white' : 'text-stone-900 dark:text-stone-50'
-        }`}
-      >
-        Monetra
+        <Image
+          src={ribbon}
+          alt=""
+          className={`${ribbonClass} ${inverted ? 'bg-white p-0.5' : ''}`}
+          unoptimized
+        />
+        <span className={`${textClass} font-bold tracking-tight`}>Monetra</span>
       </span>
     </span>
   );
