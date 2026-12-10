@@ -6,3 +6,4 @@ export const registrationSchema = z.discriminatedUnion('platform', [
 ]);
 export const registrationIdSchema = z.string().uuid();
 export const notificationSettingsSchema = z.object({ hideAmounts: z.boolean() }).strict();
+export const reconcileRegistrationSchema = z.object({ registrationId: registrationIdSchema, revision: z.number().int().positive(), subscription: registrationSchema }).strict();

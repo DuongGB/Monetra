@@ -34,7 +34,7 @@ import type { WalletOptionDto } from '@/features/wallets/schema';
 import { clearAccentVariables, getAccentShadeStyleVars } from '@/lib/accent-palettes';
 import { APP_META } from '@/lib/app-meta';
 import { authClient } from '@/lib/auth-client';
-import { bindNotificationAccount, getNotificationDeviceClient, markNotificationAccountReady, prepareNotificationSignOut } from '@/features/notifications/client';
+import { bindNotificationAccount, reconcileNotificationAccount, prepareNotificationSignOut } from '@/features/notifications/client';
 
 interface AppShellProps {
   viewerId: string;
@@ -126,7 +126,7 @@ export function AppShell({
 
   useEffect(() => {
     bindNotificationAccount(viewerId);
-    const reconcile = () => { void getNotificationDeviceClient().getStatus().then(markNotificationAccountReady).catch(() => {}); };
+    const reconcile = () => { void reconcileNotificationAccount().catch(() => {}); };
     reconcile();
     window.addEventListener('focus', reconcile);
     window.addEventListener('monetra-native-ready', reconcile);

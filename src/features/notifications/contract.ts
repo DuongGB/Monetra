@@ -11,5 +11,5 @@ export type RegistrationInput =
 export type RegistrationDto = { id: string; platform: 'web' | 'expo'; active: boolean; revision: number };
 export type NotificationSettings = { hideAmounts: boolean; webPushPublicKey: string | null; nativeAvailable: boolean };
 export type DeviceStatus = 'unsupported' | 'prompt' | 'denied' | 'disabled' | 'enabled' | 'unavailable';
-export type NativeRequest = { channel: 'monetra-notifications'; requestId: string; action: 'status' | 'enable' | 'disable' | 'account-ready'; nonce?: string };
-export type NativeResponse = { channel: 'monetra-notifications'; requestId: string; status: DeviceStatus; token?: string; os?: 'android' | 'ios'; error?: string };
+export type NativeRequest = { channel: 'monetra-notifications'; requestId: string; action: 'status' | 'binding' | 'registered' | 'enable' | 'disable' | 'account-ready'; nonce?: string; token?: string };
+export type NativeResponse = { channel: 'monetra-notifications'; requestId: string; status: DeviceStatus; token?: string; cleanupToken?: string; os?: 'android' | 'ios'; error?: string };

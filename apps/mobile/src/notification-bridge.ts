@@ -1,10 +1,11 @@
-export type NotificationBridgeRequest = { channel: 'monetra-notifications'; requestId: string; action: 'status' | 'enable' | 'disable' | 'account-ready'; nonce?: string };
+export type NotificationBridgeRequest = { channel: 'monetra-notifications'; requestId: string; action: 'status' | 'binding' | 'registered' | 'enable' | 'disable' | 'account-ready'; nonce?: string; token?: string };
 export function parseNotificationRequest(raw: string, currentUrl: string, trustedOrigin: string, nonce?: string): NotificationBridgeRequest | null {
   if (raw.length > 4096) return null;
   try {
     if (new URL(currentUrl).origin !== trustedOrigin) return null;
     const value = JSON.parse(raw);
-    if (!value || value.channel !== 'monetra-notifications' || typeof value.requestId !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(value.requestId) || !['status', 'enable', 'disable', 'account-ready'].includes(value.action) || Object.keys(value).some(k => !['channel', 'requestId', 'action', 'nonce'].includes(k)) || (nonce !== undefined && value.nonce !== nonce)) return null;
+    if (!value || value.channel !== 'monetra-notifications' || typeof value.requestId !== 'string' || !/^[a-zA-Z0-9-]{1,80}$/.test(value.requestId) || !['status', 'binding', 'registered', 'enable', 'disable', 'account-ready'].includes(value.action) || Object.keys(value).some(k => !['channel', 'requestId', 'action', 'nonce', 'token'].includes(k)) || (nonce !== undefined && value.nonce !== nonce)) return null;
+    if (value.action === 'registered' ? typeof value.token !== 'string' || !/^(ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_-]+\]$/.test(value.token) || value.token.length > 256 : value.token !== undefined) return null;
     return value;
   } catch { return null; }
 }

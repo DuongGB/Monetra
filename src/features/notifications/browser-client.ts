@@ -10,7 +10,7 @@ function subscriptionInput(subscription: PushSubscription): RegistrationInput {
 }
 async function releaseForeignDevice() {
   const saved = storedDevice();
-  if (!saved || saved.userId === currentAccount()) return;
+  if (saved?.userId === currentAccount()) return;
   const subscription = await existingSubscription();
   if (subscription) {
     await notificationApi('registrations/release', 'POST', subscriptionInput(subscription));
@@ -30,10 +30,11 @@ export const browserNotificationClient = {
     if (!saved) return 'disabled';
     let row: RegistrationDto;
     try { row = await notificationApi<RegistrationDto>(`registrations/${encodeURIComponent(saved.id)}`); }
-    catch (error) { if (error instanceof NotificationApiError && error.status === 404) { forgetDevice(); return 'disabled'; } throw error; }
+    catch (error) { if (error instanceof NotificationApiError && error.status === 404) { forgetDevice(); await releaseForeignDevice(); return 'disabled'; } throw error; }
     if (!row.active) { forgetDevice(); return 'disabled'; }
     const subscription = await existingSubscription();
     if (!subscription) { await deactivateStoredDevice(); forgetDevice(); return 'disabled'; }
+    saveDevice(await notificationApi<RegistrationDto>('registrations/reconcile', 'POST', { registrationId: row.id, revision: row.revision, subscription: subscriptionInput(subscription) }));
     return 'enabled';
   },
   async enable(): Promise<void> {

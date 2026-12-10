@@ -4,7 +4,8 @@
   "buildCommand": "pnpm vercel-build",
   "crons": [
     { "path": "/api/cron/daily-summary", "schedule": "59 16 * * *" },
-    { "path": "/api/cron/daily-summary", "schedule": "* 17 * * *" }
+    { "path": "/api/cron/daily-summary", "schedule": "* 17 * * *" },
+    { "path": "/api/cron/daily-summary", "schedule": "5 * * * *" }
   ],
   "git": {
     "deploymentEnabled": {

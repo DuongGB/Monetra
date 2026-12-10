@@ -31,4 +31,24 @@ describe('notification browser consent and cleanup', () => {
     expect(requests).toEqual(['/api/notifications/registrations/release']);
     expect(unsubscribed).toBe(true);
   });
+  it('releases an unbound surviving subscription on sign-in, before treating the new account as disabled', async () => {
+    let released = false; let unsubscribed = false;
+    vi.stubGlobal('Notification', { permission: 'granted' });
+    vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ pushManager: { getSubscription: async () => ({ endpoint: 'https://push.test/old-account', toJSON: () => ({ keys: { auth: 'secret-auth', p256dh: 'secret-key' } }), unsubscribe: async () => { unsubscribed = true; } }) } }) } });
+    vi.stubGlobal('fetch', async (url: string) => { if (url.endsWith('/release')) released = true; return new Response('{}'); });
+    expect(await getNotificationDeviceClient().getStatus()).toBe('disabled');
+    expect(released).toBe(true); expect(unsubscribed).toBe(true);
+  });
+  it('conditionally reconciles a rotated browser subscription under its existing consent revision', async () => {
+    values.set('monetra-notification-device', JSON.stringify({ userId: 'test-user', id: 'device-id' }));
+    vi.stubGlobal('Notification', { permission: 'granted' });
+    vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ pushManager: { getSubscription: async () => ({ endpoint: 'https://push.test/new-endpoint', toJSON: () => ({ keys: { auth: 'new-auth', p256dh: 'new-key' } }) }) } }) } });
+    const changes: unknown[] = [];
+    vi.stubGlobal('fetch', async (_url: string, options: RequestInit) => {
+      if (options.method === 'POST') changes.push(JSON.parse(String(options.body)));
+      return new Response(JSON.stringify({ id: 'device-id', platform: 'web', active: true, revision: options.method === 'POST' ? 4 : 3 }));
+    });
+    expect(await getNotificationDeviceClient().getStatus()).toBe('enabled');
+    expect(changes).toEqual([{ registrationId: 'device-id', revision: 3, subscription: { platform: 'web', endpoint: 'https://push.test/new-endpoint', keys: { auth: 'new-auth', p256dh: 'new-key' } } }]);
+  });
 });

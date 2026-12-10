@@ -4,6 +4,7 @@ import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { notificationRegistrations as registrations, notificationSettings as settings, user } from '@/db/schema';
 import type { RegistrationInput, RegistrationDto } from './contract';
+import { AppError } from '@/lib/result';
 
 const dto = { id: registrations.id, platform: registrations.platform, active: registrations.active, revision: registrations.revision };
 export async function upsertRegistration(userId: string, input: RegistrationInput): Promise<RegistrationDto> {
@@ -50,4 +51,15 @@ export async function releaseRegistration(input: RegistrationInput) {
   const digest = createHash('sha256').update(input.platform === 'web' ? input.endpoint : input.token).digest('hex');
   await db.update(registrations).set({ active: false, revision: sql`${registrations.revision} + 1`, updatedAt: new Date() })
     .where(and(eq(registrations.destinationDigest, digest), eq(registrations.subscription, input), eq(registrations.active, true)));
+}
+
+export async function reconcileRegistration(userId: string, id: string, revision: number, input: RegistrationInput): Promise<RegistrationDto> {
+  return db.transaction(async tx => {
+    const [row] = await tx.select().from(registrations).where(and(eq(registrations.id, id), eq(registrations.userId, userId))).for('update');
+    if (!row || !row.active || row.revision !== revision) throw new AppError('CONFLICT', 'Đăng ký thông báo đã thay đổi. Vui lòng kiểm tra lại.');
+    if (isDeepStrictEqual(row.subscription, input)) return { id: row.id, platform: row.platform, active: true, revision: row.revision };
+    const destinationDigest = createHash('sha256').update(input.platform === 'web' ? input.endpoint : input.token).digest('hex');
+    const [updated] = await tx.update(registrations).set({ subscription: input, platform: input.platform, destinationDigest, revision: row.revision + 1, updatedAt: new Date() }).where(eq(registrations.id, id)).returning(dto);
+    return updated!;
+  });
 }

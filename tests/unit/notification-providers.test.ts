@@ -16,4 +16,10 @@ describe('push submission outcomes', () => {
     const outcome = await sendExpoPush({ platform: 'expo', token: 'ExpoPushToken[abc]', os: 'ios' }, { title: 'Test', body: 'Test', data: { kind: 'test' }, tag: 'test', expiresAt: new Date(Date.now() + 60000).toISOString() });
     expect(outcome.status).toBe('unknown'); vi.unstubAllGlobals();
   });
+  it('honors HTTP-date Retry-After on an explicit 503 rejection', async () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-10T16:59:00Z'));
+    vi.stubGlobal('fetch', async () => new Response('{}', { status: 503, headers: { 'Retry-After': 'Thu, 10 Dec 2026 17:01:00 GMT' } }));
+    expect(await sendExpoPush({ platform: 'expo', token: 'ExpoPushToken[abc]', os: 'ios' }, { title: 'Test', body: 'Test', data: { kind: 'test' }, tag: 'test', expiresAt: '2026-12-10T17:59:00Z' })).toEqual({ status: 'retryable', retryAfterSeconds: 120 });
+    vi.unstubAllGlobals(); vi.useRealTimers();
+  });
 });

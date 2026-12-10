@@ -4,6 +4,7 @@ import { user } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { registerDevice, disableDevice, getRegistration, getNotificationSettings, reserveTestSend } from '@/features/notifications/service';
 import { createTestUser, resetTestDb } from '../helpers/db';
+import { reconcileDevice } from '@/features/notifications/service';
 
 describe('notification registration ownership', () => {
   beforeEach(resetTestDb);
@@ -29,5 +30,15 @@ describe('notification registration ownership', () => {
     expect(await reserveTestSend(a, device.id, new Date(now.getTime() + 60000))).toBe(true);
     await db.delete(user).where(eq(user.id, a));
     expect(await getRegistration(a, device.id)).toBeNull();
+  });
+  it('never re-enables a disabled revision and rotates one active registration atomically', async () => {
+    const a = await createTestUser('notify-cas'); const device = await registerDevice(a, input);
+    const replacement = { ...input, token: 'ExpoPushToken[replacement-token]' };
+    const changed = await reconcileDevice(a, { registrationId: device.id, revision: device.revision, subscription: replacement });
+    expect(changed.id).toBe(device.id); expect(changed.revision).toBe(device.revision + 1);
+    await expect(reconcileDevice(a, { registrationId: device.id, revision: device.revision, subscription: input })).rejects.toThrow();
+    await disableDevice(a, device.id);
+    await expect(reconcileDevice(a, { registrationId: device.id, revision: changed.revision, subscription: replacement })).rejects.toThrow();
+    expect((await getRegistration(a, device.id))?.active).toBe(false);
   });
 });

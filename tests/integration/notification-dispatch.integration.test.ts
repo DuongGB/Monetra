@@ -1,9 +1,11 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('@/features/notifications/providers/expo', () => ({ getExpoReceipts: vi.fn(async () => ({})), sendExpoPush: vi.fn() }));
 import { eq } from 'drizzle-orm';
 import { db, closeDb } from '@/db';
 import { notificationRegistrations, notificationSnapshots, notificationDeliveries } from '@/db/schema';
 import { registerDevice, setHideAmounts } from '@/features/notifications/service';
-import { materializePage, claimDeliveries, loadClaimMessage, completeDelivery } from '@/features/notifications/delivery-repository';
+import { materializePage, claimDeliveries, loadClaimMessage, completeDelivery, withClaimSubmission, checkReceipts } from '@/features/notifications/delivery-repository';
+import { getExpoReceipts } from '@/features/notifications/providers/expo';
 import { createTestUser, resetTestDb } from '../helpers/db';
 import { createWallet } from '@/features/wallets/service';
 import { createCategory } from '@/features/categories/service';
@@ -69,5 +71,28 @@ describe('durable daily delivery', () => {
     expect((await db.select().from(notificationDeliveries))[0]?.status).toBe('submitting');
     expect(await claimDeliveries('2026-12-10', new Date('2026-12-10T17:03:00Z'), 200)).toHaveLength(0);
     expect((await db.select().from(notificationDeliveries))[0]?.status).toBe('unknown');
+  });
+  it('does not let reassignment finish while the previous owner submission is in flight', async () => {
+    await setup(); await materializePage('2026-12-10', now, 200);
+    const [claim] = await claimDeliveries('2026-12-10', now, 4);
+    const other = await createTestUser('guard-other'); const events: string[] = [];
+    let entered!: () => void; let proceed!: () => void;
+    const started = new Promise<void>(resolve => { entered = resolve; });
+    const gate = new Promise<void>(resolve => { proceed = resolve; });
+    const submission = withClaimSubmission(claim!, now, async () => { entered(); await gate; events.push('submitted'); return { status: 'accepted' }; });
+    await started;
+    const reassignment = registerDevice(other, { platform: 'expo', os: 'android', token: 'ExpoPushToken[notify-test]' }).then(() => { events.push('reassigned'); });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(events).toEqual([]); proceed(); await Promise.all([submission, reassignment]);
+    expect(events).toEqual(['submitted', 'reassigned']);
+  });
+  it('deactivates a late accepted token from its receipt after the daily send deadline', async () => {
+    await setup(); await materializePage('2026-12-10', now, 200);
+    const late = new Date('2026-12-10T17:50:00Z');
+    const [claim] = await claimDeliveries('2026-12-10', late, 4);
+    await completeDelivery(claim!, { status: 'accepted', receiptId: 'late-receipt' }, late);
+    vi.mocked(getExpoReceipts).mockResolvedValueOnce({ 'late-receipt': { status: 'invalid' } });
+    await checkReceipts(new Date('2026-12-10T18:05:00Z'));
+    expect((await db.select().from(notificationRegistrations))[0]?.active).toBe(false);
   });
 });

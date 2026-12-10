@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { parseNotificationRequest } from './notification-bridge';
 
 const CONSENT_KEY = 'monetra.daily-summary-consent';
+const TOKEN_KEY = 'monetra.daily-summary-registered-token';
 export type NativeNotificationStatus = 'unsupported' | 'prompt' | 'denied' | 'disabled' | 'enabled' | 'unavailable';
 const projectId = () => process.env.EXPO_PUBLIC_EAS_PROJECT_ID || Constants.expoConfig?.extra?.eas?.projectId || Constants.easConfig?.projectId;
 function available() { return Constants.executionEnvironment !== ExecutionEnvironment.StoreClient && Device.isDevice && !!projectId(); }
@@ -24,18 +25,28 @@ export async function enableNativeNotifications(): Promise<{ token: string; os: 
   await SecureStore.setItemAsync(CONSENT_KEY, '1');
   return { token, os: Platform.OS };
 }
-export async function disableNativeNotifications(): Promise<void> { await SecureStore.deleteItemAsync(CONSENT_KEY); }
+export async function disableNativeNotifications(): Promise<void> { await SecureStore.deleteItemAsync(CONSENT_KEY); await SecureStore.deleteItemAsync(TOKEN_KEY); }
 
 export async function handleNotificationBridgeMessage(raw: string, currentUrl: string, trustedOrigin: string, nonce?: string): Promise<string | null> {
   const message = parseNotificationRequest(raw, currentUrl, trustedOrigin, nonce);
   if (!message) return null;
   try {
     if (message.action === 'account-ready') return JSON.stringify({ channel: message.channel, requestId: message.requestId, status: 'disabled' });
+    if (message.action === 'registered') {
+      if (await SecureStore.getItemAsync(CONSENT_KEY) === '1') await SecureStore.setItemAsync(TOKEN_KEY, message.token!);
+      return JSON.stringify({ channel: message.channel, requestId: message.requestId, status: 'enabled' });
+    }
+    const cleanupToken = await SecureStore.getItemAsync(TOKEN_KEY) ?? undefined;
+    if (message.action === 'binding') return JSON.stringify({ channel: message.channel, requestId: message.requestId, status: cleanupToken ? 'enabled' : 'disabled', cleanupToken, os: Platform.OS });
     if (message.action === 'disable') { await disableNativeNotifications(); return JSON.stringify({ channel: message.channel, requestId: message.requestId, status: 'disabled' }); }
     if (message.action === 'enable') return JSON.stringify({ channel: message.channel, requestId: message.requestId, status: 'enabled', ...await enableNativeNotifications() });
     const status = await getNativeNotificationStatus();
-    const registration = status === 'enabled' ? { token: (await Notifications.getExpoPushTokenAsync({ projectId: projectId() })).data, os: Platform.OS } : {};
-    return JSON.stringify({ channel: message.channel, requestId: message.requestId, status, ...registration });
+    let token: string | undefined;
+    if (status === 'enabled') {
+      try { token = (await Notifications.getExpoPushTokenAsync({ projectId: projectId() })).data; }
+      catch { token = cleanupToken; }
+    }
+    return JSON.stringify({ channel: message.channel, requestId: message.requestId, status: status === 'enabled' && !token ? 'unavailable' : status, token, cleanupToken, os: Platform.OS });
   } catch { return JSON.stringify({ channel: message.channel, requestId: message.requestId, status: 'unavailable', error: 'Không thể cập nhật thông báo. Kiểm tra quyền và kết nối rồi thử lại.' }); }
 }
 

@@ -1,6 +1,6 @@
 import type { NotificationSettings } from './contract';
 import * as repo from './repository';
-import { registrationIdSchema, registrationSchema } from './schema';
+import { reconcileRegistrationSchema, registrationIdSchema, registrationSchema } from './schema';
 import { AppError } from '@/lib/result';
 import { db } from '@/db';
 import { notificationRegistrations } from '@/db/schema';
@@ -22,6 +22,10 @@ export async function getNotificationSettings(userId: string): Promise<Notificat
 }
 export const setHideAmounts = repo.writeHideAmounts;
 export const reserveTestSend = repo.reserveTest;
+export async function reconcileDevice(userId: string, raw: unknown) {
+  const input = reconcileRegistrationSchema.parse(raw);
+  return repo.reconcileRegistration(userId, input.registrationId, input.revision, input.subscription);
+}
 
 export async function sendTestNotification(userId: string, registrationId: string, now = new Date()): Promise<void> {
   registrationIdSchema.parse(registrationId);

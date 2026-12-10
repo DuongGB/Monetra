@@ -9,6 +9,8 @@ describe('native push bridge boundary', () => {
     expect(parseNotificationRequest(message.replace('enable', 'eval'), 'https://monetra.test', 'https://monetra.test')).toBeNull();
     expect(parseNotificationRequest(message.slice(0, -1) + ',"callback":"evil()"}', 'https://monetra.test', 'https://monetra.test')).toBeNull();
     expect(parseNotificationRequest('x'.repeat(5000), 'https://monetra.test', 'https://monetra.test')).toBeNull();
+    expect(parseNotificationRequest(message, 'https://monetra.test', 'https://monetra.test', 'nonce')).toBeNull();
+    expect(parseNotificationRequest(JSON.stringify({ channel: 'monetra-notifications', requestId: 'ack', action: 'registered', token: 'not-a-token', nonce: 'nonce' }), 'https://monetra.test', 'https://monetra.test', 'nonce')).toBeNull();
   });
   it('ignores arbitrary URLs and validates actual calendar dates for taps', () => {
     expect(notificationReportPath({ kind: 'daily-summary', day: '2026-12-10', url: 'https://evil.test' })).toBe('/reports?preset=custom&from=2026-12-10&to=2026-12-10');

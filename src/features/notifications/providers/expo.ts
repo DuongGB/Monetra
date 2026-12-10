@@ -22,7 +22,12 @@ async function expoRequest(action: 'send' | 'getReceipts', body: unknown) {
     method: 'POST', headers: { 'Content-Type': 'application/json', ...(process.env.EXPO_ACCESS_TOKEN ? { Authorization: `Bearer ${process.env.EXPO_ACCESS_TOKEN}` } : {}) },
     body: JSON.stringify(body), signal: AbortSignal.timeout(5000), redirect: 'error',
   });
-  if (!response.ok) return { outcome: { ...classifyHttpStatus(response.status), ...(response.status === 429 ? { retryAfterSeconds: Math.max(60, Number(response.headers.get('retry-after')) || 60) } : {}) } as SendOutcome };
+  if (!response.ok) {
+    const outcome = classifyHttpStatus(response.status);
+    const header = response.headers.get('retry-after');
+    const delay = header && /^\d+$/.test(header) ? Number(header) : header ? Math.ceil((Date.parse(header) - Date.now()) / 1000) : 60;
+    return { outcome: outcome.status === 'retryable' ? { ...outcome, retryAfterSeconds: Number.isFinite(delay) ? Math.max(60, delay) : 60 } : outcome };
+  }
   const reader = response.body?.getReader();
   if (!reader) return { outcome: { status: 'unknown' } as SendOutcome };
   const chunks: Uint8Array[] = []; let size = 0;
