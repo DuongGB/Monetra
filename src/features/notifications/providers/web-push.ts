@@ -1,7 +1,7 @@
 import { request } from 'node:https';
 import { createHash } from 'node:crypto';
-import webpush from 'web-push';
-import { resolvePushEndpoint } from './endpoint';
+import { generateRequestDetails } from 'web-push';
+import { resolvePushEndpoint, UnsafePushEndpointError } from './endpoint';
 import { classifyHttpStatus } from './expo';
 import type { SendOutcome } from './types';
 import type { PushMessage, RegistrationInput } from '../contract';
@@ -10,11 +10,11 @@ export async function sendWebPush(input: Extract<RegistrationInput, { platform: 
   const { WEB_PUSH_PUBLIC_KEY: publicKey, WEB_PUSH_PRIVATE_KEY: privateKey, WEB_PUSH_SUBJECT: subject } = process.env;
   if (!publicKey || !privateKey || !subject) return { status: 'failed' };
   let target: Awaited<ReturnType<typeof resolvePushEndpoint>>;
-  try { target = await resolvePushEndpoint(input.endpoint); } catch { return { status: 'invalid' }; }
+  try { target = await resolvePushEndpoint(input.endpoint); } catch (error) { return { status: error instanceof UnsafePushEndpointError ? 'invalid' : 'retryable' }; }
   const ttl = Math.floor((Date.parse(message.expiresAt) - Date.now()) / 1000);
   if (ttl <= 0) return { status: 'failed' };
   try {
-    const details = webpush.generateRequestDetails(input, JSON.stringify(message), {
+    const details = generateRequestDetails(input, JSON.stringify(message), {
       vapidDetails: { subject, publicKey, privateKey }, TTL: ttl,
       topic: createHash('sha256').update(message.tag).digest('base64url').slice(0, 32),
     });

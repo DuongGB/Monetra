@@ -43,3 +43,11 @@ export async function reserveTest(userId: string, id: string, now: Date) {
   const rows = await db.update(registrations).set({ lastTestAt: now }).where(and(eq(registrations.id, id), eq(registrations.userId, userId), eq(registrations.active, true), or(isNull(registrations.lastTestAt), lte(registrations.lastTestAt, new Date(now.getTime() - 60000))))).returning({ id: registrations.id });
   return rows.length === 1;
 }
+
+// Full subscription possession is the same capability required to register it.
+// This reveals no prior owner and permits cleanup after account/session changes.
+export async function releaseRegistration(input: RegistrationInput) {
+  const digest = createHash('sha256').update(input.platform === 'web' ? input.endpoint : input.token).digest('hex');
+  await db.update(registrations).set({ active: false, revision: sql`${registrations.revision} + 1`, updatedAt: new Date() })
+    .where(and(eq(registrations.destinationDigest, digest), eq(registrations.subscription, input), eq(registrations.active, true)));
+}

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { notificationRuns as runs, notificationSnapshots as snapshots, notificationDeliveries as deliveries, notificationRegistrations as registrations, notificationSettings as settings, transactions } from '@/db/schema';
 import { formatSummaryMessage, getSummaryWindow } from './summary';

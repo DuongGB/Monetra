@@ -6,7 +6,7 @@ const AUTH_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // These handlers verify the session and return JSON errors to their clients.
-  if (pathname === '/api/assistant' || pathname.startsWith('/api/mobile/v1/')) {
+  if (pathname === '/api/assistant' || pathname.startsWith('/api/mobile/v1/') || pathname.startsWith('/api/notifications/') || pathname === '/api/cron/daily-summary' || pathname === '/monetra-push-sw.js') {
     return NextResponse.next();
   }
 

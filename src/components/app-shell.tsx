@@ -34,6 +34,7 @@ import type { WalletOptionDto } from '@/features/wallets/schema';
 import { clearAccentVariables, getAccentShadeStyleVars } from '@/lib/accent-palettes';
 import { APP_META } from '@/lib/app-meta';
 import { authClient } from '@/lib/auth-client';
+import { bindNotificationAccount, getNotificationDeviceClient, markNotificationAccountReady, prepareNotificationSignOut } from '@/features/notifications/client';
 
 interface AppShellProps {
   viewerId: string;
@@ -123,6 +124,15 @@ export function AppShell({
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
+  useEffect(() => {
+    bindNotificationAccount(viewerId);
+    const reconcile = () => { void getNotificationDeviceClient().getStatus().then(markNotificationAccountReady).catch(() => {}); };
+    reconcile();
+    window.addEventListener('focus', reconcile);
+    window.addEventListener('monetra-native-ready', reconcile);
+    return () => { window.removeEventListener('focus', reconcile); window.removeEventListener('monetra-native-ready', reconcile); };
+  }, [viewerId]);
+
   const effectiveDefaultWalletId = preferences.defaultWalletId ?? defaultWalletId;
   const effectiveDefaultTransactionType =
     preferences.defaultTransactionType ?? defaultTransactionType;
@@ -177,6 +187,7 @@ export function AppShell({
   async function confirmSignOut() {
     setSigningOut(true);
     try {
+      await prepareNotificationSignOut();
       const res = await authClient.signOut();
       if (res?.error) {
         toast.error('Không thể đăng xuất. Vui lòng thử lại.');

@@ -6,6 +6,7 @@ import { ProfileCard } from './profile-card';
 import { PasswordCard } from './password-card';
 import { PersonalizationCard } from './personalization-card';
 import { AccountDeletionCard } from './account-deletion-card';
+import { NotificationSettingsCard } from '@/features/notifications/components/notification-settings-card';
 
 export function SettingsView({ user, wallets }: { user: SessionUser; wallets: WalletOptionDto[] }) {
   return (
@@ -23,6 +24,7 @@ export function SettingsView({ user, wallets }: { user: SessionUser; wallets: Wa
         <ProfileCard user={user} />
         <PasswordCard />
         <PersonalizationCard wallets={wallets} />
+        <NotificationSettingsCard key={`notifications-${user.id}`} viewerId={user.id} />
         <AccountDeletionCard key={user.id} accountId={user.id} />
       </div>
 
