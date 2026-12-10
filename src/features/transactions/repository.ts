@@ -16,6 +16,7 @@ type TransactionValues = Pick<
 
 const transactionFields = {
   id: transactions.id,
+  revision: transactions.revision,
   type: transactions.type,
   amount: transactions.amount,
   walletId: transactions.walletId,
@@ -108,7 +109,7 @@ export async function listTransactionRows(
 }
 
 export async function findTransaction(userId: string, id: string) {
-  const [row] = await db.select({ ...transactionFields, revision: transactions.revision })
+  const [row] = await db.select(transactionFields)
     .from(transactions)
     .innerJoin(wallets, eq(transactions.walletId, wallets.id))
     .leftJoin(toWallets, eq(transactions.toWalletId, toWallets.id))
@@ -146,12 +147,12 @@ export async function findLastUsedWalletId(userId: string): Promise<string | nul
 export async function insertTransaction(
   userId: string,
   values: TransactionValues,
-): Promise<string> {
+): Promise<{ id: string; revision: number }> {
   const [row] = await db
     .insert(transactions)
     .values({ userId, ...values })
-    .returning({ id: transactions.id });
-  return row!.id;
+    .returning({ id: transactions.id, revision: transactions.revision });
+  return row!;
 }
 
 export async function insertTransactionOnce(
@@ -189,13 +190,13 @@ export async function updateTransactionRow(
   id: string,
   values: TransactionValues,
   revision?: number,
-): Promise<boolean> {
-  const rows = await db
+): Promise<number | undefined> {
+  const [row] = await db
     .update(transactions)
     .set({ ...values, updatedAt: new Date(), revision: sql`${transactions.revision} + 1` })
     .where(ownedTransaction(userId, id, revision))
-    .returning({ id: transactions.id });
-  return rows.length > 0;
+    .returning({ revision: transactions.revision });
+  return row?.revision;
 }
 
 export async function deleteTransactionRow(userId: string, id: string, revision?: number): Promise<boolean> {

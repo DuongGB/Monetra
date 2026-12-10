@@ -129,9 +129,13 @@ export function TransactionsView({
     if (!deletingTx || deleting) return;
     setDeleting(true);
     try {
-      const res = await deleteTransactionAction(deletingTx.id);
+      const res = await deleteTransactionAction(deletingTx.id, deletingTx.revision);
       if (!res.ok) {
         toast.error(res.error.message);
+        if (res.error.code === 'CONFLICT' || res.error.code === 'NOT_FOUND') {
+          setDeletingTx(null);
+          router.refresh();
+        }
         return;
       }
       setItems((prev) => prev.filter((t) => t.id !== deletingTx.id));
@@ -447,7 +451,7 @@ export function TransactionsView({
       <TransactionFormSheet
         open={Boolean(editing)}
         onClose={() => setEditing(null)}
-        onSaved={(updated) => {
+        onUpdated={(updated) => {
           setItems((prev) =>
             prev
               .map((t) => (t.id === updated.id ? updated : t))

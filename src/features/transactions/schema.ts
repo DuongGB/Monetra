@@ -83,6 +83,7 @@ export type ListTransactionsQuery = z.input<typeof listTransactionsQuerySchema>;
 
 export interface TransactionDto {
   id: string;
+  revision: number;
   type: TransactionType;
   amount: number;
   walletId: string;

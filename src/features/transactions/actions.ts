@@ -1,10 +1,14 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { type ActionResult, ok, toActionError } from '@/lib/result';
 import { requireSessionUserId } from '@/lib/session';
 import type { ListTransactionsQuery, ListTransactionsResult, TransactionDto } from './schema';
 import * as service from './service';
+
+const revisionSchema = z.int32().positive();
+const requestKeySchema = z.uuid();
 
 function revalidateAll() {
   revalidatePath('/', 'layout');
@@ -12,12 +16,13 @@ function revalidateAll() {
 
 export async function createTransactionAction(
   input: unknown,
-): Promise<ActionResult<TransactionDto>> {
+  requestKey: string,
+): Promise<ActionResult<null>> {
   try {
     const userId = await requireSessionUserId();
-    const tx = await service.createTransaction(userId, input);
+    await service.createTransactionOnce(userId, requestKeySchema.parse(requestKey), input);
     revalidateAll();
-    return ok(tx);
+    return ok(null);
   } catch (error) {
     return toActionError(error);
   }
@@ -26,10 +31,11 @@ export async function createTransactionAction(
 export async function updateTransactionAction(
   id: string,
   input: unknown,
+  revision: number,
 ): Promise<ActionResult<TransactionDto>> {
   try {
     const userId = await requireSessionUserId();
-    const tx = await service.updateTransaction(userId, id, input);
+    const tx = await service.updateTransaction(userId, id, input, revisionSchema.parse(revision));
     revalidateAll();
     return ok(tx);
   } catch (error) {
@@ -37,10 +43,13 @@ export async function updateTransactionAction(
   }
 }
 
-export async function deleteTransactionAction(id: string): Promise<ActionResult<null>> {
+export async function deleteTransactionAction(
+  id: string,
+  revision: number,
+): Promise<ActionResult<null>> {
   try {
     const userId = await requireSessionUserId();
-    await service.deleteTransaction(userId, id);
+    await service.deleteTransaction(userId, id, revisionSchema.parse(revision));
     revalidateAll();
     return ok(null);
   } catch (error) {

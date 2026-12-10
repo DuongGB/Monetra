@@ -139,6 +139,7 @@ describe('verified assistant', () => {
       items: [
         {
           id: 'tx-1',
+          revision: 1,
           type: 'expense',
           amount: 30_000,
           walletId: 'wallet-1',

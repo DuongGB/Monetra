@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { DateTimeInputVi } from '@/components/ui/date-input-vi';
 import { Dialog } from '@/components/ui/dialog';
@@ -15,7 +16,7 @@ import { formatVnd, parseVndInput } from '@/lib/money';
 interface TransactionFormSheetProps {
   open: boolean;
   onClose: () => void;
-  onSaved?: (tx: TransactionDto) => void;
+  onUpdated?: (tx: TransactionDto) => void;
   wallets: WalletOptionDto[];
   categories: CategoryDto[];
   defaultWalletId: string | null;
@@ -26,6 +27,20 @@ interface TransactionFormSheetProps {
 function toLocalDateTimeInput(date: Date): string {
   const offsetMs = 7 * 60 * 60 * 1000;
   return new Date(date.getTime() + offsetMs).toISOString().slice(0, 16);
+}
+
+function createRequestKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join('-');
 }
 
 const INPUT_CLASS =
@@ -40,13 +55,15 @@ export function TransactionFormSheet(props: TransactionFormSheetProps) {
 function TransactionFormBody({
   open,
   onClose,
-  onSaved,
+  onUpdated,
   wallets,
   categories,
   defaultWalletId,
   defaultTransactionType,
   editing,
 }: TransactionFormSheetProps) {
+  const router = useRouter();
+  const requestKey = useRef<string | null>(null);
   const validDefaultWalletId =
     defaultWalletId && wallets.some((w) => w.id === defaultWalletId) ? defaultWalletId : null;
   const initialWalletId = editing?.walletId ?? validDefaultWalletId ?? wallets[0]?.id ?? '';
@@ -169,10 +186,13 @@ function TransactionFormBody({
             };
 
       const res = editing
-        ? await updateTransactionAction(editing.id, payload)
-        : await createTransactionAction(payload);
+        ? await updateTransactionAction(editing.id, payload, editing.revision)
+        : await createTransactionAction(payload, (requestKey.current ??= createRequestKey()));
 
       if (!res.ok) {
+        if (editing && (res.error.code === 'CONFLICT' || res.error.code === 'NOT_FOUND')) {
+          router.refresh();
+        }
         if (res.error.fieldErrors && Object.keys(res.error.fieldErrors).length > 0) {
           setFieldErrors(res.error.fieldErrors);
           if (res.error.fieldErrors._form?.[0]) {
@@ -186,7 +206,7 @@ function TransactionFormBody({
         return;
       }
       toast.success(editing ? 'Đã cập nhật giao dịch.' : 'Đã lưu giao dịch.');
-      onSaved?.(res.data);
+      if (res.data) onUpdated?.(res.data);
       onClose();
     } catch {
       const msg = 'Không thể kết nối máy chủ. Vui lòng thử lại.';

@@ -137,8 +137,8 @@ export async function createTransaction(
   const refs = await validateReferences(userId, input);
   const values = transactionValues(input);
   try {
-    const id = await repo.insertTransaction(userId, values);
-    return { id, ...values, ...refs };
+    const inserted = await repo.insertTransaction(userId, values);
+    return { ...inserted, ...values, ...refs };
   } catch (error) {
     translateReferenceError(error);
   }
@@ -187,14 +187,14 @@ export async function updateTransaction(
   };
   const refs = await validateReferences(userId, input, allowedArchived);
   const values = transactionValues(input);
-  let updated: boolean;
+  let updatedRevision: number | undefined;
   try {
-    updated = await repo.updateTransactionRow(userId, txId, values, revision);
+    updatedRevision = await repo.updateTransactionRow(userId, txId, values, revision);
   } catch (error) {
     translateReferenceError(error);
   }
-  if (!updated) return reportFailedMutation(userId, txId, revision);
-  return { id: txId, ...values, ...refs };
+  if (updatedRevision === undefined) return reportFailedMutation(userId, txId, revision);
+  return { id: txId, revision: updatedRevision, ...values, ...refs };
 }
 
 export async function deleteTransaction(userId: string, id: string, revision?: number): Promise<void> {
