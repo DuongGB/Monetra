@@ -1,0 +1,92 @@
+{
+  "schemaVersion": "uizze.visual-evidence.v1",
+  "scope": "MFA challenge screen, desktop default and mobile rejected-code states",
+  "platform": "web",
+  "sources": [
+    {
+      "path": "../../../src/features/auth/components/two-factor-form.tsx",
+      "sha256": "75dc39b09f79677e8df09d4862d884a6380fe8962c8923ff9e868d275e1930c6"
+    },
+    {
+      "path": "../../../src/features/auth/components/factor-field.tsx",
+      "sha256": "60a1ad374925e9b34e3a468f0579524d5635fe0d4dae0f7d43b82b74e4a4e9e9"
+    },
+    {
+      "path": "../../../src/features/auth/components/auth-page-shell.tsx",
+      "sha256": "f53f1ed51627c4ebff3e0631830515a69d3772d5b32a03e16ea2772d741ec754"
+    },
+    {
+      "path": "../../../src/app/(auth)/two-factor/page.tsx",
+      "sha256": "ac6ca8dbedd63559cd39dee57da99e8431b11b81ef0eecd9f8eeb35985a67db3"
+    },
+    {
+      "path": "../../../src/components/hero-decoration.tsx",
+      "sha256": "c64c3b663f4b507259d8641accdf6582153bb85b0c24e12ecc4e5108977fef82"
+    },
+    {
+      "path": "../../../src/app/globals.css",
+      "sha256": "126937927562615a54dbcb2a0f561ee5e89758f1e77ddbc7dec125b9e7da9427"
+    },
+    {
+      "path": "../../../src/app/layout.tsx",
+      "sha256": "6e06f8f214a9c6839bcbd7620e2bbc9855608ff03bf8cccb828cb6f448de2aa0"
+    }
+  ],
+  "comparison": "existing-system",
+  "requiredChecks": [
+    {
+      "id": "desktop-default",
+      "kind": "visual"
+    },
+    {
+      "id": "mobile-error",
+      "kind": "interaction"
+    }
+  ],
+  "checks": [
+    {
+      "id": "desktop-default",
+      "status": "pass",
+      "state": "MFA challenge, empty code",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium 159.0.8154.6, production build at localhost:3103",
+        "width": 1440,
+        "height": 1000
+      },
+      "observed": "Existing auth shell, typography and color system preserved. Input, recovery toggle, primary action and cancellation are visible without overlap.",
+      "artifacts": [
+        {
+          "path": "mfa-desktop.png",
+          "kind": "image",
+          "sha256": "eb307c2a7308f05fff913eae7af6f4dd0a936475f8489751544268104bd75e95"
+        }
+      ]
+    },
+    {
+      "id": "mobile-error",
+      "status": "pass",
+      "state": "Rejected TOTP, retry and recovery available",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium 159.0.8154.6, production build at localhost:3103",
+        "width": 390,
+        "height": 844
+      },
+      "steps": [
+        "Switch between TOTP and recovery input",
+        "Submit a synthetic rejected code through a mocked API response",
+        "Inspect error wrapping, retry, cancellation and horizontal overflow"
+      ],
+      "observed": "Error wraps beneath the labeled input; retry and cancellation remain visible. No horizontal overflow. Browser emulation does not verify a native keyboard or device.",
+      "artifacts": [
+        {
+          "path": "mfa-mobile-error.png",
+          "kind": "image",
+          "sha256": "8d849fd70d7be73bcaa007c38609f76fe34f3c08eac5c52d9c960f4312c3bbb2"
+        }
+      ]
+    }
+  ],
+  "unresolved": []
+}

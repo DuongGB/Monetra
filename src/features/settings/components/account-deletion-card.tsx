@@ -5,17 +5,20 @@ import { AlertDialog } from '@/components/ui/alert-dialog';
 import { deleteAccountAction } from '@/features/settings/actions';
 import { ACCOUNT_DELETION_CONFIRMATION } from '@/features/settings/schema';
 import { INPUT_CLASS } from './settings-styles';
+import { FactorField } from '@/features/auth/components/factor-field';
 
-export function AccountDeletionCard({ accountId }: { accountId: string }) {
+export function AccountDeletionCard({ accountId, mfaEnabled = false }: { accountId: string; mfaEnabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const [confirmation, setConfirmation] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [password, setPassword] = useState(''); const [code, setCode] = useState(''); const [recovery, setRecovery] = useState(false);
   const [pending, startTransition] = useTransition();
-  const canConfirm = confirmation === ACCOUNT_DELETION_CONFIRMATION;
+  const canConfirm = confirmation === ACCOUNT_DELETION_CONFIRMATION && Boolean(password) && (!mfaEnabled || Boolean(code));
 
   function closeDialog() {
     setOpen(false);
     setConfirmation('');
+    setPassword(''); setCode(''); setRecovery(false);
     setError(null);
   }
 
@@ -25,7 +28,7 @@ export function AccountDeletionCard({ accountId }: { accountId: string }) {
     setError(null);
     startTransition(async () => {
       try {
-        const result = await deleteAccountAction({ accountId, confirmation });
+        const result = await deleteAccountAction({ accountId, confirmation, password, ...(mfaEnabled ? { factor: { kind: recovery ? 'recovery' : 'totp', code } } : {}) });
         if (!result.ok) {
           setError(result.error.message);
           return;
@@ -79,6 +82,8 @@ export function AccountDeletionCard({ accountId }: { accountId: string }) {
         pending={pending}
       >
         <div className="mt-4">
+          <label className="mb-4 block text-sm">Mật khẩu hiện tại<input type="password" autoComplete="current-password" maxLength={128} className={INPUT_CLASS} value={password} disabled={pending} onChange={e => setPassword(e.target.value)} /></label>
+          {mfaEnabled && <FactorField code={code} onChange={setCode} recovery={recovery} onRecoveryChange={setRecovery} />}
           <label
             htmlFor="settings-delete-account-confirmation"
             className="block text-sm font-medium text-[var(--text-secondary)]"

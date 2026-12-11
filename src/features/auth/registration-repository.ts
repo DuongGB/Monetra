@@ -30,6 +30,11 @@ export function withRegistrationAttempt<T>(
 ) {
   return db.transaction((tx) =>
     work({
+      database: tx,
+      async verifyEmail(email) {
+        await tx.update(user).set({ emailVerified: true }).where(eq(user.email, email));
+        return true;
+      },
       async initialize(retainUntil) {
         await tx
           .insert(registrationAttempt)
@@ -81,6 +86,8 @@ export function withRegistrationAttempt<T>(
 }
 
 export interface RegistrationAttemptRepository {
+  database: Pick<Db, 'insert' | 'select'>;
+  verifyEmail(email: string): Promise<boolean>;
   initialize(retainUntil: Date): Promise<void>;
   lock(): Promise<Attempt | undefined>;
   update(changes: Partial<Omit<Attempt, 'emailKey'>>): Promise<void>;

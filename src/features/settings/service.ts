@@ -3,14 +3,14 @@ import { isForeignKeyViolation } from '@/db/errors';
 import { AppError } from '@/lib/result';
 import * as repo from './repository';
 import {
-  deleteAccountSchema,
+  deleteAccountConfirmationSchema,
   DEFAULT_USER_PREFERENCES,
   type UserPreferencesDto,
   updatePreferencesSchema,
 } from './schema';
 
 export async function deleteAccount(userId: string, rawInput: unknown): Promise<void> {
-  const { accountId } = deleteAccountSchema.parse(rawInput);
+  const { accountId } = deleteAccountConfirmationSchema.parse(rawInput);
   if (accountId !== userId) {
     throw new AppError('CONFLICT', 'Tài khoản đăng nhập đã thay đổi. Vui lòng tải lại Cài đặt.');
   }

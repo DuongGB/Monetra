@@ -10,6 +10,7 @@ export function requireRegistrationTestSecret(): string {
   if (!['localhost', '127.0.0.1', '[::1]'].includes(database.hostname)) {
     throw new Error('The Playwright registration fixture requires a local database');
   }
+  if (!/test/i.test(database.pathname)) throw new Error('The Playwright registration fixture requires an isolated local test database');
   const secret = process.env.BETTER_AUTH_SECRET;
   if (!secret) throw new Error('The Playwright registration fixture requires BETTER_AUTH_SECRET');
   return secret;
@@ -18,13 +19,18 @@ export function requireRegistrationTestSecret(): string {
 export async function register(page: Page, email: string, name: string, password: string) {
   const secret = requireRegistrationTestSecret();
   const { createRegistrationService } = await import('../../src/features/auth/registration');
+  const { db } = await import('../../src/db');
+  const { sql } = await import('drizzle-orm');
+  // Independent fixtures share one development IP. Quota behavior is exercised
+  // separately in integration tests; do not carry a prior fixture's IP budget.
+  await db.execute(sql`delete from rate_limit where key like 'auth:%:ip:development'`);
   let code = '';
   const registration = createRegistrationService({
     now: Date.now,
     secret: () => secret,
-    send: async (delivery) => {
-      code = delivery.code;
-      return 'accepted';
+    enqueue: async (_tx, delivery) => {
+      code = delivery.text.match(/\b\d{6}\b/)?.[0] || '';
+      return 'fixture-delivery';
     },
   });
   expect((await registration.requestCode(email)).status).toBe('code');

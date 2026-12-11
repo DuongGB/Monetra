@@ -15,8 +15,6 @@ interface AuthFormProps {
   decoration: ReactNode;
 }
 
-const EXISTING_ACCOUNT_MESSAGE = 'Email này đã có tài khoản. Vui lòng đăng nhập.';
-
 const INPUT_CLASS =
   'input-luxury mt-1.5 min-h-11 w-full rounded-xl px-3.5 py-2.5 text-base placeholder:text-[var(--muted)]/70 sm:min-h-10 sm:py-2 sm:text-sm';
 
@@ -74,13 +72,6 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
     setError(null);
     try {
       const result = await submitRegistration({ action: 'send', email });
-      if (result.status === 'existing') {
-        setCode('');
-        setCodeSent(false);
-        setSendAgainAt(0);
-        setError(EXISTING_ACCOUNT_MESSAGE);
-        return;
-      }
       if (result.status === 'code') {
         setCode('');
         setCodeSent(true);
@@ -119,7 +110,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
       setError('Vui lòng nhập tên hiển thị.');
       return;
     }
-    if (password.length < MIN_PASSWORD_LENGTH) {
+    if (registering && password.length < MIN_PASSWORD_LENGTH) {
       const msg = `Mật khẩu phải có ít nhất ${MIN_PASSWORD_LENGTH} ký tự.`;
       setError(msg);
       toast.error(msg);
@@ -135,10 +126,6 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
           password,
           code,
         });
-        if (result.status === 'existing') {
-          setError(EXISTING_ACCOUNT_MESSAGE);
-          return;
-        }
         if (result.status !== 'completed') {
           setError(
             result.status === 'invalid'
@@ -155,6 +142,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
           if (!registering) throw error;
           return null;
         });
+      if (res?.data && 'twoFactorRedirect' in res.data && res.data.twoFactorRedirect) { router.push('/two-factor'); return; }
 
       if (registering && (!res || res.error)) {
         toast.success('Đã tạo tài khoản. Vui lòng đăng nhập.');
@@ -163,6 +151,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
       }
 
       if (res?.error) {
+        if (res.error.code === 'EMAIL_NOT_VERIFIED') { router.push('/verify-email'); return; }
         const msg = localizeAuthError(res.error.message);
         setError(msg);
         toast.error(msg);
@@ -249,7 +238,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
               className={`${INPUT_CLASS} tracking-[0.25em] font-semibold tabular-nums`}
             />
             <p id="registration-code-help" className="mt-2 text-xs leading-relaxed text-[var(--muted)]">
-              Kiểm tra email để lấy mã 6 chữ số. Mã có hiệu lực trong 5 phút.
+              Đã yêu cầu email xác thực. Kiểm tra hộp thư để lấy mã hoặc hướng dẫn đăng nhập. Mã có hiệu lực trong 5 phút.
             </p>
             <button
               type="button"
@@ -301,13 +290,13 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
                 id="password"
                 type={showPassword ? 'text' : 'password'}
                 required
-                minLength={MIN_PASSWORD_LENGTH}
+                minLength={registering ? MIN_PASSWORD_LENGTH : 1}
                 maxLength={registering ? MAX_PASSWORD_LENGTH : undefined}
                 autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="input-luxury min-h-11 w-full rounded-xl py-2.5 pr-11 pl-3.5 text-base placeholder:text-[var(--muted)]/70 sm:min-h-10 sm:py-2 sm:text-sm"
-                placeholder={`Ít nhất ${MIN_PASSWORD_LENGTH} ký tự`}
+                placeholder={registering ? `Ít nhất ${MIN_PASSWORD_LENGTH} ký tự` : 'Nhập mật khẩu'}
               />
               <button
                 type="button"

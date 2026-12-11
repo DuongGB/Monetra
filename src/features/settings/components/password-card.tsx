@@ -1,9 +1,10 @@
 'use client';
 import { Lock } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { changePasswordSchema } from '@/features/settings/schema';
-import { authClient } from '@/lib/auth-client';
+import { changePasswordSecureAction } from '@/features/auth/security-actions';
+import { FactorField } from '@/features/auth/components/factor-field';
 import { PasswordField } from './password-field';
 import { CARD_CLASS, PRIMARY_BUTTON_CLASS } from './settings-styles';
 
@@ -36,7 +37,7 @@ function mapChangePasswordError(error: {
   }
 
   if (code.includes('password_too_short') || message.includes('too short')) {
-    return 'Mật khẩu mới phải có ít nhất 8 ký tự.';
+    return 'Mật khẩu mới phải có ít nhất 15 ký tự.';
   }
 
   if (code.includes('password_too_long') || message.includes('too long')) {
@@ -52,11 +53,19 @@ interface PasswordFieldErrors {
   confirmPassword?: string;
 }
 
-export function PasswordCard() {
+export function PasswordCard({ mfaEnabled = false }: { mfaEnabled?: boolean }) {
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('monetra-password-changed') === '1') {
+        sessionStorage.removeItem('monetra-password-changed');
+        toast.success('Đã đổi mật khẩu thành công.');
+      }
+    } catch { /* Storage may be unavailable; session rotation still succeeds. */ }
+  }, []);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [revokeOtherSessions, setRevokeOtherSessions] = useState(true);
+  const [code, setCode] = useState(''); const [recovery, setRecovery] = useState(false);
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -74,7 +83,7 @@ export function PasswordCard() {
       currentPassword,
       newPassword,
       confirmPassword,
-      revokeOtherSessions,
+      revokeOtherSessions: true,
     });
 
     if (!parsed.success) {
@@ -95,13 +104,15 @@ export function PasswordCard() {
 
     setPending(true);
     try {
-      const res = await authClient.changePassword({
+      const res = await changePasswordSecureAction({
         currentPassword: parsed.data.currentPassword,
         newPassword: parsed.data.newPassword,
-        revokeOtherSessions: parsed.data.revokeOtherSessions,
+        confirmPassword: parsed.data.confirmPassword,
+        revokeOtherSessions: true,
+        ...(mfaEnabled ? { factor: { kind: recovery ? 'recovery' : 'totp', code } } : {}),
       });
 
-      if (res.error) {
+      if (!res.ok) {
         const msg = mapChangePasswordError(res.error);
         setFormError(msg);
         toast.error(msg);
@@ -111,12 +122,16 @@ export function PasswordCard() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      setCode('');
       setShowCurrent(false);
       setShowNew(false);
       setShowConfirm(false);
       setFieldErrors({});
       setFormError(null);
-      toast.success('Đã đổi mật khẩu thành công.');
+      try { sessionStorage.setItem('monetra-password-changed', '1'); } catch { /* No credentials are stored. */ }
+      // Session rotation changes the cookie. Start a fresh browser request so
+      // layouts do not render with the server action's previous cookie header.
+      window.location.replace('/settings');
     } catch {
       const msg = 'Không thể đổi mật khẩu. Vui lòng thử lại.';
       setFormError(msg);
@@ -140,7 +155,7 @@ export function PasswordCard() {
             Bảo mật — Đổi mật khẩu
           </h2>
           <p className="mt-0.5 text-sm text-[var(--muted)]">
-            Sử dụng mật khẩu mạnh tối thiểu 8 ký tự để bảo vệ tài khoản.
+              Sử dụng mật khẩu mạnh tối thiểu 15 ký tự để bảo vệ tài khoản.
           </p>
         </div>
       </div>
@@ -206,19 +221,8 @@ export function PasswordCard() {
           hideLabel="Ẩn xác nhận mật khẩu mới"
         />
 
-        <label
-          htmlFor="settings-revoke-sessions"
-          className="flex cursor-pointer items-center gap-2.5 text-sm text-[var(--text-secondary)] select-none"
-        >
-          <input
-            id="settings-revoke-sessions"
-            type="checkbox"
-            checked={revokeOtherSessions}
-            onChange={(e) => setRevokeOtherSessions(e.target.checked)}
-            className="h-4 w-4 rounded border-[var(--border-strong)] accent-accent-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 focus-visible:ring-offset-2 dark:focus-visible:ring-accent-400 dark:focus-visible:ring-offset-stone-900"
-          />
-          <span>Đăng xuất khỏi các thiết bị khác</span>
-        </label>
+        {mfaEnabled && <FactorField code={code} onChange={setCode} recovery={recovery} onRecoveryChange={setRecovery} />}
+        <p className="text-sm text-[var(--muted)]">Các thiết bị khác sẽ được đăng xuất sau khi đổi mật khẩu.</p>
 
         {formError && (
           <p

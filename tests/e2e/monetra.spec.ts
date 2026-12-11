@@ -6,7 +6,7 @@ test('register, manage wallets, record income/expense/transfer, and verify repor
 }) => {
   const email = `e2e-${Date.now()}@example.com`;
 
-  await register(page, email, 'Người Dùng Test', 'password123');
+  await register(page, email, 'Người Dùng Test', 'test passphrase 123');
   await expect(page.getByText('Tổng quan').first()).toBeVisible();
 
   // Create a Bank wallet

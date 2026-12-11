@@ -13,7 +13,7 @@ test('clearing the default wallet uses the last-used wallet without refreshing v
   let ownerId: string | undefined;
 
   try {
-    await register(page, email, 'Navigation Test', 'password123');
+    await register(page, email, 'Navigation Test', 'test passphrase 123');
     const [owner] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
     if (!owner) throw new Error('Registration did not create the test account');
     ownerId = owner.id;

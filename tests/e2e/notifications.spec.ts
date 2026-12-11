@@ -8,7 +8,7 @@ test('notification controls preserve consent and account privacy on desktop and 
     Notification.requestPermission = async () => { calls++; return 'denied'; };
     Object.defineProperty(window, '__notificationPermissionCalls', { get: () => calls });
   });
-  await register(page, `notifications-${Date.now()}@example.com`, 'Notification Test', 'password123');
+  await register(page, `notifications-${Date.now()}@example.com`, 'Notification Test', 'test passphrase 123');
   await page.goto('/settings');
   const section = page.getByRole('region', { name: 'Thông báo tổng kết hằng ngày' });
   await expect(section.getByRole('button', { name: 'Bật thông báo trên thiết bị này' })).toBeEnabled();
@@ -46,7 +46,7 @@ test('Expo Go shows that push is not enabled and explains the required installed
     } } });
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  await register(page, `notifications-expo-go-${Date.now()}@example.com`, 'Expo Go Test', 'password123');
+  await register(page, `notifications-expo-go-${Date.now()}@example.com`, 'Expo Go Test', 'test passphrase 123');
   await page.goto('/settings');
   const section = page.getByRole('region', { name: 'Thông báo tổng kết hằng ngày' });
   await expect(section.getByText('Chưa bật', { exact: true })).toBeVisible();
@@ -78,7 +78,7 @@ test('account time remains editable when device status cannot be checked', async
       queueMicrotask(() => window.dispatchEvent(new CustomEvent('monetra-notification-response', { detail: reply })));
     } } });
   });
-  await register(page, `notifications-status-failure-${Date.now()}@example.com`, 'Status Failure', 'password123');
+  await register(page, `notifications-status-failure-${Date.now()}@example.com`, 'Status Failure', 'test passphrase 123');
   await page.goto('/settings');
   const section = page.getByRole('region', { name: 'Thông báo tổng kết hằng ngày' });
   await expect(section.getByText('Chưa xác định', { exact: true })).toBeVisible();
@@ -102,7 +102,7 @@ test('saving the time does not discard an outstanding initial device check', asy
       if (request.action === 'status') pending.push(reply); else queueMicrotask(reply);
     } } });
   });
-  await register(page, `notifications-delayed-status-${Date.now()}@example.com`, 'Delayed Status', 'password123');
+  await register(page, `notifications-delayed-status-${Date.now()}@example.com`, 'Delayed Status', 'test passphrase 123');
   await page.goto('/settings');
   const section = page.getByRole('region', { name: 'Thông báo tổng kết hằng ngày' });
   await section.getByLabel('Giờ nhận thông báo', { exact: true }).fill('10:30');
@@ -113,7 +113,7 @@ test('saving the time does not discard an outstanding initial device check', asy
 });
 
 test('clicking browser test requests a local notification and shows a popup without the push API', async ({ page }) => {
-  await register(page, `notifications-local-test-${Date.now()}@example.com`, 'Local Notification Test', 'password123');
+  await register(page, `notifications-local-test-${Date.now()}@example.com`, 'Local Notification Test', 'test passphrase 123');
   const response = await page.request.get('/api/auth/get-session');
   const session = await response.json();
   expect(typeof session.user.id).toBe('string');

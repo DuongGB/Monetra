@@ -7,11 +7,13 @@ export interface SessionUser {
   id: string;
   name: string;
   email: string;
+  twoFactorEnabled?: boolean;
 }
 
 export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const session = await auth.api.getSession({
     headers: await headers(),
+    query: { disableCookieCache: true },
   });
   if (!session?.user) {
     return null;
@@ -20,6 +22,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     id: session.user.id,
     name: session.user.name,
     email: session.user.email,
+    twoFactorEnabled: Boolean(session.user.twoFactorEnabled),
   };
 });
 

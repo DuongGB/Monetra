@@ -19,7 +19,6 @@ export type RegistrationCodeResult =
   | { status: 'code'; expiresAt: number }
   | { status: 'cooldown'; availableAt: number }
   | { status: 'unavailable'; retryAt?: number }
-  | { status: 'existing' }
   | { status: 'invalid' };
 
 export type RegistrationRequest = z.input<typeof registrationRequest>;

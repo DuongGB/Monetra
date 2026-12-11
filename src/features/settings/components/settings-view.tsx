@@ -7,8 +7,9 @@ import { PasswordCard } from './password-card';
 import { PersonalizationCard } from './personalization-card';
 import { AccountDeletionCard } from './account-deletion-card';
 import { NotificationSettingsCard } from '@/features/notifications/components/notification-settings-card';
+import { TwoFactorCard } from './two-factor-card';
 
-export function SettingsView({ user, wallets }: { user: SessionUser; wallets: WalletOptionDto[] }) {
+export function SettingsView({ user, wallets, mfaEnrollmentAllowed = false }: { user: SessionUser; wallets: WalletOptionDto[]; mfaEnrollmentAllowed?: boolean }) {
   return (
     <div className="mx-auto max-w-3xl space-y-6 lg:space-y-7">
       <header>
@@ -22,10 +23,11 @@ export function SettingsView({ user, wallets }: { user: SessionUser; wallets: Wa
 
       <div className="space-y-5">
         <ProfileCard user={user} />
-        <PasswordCard />
+        <PasswordCard mfaEnabled={Boolean(user.twoFactorEnabled)} />
+        <TwoFactorCard key={`mfa-${user.id}-${user.twoFactorEnabled}`} enabled={Boolean(user.twoFactorEnabled)} enrollmentAllowed={mfaEnrollmentAllowed} />
         <PersonalizationCard wallets={wallets} />
         <NotificationSettingsCard key={`notifications-${user.id}`} viewerId={user.id} />
-        <AccountDeletionCard key={user.id} accountId={user.id} />
+        <AccountDeletionCard key={user.id} accountId={user.id} mfaEnabled={Boolean(user.twoFactorEnabled)} />
       </div>
 
       <footer className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-2 pb-4 text-xs text-[var(--muted)]">

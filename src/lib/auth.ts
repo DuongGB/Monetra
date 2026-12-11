@@ -7,8 +7,17 @@ import * as schema from '@/db/schema';
 import { RESET_LINK_MINUTES, sendPasswordResetEmail } from '@/features/auth/password-reset-mail';
 import { resolveDevTrustedOrigins } from '@/lib/dev-origins';
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@/lib/password-policy';
+import { readAuthSecurityConfig } from '@/lib/auth-security-config';
+import { createAuthSecurityHooks } from '@/features/auth/auth-hooks';
+import { drainAuthEmails } from '@/features/auth/email-worker';
+import { twoFactor } from 'better-auth/plugins';
+
+const security = readAuthSecurityConfig();
 
 export const auth = betterAuth({
+  hooks: createAuthSecurityHooks(),
+  baseURL: security.origin,
+  session: { expiresIn: 7 * 24 * 60 * 60, updateAge: 24 * 60 * 60 },
   database: drizzleAdapter(db, {
     provider: 'pg',
     schema,
@@ -18,16 +27,19 @@ export const auth = betterAuth({
     ? {
         trustedOrigins: (request) => resolveDevTrustedOrigins(request, { isProduction: false }),
       }
-    : {}),
+    : { trustedOrigins: security.trustedOrigins }),
   emailAndPassword: {
     enabled: true,
     disableSignUp: true,
+    requireEmailVerification: true,
     minPasswordLength: MIN_PASSWORD_LENGTH,
     maxPasswordLength: MAX_PASSWORD_LENGTH,
     resetPasswordTokenExpiresIn: RESET_LINK_MINUTES * 60,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url, token }) => {
-      after(() => sendPasswordResetEmail(user.email, url, token));
+      try { await sendPasswordResetEmail(user.email, url, token); }
+      catch { console.warn('[auth-email-enqueue-failed]'); return; }
+      after(() => drainAuthEmails().then(() => {}));
     },
   },
   verification: {
@@ -45,9 +57,11 @@ export const auth = betterAuth({
     },
   },
   advanced: {
+    useSecureCookies: process.env.NODE_ENV === 'production',
+    defaultCookieAttributes: { httpOnly: true, sameSite: 'lax' },
     ipAddress: {
-      ipAddressHeaders: ['x-real-ip', 'x-vercel-forwarded-for'],
+      ipAddressHeaders: ['x-vercel-forwarded-for'],
     },
   },
-  plugins: [nextCookies()],
+  plugins: [twoFactor({ issuer: 'Monetra', backupCodeOptions: { storeBackupCodes: 'encrypted' } }), nextCookies()],
 });

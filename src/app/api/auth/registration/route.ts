@@ -1,9 +1,9 @@
-import { createHash } from 'node:crypto';
-import { isIP } from 'node:net';
 import { registration } from '@/features/auth/registration';
 import { type RegistrationReply, registrationRequest } from '@/features/auth/registration-schema';
 import { readBoundedJson } from '@/lib/bounded-json';
-import { reserveRequestQuota } from '@/lib/request-quota';
+import { reserveAuthAttempt, AuthRateLimitError } from '@/features/auth/abuse';
+import { after } from 'next/server';
+import { drainAuthEmails } from '@/features/auth/email-worker';
 
 const MAX_BODY_BYTES = 4_096;
 
@@ -11,12 +11,6 @@ function reply(body: RegistrationReply, status = 200, retryAfter?: number): Resp
   const headers = new Headers({ 'Cache-Control': 'no-store' });
   if (retryAfter !== undefined) headers.set('Retry-After', String(retryAfter));
   return Response.json(body, { status, headers });
-}
-
-function requesterKey(request: Request): string {
-  const ip = process.env.VERCEL === '1' && request.headers.get('x-vercel-forwarded-for');
-  if (!ip || !isIP(ip)) return 'unattributed';
-  return createHash('sha256').update(ip).digest('hex');
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -31,27 +25,18 @@ export async function POST(request: Request): Promise<Response> {
   const action = input.data.action;
 
   try {
-    const retryAfter = await reserveRequestQuota(
-      `monetra:registration:${action}:${requesterKey(request)}`,
-      action === 'send' ? 10 : 30,
-      60_000,
-    );
-    if (retryAfter !== null) {
-      return reply(
-        { status: 'limited', retryAt: Date.now() + retryAfter * 1_000 },
-        429,
-        retryAfter,
-      );
-    }
+    await reserveAuthAttempt({ action: action === 'send' ? 'registration-send' : 'registration-complete', headers: request.headers });
 
     if (action === 'send') {
       const result = await registration.requestCode(input.data.email);
+      after(() => drainAuthEmails().then(() => {}));
       return reply(result, result.status === 'unavailable' ? 503 : 200);
     }
 
     const status = await registration.complete(input.data);
     return reply({ status }, status === 'invalid' ? 400 : 200);
-  } catch {
+  } catch (error) {
+    if (error instanceof AuthRateLimitError) return reply({ status: 'limited', retryAt: Date.now() + error.retryAfter * 1_000 }, 429, error.retryAfter);
     return reply({ status: 'unavailable' }, 503);
   }
 }
