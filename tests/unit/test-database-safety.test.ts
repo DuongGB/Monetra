@@ -14,4 +14,7 @@ describe('destructive fixture safety', () => {
   it('accepts an explicitly separate local test database', () => {
     expect(() => assertIsolatedTestDatabase({ TEST_DATABASE_URL: 'postgres://u:p@localhost/app_test', DATABASE_URL: 'postgres://u:p@localhost/app' })).not.toThrow();
   });
+  it.each(['development', 'production', undefined])('rejects destructive integration fixtures in %s even with a separate test URL', (NODE_ENV) => {
+    expect(() => assertIsolatedTestDatabase({ NODE_ENV, TEST_DATABASE_URL: 'postgres://u:p@localhost/app_test', DATABASE_URL: 'postgres://u:p@localhost/app' }, true)).toThrow();
+  });
 });

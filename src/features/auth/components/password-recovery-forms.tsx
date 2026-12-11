@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { authClient } from '@/lib/auth-client';
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@/lib/password-policy';
+import { MAX_PASSWORD_INPUT_LENGTH } from '@/lib/password-policy';
 
 const inputClass =
   'input-luxury mt-1.5 min-h-11 w-full rounded-xl px-3.5 py-2.5 text-base sm:min-h-10 sm:py-2 sm:text-sm';
@@ -140,7 +140,7 @@ export function ResetPasswordForm() {
         setRejectedToken(token);
       } else if (result.error) {
         setError(
-          result.error.status === 429 ? retryLater : 'Chưa thể đặt lại mật khẩu. Vui lòng thử lại.',
+          result.error.code === 'PASSWORD_POLICY' || result.error.code === 'PASSWORD_CHECK_UNAVAILABLE' ? result.error.message || 'Vui lòng kiểm tra mật khẩu hoặc thử lại sau.' : result.error.status === 429 ? retryLater : 'Chưa thể đặt lại mật khẩu. Vui lòng thử lại.',
         );
       } else {
         toast.success('Đã đặt lại mật khẩu. Vui lòng đăng nhập.');
@@ -178,8 +178,8 @@ export function ResetPasswordForm() {
           type="password"
           autoComplete="new-password"
           required
-          minLength={MIN_PASSWORD_LENGTH}
-          maxLength={MAX_PASSWORD_LENGTH}
+          minLength={1}
+          maxLength={MAX_PASSWORD_INPUT_LENGTH}
           disabled={pending}
           className={inputClass}
         />
@@ -194,8 +194,8 @@ export function ResetPasswordForm() {
           type="password"
           autoComplete="new-password"
           required
-          minLength={MIN_PASSWORD_LENGTH}
-          maxLength={MAX_PASSWORD_LENGTH}
+          minLength={1}
+          maxLength={MAX_PASSWORD_INPUT_LENGTH}
           disabled={pending}
           className={inputClass}
         />

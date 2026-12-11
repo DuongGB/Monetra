@@ -81,6 +81,11 @@ export const twoFactor = pgTable('two_factor', {
   lastUsedStep: bigint('last_used_step', { mode: 'number' }),
 });
 
+export const sessionFactor = pgTable('session_factor', {
+  sessionId: text('session_id').primaryKey().references(() => session.id, { onDelete: 'cascade' }),
+  factorId: text('factor_id').notNull().references(() => twoFactor.id, { onDelete: 'cascade' }),
+});
+
 export const registrationAttempt = pgTable(
   'registration_attempt',
   {

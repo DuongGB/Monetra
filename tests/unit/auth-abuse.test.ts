@@ -16,5 +16,6 @@ describe('auth abuse policy', () => {
   it('returns a bounded retry delay when a quota is exhausted', async () => {
     vi.stubEnv('BETTER_AUTH_SECRET', 'quota-secret'); reserve.mockResolvedValue(42);
     await expect(reserveAuthAttempt({ action: 'login', headers: new Headers(), email: 'a@example.com' })).rejects.toMatchObject({ retryAfter: 42 });
+    expect(reserve.mock.calls).toHaveLength(1);
   });
 });

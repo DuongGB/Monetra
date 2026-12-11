@@ -2,6 +2,7 @@ import { auth } from '@/lib/auth';
 import { AppError } from '@/lib/result';
 import { reserveAuthAttempt, AuthRateLimitError } from './abuse';
 import { verifySensitiveFactor } from './mfa';
+import { MAX_PASSWORD_INPUT_LENGTH } from '@/lib/password-policy';
 
 export interface SensitiveProof { password: string; factor?: { kind: 'totp' | 'recovery'; code: string } }
 export async function reauthenticateSensitiveAction(input: SensitiveProof & { headers: Headers; expectedUserId: string }): Promise<void> {
@@ -12,7 +13,7 @@ export async function reauthenticateSensitiveAction(input: SensitiveProof & { he
     if (error instanceof AuthRateLimitError) throw new AppError('UNAUTHORIZED', error.message);
     throw new AppError('INTERNAL', 'Xác thực tạm thời không khả dụng.');
   }
-  if (typeof input.password !== 'string' || !input.password.length || input.password.length > 128) throw new AppError('UNAUTHORIZED', 'Vui lòng nhập mật khẩu hiện tại.');
+  if (typeof input.password !== 'string' || !input.password.length || input.password.length > MAX_PASSWORD_INPUT_LENGTH) throw new AppError('UNAUTHORIZED', 'Vui lòng nhập mật khẩu hiện tại.');
   try { await auth.api.verifyPassword({ headers: input.headers, body: { password: input.password } }); }
   catch { throw new AppError('UNAUTHORIZED', 'Mật khẩu hiện tại không đúng hoặc phiên đã hết hạn.'); }
   if (viewer.user.twoFactorEnabled) {

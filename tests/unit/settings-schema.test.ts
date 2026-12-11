@@ -45,6 +45,9 @@ describe('settings schema', () => {
   });
 
   describe('changePasswordSchema', () => {
+    it('rejects a replacement that normalizes to the current credential', () => {
+      expect(changePasswordSchema.safeParse({ currentPassword: 'A long unique phrase', newPassword: 'Ａ long unique phrase', confirmPassword: 'Ａ long unique phrase' }).success).toBe(false);
+    });
     it('accepts valid password change and defaults revokeOtherSessions to true', () => {
       const parsed = changePasswordSchema.parse({
         currentPassword: 'old-password-123',

@@ -5,10 +5,11 @@ import { AuthRateLimitError, reserveAuthAttempt, type AuthAction } from './abuse
 import { AuthRequesterUnavailableError } from '@/lib/auth-requester';
 import { isSecurityMutationAuthorized } from './security-context';
 import { db } from '@/db';
-import { session, user } from '@/db/schema';
-import { and, eq, ne } from 'drizzle-orm';
+import { session } from '@/db/schema';
+import { eq } from 'drizzle-orm';
 import { authEmail } from '@/db/schema';
 import { encryptAuthEmail } from './email-crypto';
+import { hasSessionFactor, grantSessionFactor } from './session-factor';
 
 const enrolling = new WeakMap<object, string>();
 
@@ -16,6 +17,11 @@ export function createAuthSecurityHooks() {
   return {
     before: createAuthMiddleware(async (ctx) => {
       const path = ctx.path;
+      const publicPath = ['/get-session', '/sign-in/email', '/sign-up/email', '/request-password-reset', '/reset-password', '/sign-out', '/two-factor/verify-totp', '/two-factor/verify-backup-code', '/two-factor/cancel'].includes(path) || path.startsWith('/reset-password/');
+      if (!publicPath) {
+        const viewer = await getAuthoritativeSessionFromCtx(ctx);
+        if (viewer && !await hasSessionFactor(viewer.session.id)) throw new APIError('UNAUTHORIZED', { message: 'Vui lòng đăng nhập và xác thực lại.' });
+      }
       let authorized = false;
       let sensitiveViewer: { userId: string; sessionId: string } | undefined;
       const sensitive = ['/change-password', '/two-factor/disable', '/two-factor/generate-backup-codes'].includes(path);
@@ -46,7 +52,7 @@ export function createAuthSecurityHooks() {
         : path === '/request-password-reset' ? 'recovery'
         : path === '/reset-password' ? 'reset'
         : path === '/change-password' ? 'sensitive'
-        : path.startsWith('/two-factor/') ? 'mfa' : undefined;
+        : path.startsWith('/two-factor/') && path !== '/two-factor/cancel' ? 'mfa' : undefined;
       if (action && !authorized) {
         try { await reserveAuthAttempt({ action, headers: ctx.headers || new Headers(), email: ctx.body?.email, ...sensitiveViewer }); }
         catch (error) {
@@ -65,21 +71,24 @@ export function createAuthSecurityHooks() {
       const password = path === '/sign-up/email' ? ctx.body?.password
         : ['/change-password', '/reset-password', '/set-password'].includes(path) ? ctx.body?.newPassword : undefined;
       if (typeof password === 'string') {
+        if (path === '/change-password' && typeof ctx.body?.currentPassword === 'string' && password.normalize('NFKC') === ctx.body.currentPassword.normalize('NFKC')) throw new APIError('BAD_REQUEST', { code: 'PASSWORD_POLICY', message: 'Mật khẩu mới phải khác mật khẩu hiện tại.' });
         try { await screenNewPassword(password); }
         catch (error) {
-          if (error instanceof AppError) throw new APIError(error.code === 'VALIDATION' ? 'BAD_REQUEST' : 'SERVICE_UNAVAILABLE', { message: error.message });
+          if (error instanceof AppError) throw new APIError(error.code === 'VALIDATION' ? 'BAD_REQUEST' : 'SERVICE_UNAVAILABLE', { message: error.message, code: error.code === 'VALIDATION' ? 'PASSWORD_POLICY' : 'PASSWORD_CHECK_UNAVAILABLE' });
           throw new APIError('SERVICE_UNAVAILABLE', { message: 'Vui lòng thử lại sau.' });
         }
       }
       if (path === '/change-password' && ctx.body) ctx.body.revokeOtherSessions = true;
     }),
     after: createAuthMiddleware(async ctx => {
-      const userId = enrolling.get(ctx.context);
-      if (!userId) return;
-      const [stored] = await db.select({ enabled: user.twoFactorEnabled }).from(user).where(eq(user.id, userId));
-      if (stored?.enabled) {
-        const retained = ctx.context.newSession?.session.id || ctx.context.session?.session.id;
-        await db.delete(session).where(and(eq(session.userId, userId), retained ? ne(session.id, retained) : undefined));
+      const returned = ctx.context.returned as { token?: unknown; session?: { id?: string } } | null;
+      if (ctx.path === '/get-session' && returned?.session?.id && !await hasSessionFactor(returned.session.id)) return ctx.json(null);
+      const factorVerified = ['/two-factor/verify-totp', '/two-factor/verify-backup-code'].includes(ctx.path) && typeof returned?.token === 'string';
+      const rotated = ctx.path === '/change-password' && ctx.context.newSession;
+      if (factorVerified || (rotated && isSecurityMutationAuthorized(rotated.user.id, ctx.path))) {
+        let active = ctx.context.newSession?.session;
+        if (!active && typeof returned?.token === 'string') [active] = await db.select().from(session).where(eq(session.token, returned.token));
+        if (active) await grantSessionFactor(active.id, active.userId, Boolean(enrolling.get(ctx.context)));
       }
     }),
   };

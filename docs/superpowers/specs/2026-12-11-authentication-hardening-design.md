@@ -104,6 +104,8 @@ A fresh software security builder review returned "nothing important left" befor
 
 ## References
 
+Implementation note (2026-12-11): new-password policy and screening use the verifier's NFKC-normalized Unicode credential. MFA session authorization includes a persistent binding to the active factor, in addition to enrollment session cleanup, to reject concurrent stale password-only sessions. Cancellation consumes the signed challenge. See the [implementation verification record](../../verification/authentication-hardening.md) for results, review limitations and production gates.
+
 - OWASP Authentication Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
 - Better Auth two-factor documentation: https://www.better-auth.com/docs/plugins/2fa
 - Better Auth security documentation: https://www.better-auth.com/docs/reference/security

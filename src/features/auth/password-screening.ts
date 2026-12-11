@@ -1,14 +1,16 @@
 import { createHash } from 'node:crypto';
 import { AppError } from '@/lib/result';
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@/lib/password-policy';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, MAX_PASSWORD_INPUT_LENGTH, passwordCharacterCount } from '@/lib/password-policy';
 import { commonPasswords } from './common-passwords';
 
 export async function screenNewPassword(password: string, fetcher: typeof fetch = fetch): Promise<void> {
-  if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
+  const canonical = password.normalize('NFKC');
+  const length = passwordCharacterCount(password);
+  if (password.length > MAX_PASSWORD_INPUT_LENGTH || length < MIN_PASSWORD_LENGTH || length > MAX_PASSWORD_LENGTH) {
     throw new AppError('VALIDATION', `Mật khẩu phải có từ ${MIN_PASSWORD_LENGTH} đến ${MAX_PASSWORD_LENGTH} ký tự.`);
   }
-  if (commonPasswords.has(password.toLowerCase())) throw new AppError('VALIDATION', 'Mật khẩu quá phổ biến. Vui lòng chọn mật khẩu khác.');
-  const digest = createHash('sha1').update(password).digest('hex').toUpperCase();
+  if (commonPasswords.has(canonical.toLowerCase())) throw new AppError('VALIDATION', 'Mật khẩu quá phổ biến. Vui lòng chọn mật khẩu khác.');
+  const digest = createHash('sha1').update(canonical).digest('hex').toUpperCase();
   let compromised = false;
   try {
     const response = await fetcher(`https://api.pwnedpasswords.com/range/${digest.slice(0, 5)}`, {

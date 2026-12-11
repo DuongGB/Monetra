@@ -6,11 +6,12 @@ import { db } from '@/db';
 import * as schema from '@/db/schema';
 import { RESET_LINK_MINUTES, sendPasswordResetEmail } from '@/features/auth/password-reset-mail';
 import { resolveDevTrustedOrigins } from '@/lib/dev-origins';
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@/lib/password-policy';
+import { MAX_PASSWORD_INPUT_LENGTH } from '@/lib/password-policy';
 import { readAuthSecurityConfig } from '@/lib/auth-security-config';
 import { createAuthSecurityHooks } from '@/features/auth/auth-hooks';
 import { drainAuthEmails } from '@/features/auth/email-worker';
 import { twoFactor } from 'better-auth/plugins';
+import { authSecurityPlugin } from '@/features/auth/security-plugin';
 
 const security = readAuthSecurityConfig();
 
@@ -32,8 +33,9 @@ export const auth = betterAuth({
     enabled: true,
     disableSignUp: true,
     requireEmailVerification: true,
-    minPasswordLength: MIN_PASSWORD_LENGTH,
-    maxPasswordLength: MAX_PASSWORD_LENGTH,
+    // Canonical code-point policy is enforced by the shared screening hook.
+    minPasswordLength: 1,
+    maxPasswordLength: MAX_PASSWORD_INPUT_LENGTH,
     resetPasswordTokenExpiresIn: RESET_LINK_MINUTES * 60,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url, token }) => {
@@ -63,5 +65,5 @@ export const auth = betterAuth({
       ipAddressHeaders: ['x-vercel-forwarded-for'],
     },
   },
-  plugins: [twoFactor({ issuer: 'Monetra', backupCodeOptions: { storeBackupCodes: 'encrypted' } }), nextCookies()],
+  plugins: [twoFactor({ issuer: 'Monetra', backupCodeOptions: { storeBackupCodes: 'encrypted' } }), authSecurityPlugin(), nextCookies()],
 });

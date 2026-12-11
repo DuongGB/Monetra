@@ -6,6 +6,7 @@ import { deleteAccountAction } from '@/features/settings/actions';
 import { ACCOUNT_DELETION_CONFIRMATION } from '@/features/settings/schema';
 import { INPUT_CLASS } from './settings-styles';
 import { FactorField } from '@/features/auth/components/factor-field';
+import { MAX_PASSWORD_INPUT_LENGTH } from '@/lib/password-policy';
 
 export function AccountDeletionCard({ accountId, mfaEnabled = false }: { accountId: string; mfaEnabled?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -82,7 +83,7 @@ export function AccountDeletionCard({ accountId, mfaEnabled = false }: { account
         pending={pending}
       >
         <div className="mt-4">
-          <label className="mb-4 block text-sm">Mật khẩu hiện tại<input type="password" autoComplete="current-password" maxLength={128} className={INPUT_CLASS} value={password} disabled={pending} onChange={e => setPassword(e.target.value)} /></label>
+          <label className="mb-4 block text-sm">Mật khẩu hiện tại<input type="password" autoComplete="current-password" maxLength={MAX_PASSWORD_INPUT_LENGTH} className={INPUT_CLASS} value={password} disabled={pending} onChange={e => setPassword(e.target.value)} /></label>
           {mfaEnabled && <FactorField code={code} onChange={setCode} recovery={recovery} onRecoveryChange={setRecovery} />}
           <label
             htmlFor="settings-delete-account-confirmation"

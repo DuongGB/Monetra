@@ -5,11 +5,11 @@
   "sources": [
     {
       "path": "../../../src/features/auth/components/two-factor-form.tsx",
-      "sha256": "75dc39b09f79677e8df09d4862d884a6380fe8962c8923ff9e868d275e1930c6"
+      "sha256": "5d1299d7a7b6b3010002d68a0adcb5ce89170e75164ef79a93172b25eb1aed9b"
     },
     {
       "path": "../../../src/features/auth/components/factor-field.tsx",
-      "sha256": "60a1ad374925e9b34e3a468f0579524d5635fe0d4dae0f7d43b82b74e4a4e9e9"
+      "sha256": "ac8237b6a4275d0d193adfd796f00fc95c2373b6f7e31dcc77b2bcaa96fc56e3"
     },
     {
       "path": "../../../src/features/auth/components/auth-page-shell.tsx",
@@ -50,7 +50,7 @@
       "state": "MFA challenge, empty code",
       "environment": {
         "kind": "browser",
-        "name": "Chromium 159.0.8154.6, production build at localhost:3103",
+        "name": "Chromium 159.0.8154.6, final release production build at localhost:3109",
         "width": 1440,
         "height": 1000
       },
@@ -69,7 +69,7 @@
       "state": "Rejected TOTP, retry and recovery available",
       "environment": {
         "kind": "browser",
-        "name": "Chromium 159.0.8154.6, production build at localhost:3103",
+        "name": "Chromium 159.0.8154.6, final release production build at localhost:3109",
         "width": 390,
         "height": 844
       },
@@ -83,7 +83,7 @@
         {
           "path": "mfa-mobile-error.png",
           "kind": "image",
-          "sha256": "8d849fd70d7be73bcaa007c38609f76fe34f3c08eac5c52d9c960f4312c3bbb2"
+          "sha256": "eccae6e1f1510eb26d30deed0ae41e302b892d7011e9866a83a097ce6527a72c"
         }
       ]
     }

@@ -13,6 +13,8 @@ function mapChangePasswordError(error: {
   status?: number | null;
   message?: string | null;
 }): string {
+  // Server actions return only safe, localized messages at this boundary.
+  if (error.message) return error.message;
   const code = (error.code ?? '').toLowerCase();
   const message = (error.message ?? '').toLowerCase();
 
@@ -196,7 +198,7 @@ export function PasswordCard({ mfaEnabled = false }: { mfaEnabled?: boolean }) {
             if (formError) setFormError(null);
           }}
           error={fieldErrors.newPassword}
-          placeholder="Ít nhất 8 ký tự"
+          placeholder="Ít nhất 15 ký tự"
           showLabel="Hiện mật khẩu mới"
           hideLabel="Ẩn mật khẩu mới"
         />

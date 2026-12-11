@@ -92,6 +92,13 @@
       "when": 1796965198044,
       "tag": "0012_majestic_earthquake",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796967734977,
+      "tag": "0013_closed_maverick",
+      "breakpoints": true
     }
   ]
 }

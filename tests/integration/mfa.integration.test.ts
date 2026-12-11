@@ -1,9 +1,9 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { symmetricEncrypt } from 'better-auth/crypto';
+import { symmetricDecrypt, symmetricEncrypt } from 'better-auth/crypto';
 import { auth } from '@/lib/auth';
 import { db, closeDb } from '@/db';
-import { user, account, twoFactor } from '@/db/schema';
+import { user, account, twoFactor, session } from '@/db/schema';
 import { verifySensitiveFactor } from '@/features/auth/mfa';
 import { resetTestDb } from '../helpers/db';
 import { eq } from 'drizzle-orm';
@@ -55,5 +55,46 @@ describe('MFA authorization boundary', () => {
     expect(stored?.twoFactorEnabled).toBe(true);
     const login = await request('sign-in/email', { email: credentials.email, password: 'a strong replacement passphrase' });
     expect(await login.json()).toMatchObject({ twoFactorRedirect: true });
+  });
+  it('invalidates an abandoned challenge even if its old signed cookie is replayed', async () => {
+    const credentials = await enrolled();
+    const challenge = await request('sign-in/email', credentials);
+    const cookie = challenge.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
+    expect((await request('two-factor/cancel', {}, cookie)).status).toBe(200);
+    expect((await request('two-factor/verify-backup-code', { code: 'abcde-fghij' }, cookie)).status).toBe(401);
+  });
+  it('activates MFA only after proof, revokes older sessions, and rejects sensitive TOTP replay', async () => {
+    vi.stubEnv('AUTH_MFA_ENROLLMENT_ENABLED', 'true');
+    const id = randomUUID(); const email = `${id}@example.com`; const password = 'legacy-password';
+    await db.insert(user).values({ id, email, name: 'Enroll', emailVerified: true });
+    await db.insert(account).values({ id, userId: id, accountId: id, providerId: 'credential', password: await (await auth.$context).password.hash(password) });
+    const cookie = (response: Response) => response.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
+    const first = cookie(await request('sign-in/email', { email, password }));
+    const second = cookie(await request('sign-in/email', { email, password }));
+    const old = await (await request('get-session', undefined, second)).json();
+    const [lateSession] = await db.select().from(session).where(eq(session.id, old.session.id));
+    const enabled = await request('two-factor/enable', { password, method: 'totp' }, first);
+    expect(enabled.status).toBe(200);
+    expect((await enabled.json()).method).toBe('totp');
+    expect((await (await request('get-session', undefined, first)).json()).user.twoFactorEnabled).toBe(false);
+    const [pending] = await db.select().from(twoFactor).where(eq(twoFactor.userId, id));
+    expect(pending?.verified).toBe(false);
+    const secret = await symmetricDecrypt({ key: process.env.BETTER_AUTH_SECRET!, data: pending!.secret });
+    const counter = Buffer.alloc(8); counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+    const digest = createHmac('sha1', secret).update(counter).digest();
+    const code = String((digest.readUInt32BE(digest.at(-1)! & 15) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+    const confirmed = await request('two-factor/verify-totp', { code, trustDevice: true }, first);
+    expect(confirmed.status).toBe(200);
+    expect(confirmed.headers.getSetCookie().join(';')).not.toContain('trust_device');
+    const current = cookie(confirmed);
+    expect(await (await request('get-session', undefined, second)).json()).toBeNull();
+    // Simulate a password verifier which read the pre-enrollment user snapshot
+    // and inserts its session only after activation's cleanup has finished.
+    await db.insert(session).values(lateSession!);
+    expect(await (await request('get-session', undefined, second)).json()).toBeNull();
+    expect((await request('update-user', { name: 'Unverified mutation' }, second)).status).toBe(401);
+    expect((await (await request('get-session', undefined, current)).json()).user.twoFactorEnabled).toBe(true);
+    await expect(verifySensitiveFactor({ userId: id, code, kind: 'totp' })).resolves.toBeUndefined();
+    await expect(verifySensitiveFactor({ userId: id, code, kind: 'totp' })).rejects.toThrow();
   });
 });

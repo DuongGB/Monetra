@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { assertIsolatedTestDatabase } from './database-safety';
 import { beforeEach, vi } from 'vitest';
-assertIsolatedTestDatabase();
+assertIsolatedTestDatabase(process.env, true);
 const originalFetch = globalThis.fetch;
 beforeEach(() => {
   vi.stubEnv('AUTH_EMAIL_KEY_VERSION', 'v1');

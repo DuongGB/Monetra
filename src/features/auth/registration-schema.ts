@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@/lib/password-policy';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, MAX_PASSWORD_INPUT_LENGTH, passwordCharacterCount } from '@/lib/password-policy';
 
 export const registrationEmail = z.string().trim().max(254).toLowerCase().pipe(z.email());
 
 export const registrationInput = z.object({
   email: registrationEmail,
   name: z.string().trim().min(1).max(100),
-  password: z.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH),
+  password: z.string().max(MAX_PASSWORD_INPUT_LENGTH).refine(value => passwordCharacterCount(value) >= MIN_PASSWORD_LENGTH && passwordCharacterCount(value) <= MAX_PASSWORD_LENGTH),
   code: z.string().regex(/^\d{6}$/),
 });
 
@@ -26,4 +26,5 @@ export type RegistrationRequest = z.input<typeof registrationRequest>;
 export type RegistrationReply =
   | RegistrationCodeResult
   | { status: 'completed' }
-  | { status: 'limited'; retryAt: number };
+  | { status: 'limited'; retryAt: number }
+  | { status: 'password'; message: string };

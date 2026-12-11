@@ -1,10 +1,12 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { user, account } from '@/db/schema';
+import { user, account, rateLimit } from '@/db/schema';
 import { db, closeDb } from '@/db';
 import { auth } from '@/lib/auth';
 import { reserveRequestQuota } from '@/lib/request-quota';
 import { resetTestDb } from '../helpers/db';
+import { eq } from 'drizzle-orm';
+import { POST as registrationPost } from '@/app/api/auth/registration/route';
 
 const base = process.env.BETTER_AUTH_URL || 'http://localhost:3000';
 function request(path: string, body: object, cookie?: string) {
@@ -35,5 +37,16 @@ describe('authentication security boundary', () => {
     const results = await Promise.all(Array.from({ length: 12 }, () => reserveRequestQuota(key, 5, 60_000)));
     expect(results.filter((value) => value === null)).toHaveLength(5);
     expect(results.filter((value) => value !== null)).toHaveLength(7);
+  });
+  it('prunes stale authentication quota targets without affecting active counters', async () => {
+    const id = randomUUID();
+    await db.insert(rateLimit).values({ id, key: `auth:login:target:${id}`, count: 4, lastRequest: Date.now() - 172_800_000 });
+    await reserveRequestQuota(`auth:cleanup:${randomUUID()}`, 5, 60_000);
+    expect(await db.select().from(rateLimit).where(eq(rateLimit.id, id))).toHaveLength(0);
+  });
+  it('returns a safe password-policy response instead of blaming the registration code', async () => {
+    const response = await registrationPost(new Request(`${base}/api/auth/registration`, { method: 'POST', headers: { origin: new URL(base).origin, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'complete', name: 'Test', email: 'policy@example.com', code: '123456', password: 'passwordpassword' }) }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ status: 'password', message: expect.stringContaining('phổ biến') });
   });
 });

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { authClient } from '@/lib/auth-client';
-import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@/lib/password-policy';
+import { MAX_PASSWORD_INPUT_LENGTH, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, passwordCharacterCount } from '@/lib/password-policy';
 import type { RegistrationReply, RegistrationRequest } from '../registration-schema';
 import { AuthPageShell } from './auth-page-shell';
 
@@ -110,8 +110,8 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
       setError('Vui lòng nhập tên hiển thị.');
       return;
     }
-    if (registering && password.length < MIN_PASSWORD_LENGTH) {
-      const msg = `Mật khẩu phải có ít nhất ${MIN_PASSWORD_LENGTH} ký tự.`;
+    if (registering && (passwordCharacterCount(password) < MIN_PASSWORD_LENGTH || passwordCharacterCount(password) > MAX_PASSWORD_LENGTH)) {
+      const msg = `Mật khẩu phải có từ ${MIN_PASSWORD_LENGTH} đến ${MAX_PASSWORD_LENGTH} ký tự.`;
       setError(msg);
       toast.error(msg);
       return;
@@ -126,6 +126,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
           password,
           code,
         });
+        if (result.status === 'password') { setError(result.message); return; }
         if (result.status !== 'completed') {
           setError(
             result.status === 'invalid'
@@ -290,8 +291,8 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
                 id="password"
                 type={showPassword ? 'text' : 'password'}
                 required
-                minLength={registering ? MIN_PASSWORD_LENGTH : 1}
-                maxLength={registering ? MAX_PASSWORD_LENGTH : undefined}
+                minLength={1}
+                maxLength={MAX_PASSWORD_INPUT_LENGTH}
                 autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

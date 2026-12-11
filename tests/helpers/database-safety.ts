@@ -1,4 +1,5 @@
-export function assertIsolatedTestDatabase(env: Record<string, string | undefined> = process.env): void {
+export function assertIsolatedTestDatabase(env: Record<string, string | undefined> = process.env, requireTestEnvironment = false): void {
+  if (requireTestEnvironment && env.NODE_ENV !== 'test') throw new Error('Destructive integration fixtures require NODE_ENV=test');
   const raw = env.TEST_DATABASE_URL;
   if (!raw) throw new Error('An isolated TEST_DATABASE_URL is required');
   function target(value: string) {

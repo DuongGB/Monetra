@@ -7,10 +7,13 @@ import { AppError, err, ok, toActionError } from '@/lib/result';
 import { changePasswordSchema } from '@/features/settings/schema';
 import { reauthenticateSensitiveAction } from './reauthentication';
 import { withVerifiedSecurityMutation } from './security-context';
+import { MAX_PASSWORD_INPUT_LENGTH } from '@/lib/password-policy';
+import { APIError } from 'better-auth/api';
 
-const proofSchema = z.object({ password: z.string().min(1).max(128), factor: z.object({ kind: z.enum(['totp', 'recovery']), code: z.string().min(1).max(64) }).optional() });
+const proofSchema = z.object({ password: z.string().min(1).max(MAX_PASSWORD_INPUT_LENGTH), factor: z.object({ kind: z.enum(['totp', 'recovery']), code: z.string().min(1).max(64) }).optional() });
 function failure(error: unknown) {
   if (error instanceof AppError || error instanceof z.ZodError) return toActionError(error);
+  if (error instanceof APIError && ['PASSWORD_POLICY', 'PASSWORD_CHECK_UNAVAILABLE'].includes(error.body?.code || '')) return err(error.body?.code === 'PASSWORD_POLICY' ? 'VALIDATION' : 'INTERNAL', error.body?.message || 'Vui lòng thử lại.');
   return err('INTERNAL', 'Chưa thể cập nhật bảo mật. Vui lòng thử lại hoặc đăng nhập lại.');
 }
 export async function changePasswordSecureAction(input: unknown) {

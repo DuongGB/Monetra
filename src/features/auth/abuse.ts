@@ -11,6 +11,7 @@ export async function reserveAuthAttempt(input: { action: AuthAction; headers: H
   const limits: Record<AuthAction, number> = { login: 5, recovery: 3, reset: 5, sensitive: 5, mfa: 5, 'registration-send': 10, 'registration-complete': 30 };
   const requester = getAuthRequesterKey(headers);
   let retry = await reserveRequestQuota(`auth:${action}:ip:${requester}`, limits[action], 60_000);
+  if (retry !== null) throw new AuthRateLimitError(retry);
   const target = email?.trim().toLowerCase() || userId;
   if (target) {
     const secret = process.env.BETTER_AUTH_SECRET;

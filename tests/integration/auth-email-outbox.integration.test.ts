@@ -26,10 +26,27 @@ describe('durable authentication email delivery', () => {
     await expect(db.transaction(async tx => { await enqueueAuthEmail(tx, job()); throw new Error('rollback'); })).rejects.toThrow('rollback');
     expect(await db.select().from(authEmail)).toHaveLength(0);
   });
+  it('durably reserves the submission count before calling SMTP', async () => {
+    const id = await enqueueAuthEmail(db, job()); let observed = -1;
+    send.mockImplementationOnce(async () => { const [row] = await db.select().from(authEmail).where(eq(authEmail.id, id)); observed = row?.attempts || 0; return 'accepted'; });
+    await drainAuthEmails(); expect(observed).toBe(1);
+  });
+  it('never submits a sixth time after an interrupted final attempt', async () => {
+    const id = await enqueueAuthEmail(db, job());
+    await db.update(authEmail).set({ attempts: 5, leaseToken: 'crashed-worker', leaseUntil: new Date(0) }).where(eq(authEmail.id, id));
+    expect((await drainAuthEmails()).failed).toBe(1);
+    const [row] = await db.select().from(authEmail).where(eq(authEmail.id, id)); expect(row?.payload).toBeNull();
+  });
   it('does not double claim under concurrent drains', async () => {
     await enqueueAuthEmail(db, job());
     const results = await Promise.all([drainAuthEmails(), drainAuthEmails()]);
     expect(results.reduce((sum, result) => sum + result.accepted, 0)).toBe(1);
+  });
+  it('does not retry permanent rejection or alert on expected backoff', async () => {
+    await enqueueAuthEmail(db, job()); send.mockResolvedValue('rejected');
+    expect(await drainAuthEmails()).toMatchObject({ failed: 1, retried: 0 });
+    await enqueueAuthEmail(db, { ...job(), idempotencyKey: 'backoff-job' }); send.mockResolvedValue('unknown');
+    expect(await drainAuthEmails()).toMatchObject({ retried: 1, oldestQueuedAgeSeconds: 0 });
   });
   it('expires queued secrets and retries ambiguous delivery without refreshing expiry', async () => {
     const id = await enqueueAuthEmail(db, job()); send.mockResolvedValue('unknown');
