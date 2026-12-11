@@ -1,7 +1,7 @@
 # Production authentication hardening
 
 Date: 2026-12-11
-Status: draft for approval. The user selected the recommended approach of hardening Better Auth.
+Status: approved by the user on 2026-12-11. The user selected the recommended approach of hardening Better Auth and subsequently approved this detailed design.
 
 ## Intent
 
@@ -12,7 +12,7 @@ Protect Monetra users and their financial records against stolen credentials, st
 1. **Harden Better Auth (selected).** Retain accounts and sessions while adding stronger authentication, consistent abuse protection, and reliable recovery. Monetra remains responsible for maintenance and operations.
 2. **Migrate to a managed identity provider.** Delegate more identity operations, with migration work, external service dependencies, and possible recurring cost. Authorization would still belong to Monetra.
 
-The user selected option 1 following the source review. The detailed policies below are proposed engineering decisions, pending approval of this document.
+The user selected option 1 following the source review and approved the engineering policies below.
 
 ## Current state
 
@@ -100,7 +100,7 @@ Choose helper/module boundaries, accessible control layout matching the existing
 
 ## Design review
 
-A fresh software security builder review returned "nothing important left" before handoff. The design remains pending user approval; implementation has not started.
+A fresh software security builder review returned "nothing important left" before handoff. The user subsequently approved the design. Implementation is tracked in the corresponding plan.
 
 ## References
 
