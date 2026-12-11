@@ -46,6 +46,17 @@ describe('MFA authorization boundary', () => {
     expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
     expect(results.filter(result => result.status === 'rejected')).toHaveLength(1);
   });
+  it('counts malformed Unicode recovery codes as failed factor proof without consuming valid codes', async () => {
+    const { id } = await enrolled();
+
+    await expect(verifySensitiveFactor({ userId: id, code: 'ébcde-fghij', kind: 'recovery' }))
+      .rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+
+    const [factor] = await db.select().from(twoFactor).where(eq(twoFactor.userId, id));
+    expect(factor?.failedVerificationCount).toBe(1);
+    await expect(verifySensitiveFactor({ userId: id, code: 'abcde-fghij', kind: 'recovery' }))
+      .resolves.toBeUndefined();
+  });
   it('preserves MFA when the password is reset with a valid recovery link', async () => {
     const credentials = await enrolled(); const token = randomUUID();
     await (await auth.$context).internalAdapter.createVerificationValue({ identifier: `reset-password:${token}`, value: credentials.id, expiresAt: new Date(Date.now() + 300_000) });

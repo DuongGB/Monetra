@@ -6,18 +6,39 @@ import { z } from 'zod';
 import { after } from 'next/server';
 import { drainAuthEmails } from '@/features/auth/email-worker';
 
-const schema = z.discriminatedUnion('action', [z.object({ action: z.literal('send'), email: registrationEmail }), z.object({ action: z.literal('complete'), email: registrationEmail, code: z.string().regex(/^\d{6}$/) })]);
+const schema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('send'), email: registrationEmail }),
+  z.object({
+    action: z.literal('complete'),
+    email: registrationEmail,
+    code: z.string().regex(/^\d{6}$/),
+  }),
+]);
+
 export async function POST(request: Request): Promise<Response> {
-  const headers = { 'Cache-Control': 'no-store' };
-  if (request.headers.get('origin') !== new URL(request.url).origin) return Response.json({ status: 'invalid' }, { status: 403, headers });
+  const headers = new Headers({ 'Cache-Control': 'no-store' });
+  if (request.headers.get('origin') !== new URL(request.url).origin) {
+    return Response.json({ status: 'invalid' }, { status: 403, headers });
+  }
   const parsed = schema.safeParse(await readBoundedJson(request, 4096));
   if (!parsed.success) return Response.json({ status: 'invalid' }, { status: 400, headers });
+
   try {
-    await reserveAuthAttempt({ action: parsed.data.action === 'send' ? 'registration-send' : 'registration-complete', headers: request.headers });
-    const result = parsed.data.action === 'send' ? await emailVerification.requestCode(parsed.data.email) : { status: await emailVerification.completeVerification(parsed.data) };
+    await reserveAuthAttempt({
+      action: parsed.data.action === 'send' ? 'registration-send' : 'registration-complete',
+      headers: request.headers,
+    });
+    const result =
+      parsed.data.action === 'send'
+        ? await emailVerification.requestCode(parsed.data.email)
+        : { status: await emailVerification.completeVerification(parsed.data) };
     if (parsed.data.action === 'send') after(() => drainAuthEmails().then(() => {}));
     return Response.json(result, { headers });
   } catch (error) {
-    return Response.json({ status: 'unavailable' }, { status: error instanceof AuthRateLimitError ? 429 : 503, headers });
+    if (error instanceof AuthRateLimitError) {
+      headers.set('Retry-After', String(error.retryAfter));
+      return Response.json({ status: 'unavailable' }, { status: 429, headers });
+    }
+    return Response.json({ status: 'unavailable' }, { status: 503, headers });
   }
 }

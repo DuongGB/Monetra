@@ -34,7 +34,17 @@ An independent whole-change reviewer reported findings, then stopped because the
 
 Additional regressions corrected immediate mail-drain timing against PostgreSQL timestamp precision, password-change navigation after cookie rotation, and an unusable recovery selector during pending enrollment. The enrollment browser regression was observed failing before its UI fix.
 
-Deferred minor: a malformed non-ASCII recovery code with equal JavaScript string length but unequal UTF-8 byte length can cause `timingSafeEqual` to throw. It returns a generic internal error and rolls back that factor's failed-attempt increment. Outer requester/user/session quotas still apply; the invalid code is never accepted. This remains a known defect, rather than a claim of clean review.
+The initially deferred malformed Unicode recovery-code defect was resolved in the follow-up review below. Recovery comparisons now check UTF-8 byte lengths before `timingSafeEqual`; rejected input increments the factor failure counter without consuming a valid recovery code.
+
+## Follow-up code review and corrections
+
+On 2026-12-11 the user selected `a408a7a...HEAD` (through `b98e875`) for a two-axis review. Separate standards and spec reviewers completed their reviews against the approved local design; no issue tracker was needed as the spec source.
+
+- Standards: two P2 findings were corrected. Verification throttles now preserve `Retry-After`; registration and legacy-verification enqueue failures emit `[auth-email-enqueue-failed]` with only a fixed purpose label. Logging occurs at the enqueue boundary, without request data or exception details. Failed enqueueing still rolls back proof and outbox state.
+- Standards: one P3 duplication heuristic was addressed by centralizing proof parsing, session lookup, fresh reauthentication and the internal mutation capability in a private helper. Each mutation and its input schema remain explicit. Actual MFA removal and recovery-code replacement are covered with successful proof and rejected-password cases.
+- Spec: one P2 finding, the Unicode recovery-code failure-accounting defect, was corrected as described above. Reviewers identified no other confirmed material source defect or scope creep. Operational acceptance remains outstanding.
+
+Each behavior fix was reproduced by a failing regression before implementation and passed afterwards. After the fixes and cleanup, the full unit project passed (41 files, 272 tests), the full isolated integration project passed (20 files, 87 tests), web/mobile TypeScript passed, and repository ESLint and `git diff --check` passed. Vitest continues to print its existing future Vite config-loader compatibility warning. Browser checks and the production build were not repeated for this server-only follow-up; their earlier results above remain historical evidence. No production deployment, external email delivery, or external monitoring setup was performed.
 
 ## Execution rulings
 

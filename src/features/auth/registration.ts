@@ -58,7 +58,12 @@ export function createRegistrationService({ now, secret, enqueue = enqueueAuthEm
           sends: (time >= availableAt ? 0 : attempt.sends) + 1, guesses: 0, retainUntil: new Date(time + LIFETIME + COOLDOWN),
           pendingId: null, reservedAt: null, retryAt: null, previousExpiresAt: null,
         });
-        await enqueue(repository.database, mail);
+        try {
+          await enqueue(repository.database, mail);
+        } catch (error) {
+          console.warn('[auth-email-enqueue-failed]', { purpose });
+          throw error;
+        }
         return { status: 'code', expiresAt: expiresAt.getTime() };
       });
     },
