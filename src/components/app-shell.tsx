@@ -41,7 +41,7 @@ interface AppShellProps {
   children: React.ReactNode;
   wallets: WalletOptionDto[];
   categories: CategoryDto[];
-  defaultWalletId: string | null;
+  lastUsedWalletId: string | null;
   defaultTransactionType: DefaultTransactionType;
 }
 
@@ -112,7 +112,7 @@ export function AppShell({
   children,
   wallets,
   categories,
-  defaultWalletId,
+  lastUsedWalletId,
   defaultTransactionType,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -133,7 +133,7 @@ export function AppShell({
     return () => { window.removeEventListener('focus', reconcile); window.removeEventListener('monetra-native-ready', reconcile); };
   }, [viewerId]);
 
-  const effectiveDefaultWalletId = preferences.defaultWalletId ?? defaultWalletId;
+  const effectiveDefaultWalletId = preferences.defaultWalletId ?? lastUsedWalletId;
   const effectiveDefaultTransactionType =
     preferences.defaultTransactionType ?? defaultTransactionType;
   const accentStyle = useMemo(

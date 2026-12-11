@@ -111,3 +111,49 @@ test('saving the time does not discard an outstanding initial device check', asy
   await page.evaluate(() => (window as unknown as { __flushNotificationStatuses(): void }).__flushNotificationStatuses());
   await expect(section.getByRole('button', { name: 'Bật thông báo trên thiết bị này' })).toBeEnabled();
 });
+
+test('clicking browser test requests a local notification and shows a popup without the push API', async ({ page }) => {
+  await register(page, `notifications-local-test-${Date.now()}@example.com`, 'Local Notification Test', 'password123');
+  const response = await page.request.get('/api/auth/get-session');
+  const session = await response.json();
+  expect(typeof session.user.id).toBe('string');
+  const registrationId = '11111111-1111-4111-8111-111111111111';
+  await page.route('**/api/notifications/registrations/**', route => route.fulfill({ json: { id: registrationId, platform: 'web', active: true, revision: 1 } }));
+  let pushApiCalls = 0;
+  await page.route('**/api/notifications/test', route => {
+    pushApiCalls++;
+    return route.fulfill({ status: 409, json: { error: 'Remote push unavailable' } });
+  });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register('/monetra-push-sw.js', { scope: '/' });
+    await navigator.serviceWorker.ready;
+  });
+  // OS display is simulated in headless Chromium; the real Settings click,
+  // service-worker lookup, and visible in-app popup are exercised together.
+  await page.addInitScript(({ userId, id }) => {
+    localStorage.setItem('monetra-notification-device', JSON.stringify({ userId, id }));
+    Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' });
+    const previews: Array<{ title: string; options?: NotificationOptions }> = [];
+    Object.defineProperty(window, '__localNotificationPreviews', { value: previews });
+    ServiceWorkerRegistration.prototype.showNotification = async (title, options) => { previews.push({ title, options }); };
+    PushManager.prototype.getSubscription = async () => ({
+      endpoint: 'https://push.example.test/test',
+      toJSON: () => ({ keys: { auth: 'test-auth', p256dh: 'test-key' } }),
+    }) as unknown as PushSubscription;
+  }, { userId: session.user.id, id: registrationId });
+  await page.goto('/settings');
+  const section = page.getByRole('region', { name: 'Thông báo tổng kết hằng ngày' });
+  const button = section.getByRole('button', { name: 'Gửi thông báo thử' });
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect(page.getByText('Monetra · Thông báo thử', { exact: true })).toBeVisible();
+  await expect(page.getByText('Monetra · Thông báo thử', { exact: true })).toBeInViewport();
+  await expect(section.getByRole('status')).toContainText('Đã yêu cầu hiển thị');
+  const previews = () => page.evaluate(() => (window as unknown as { __localNotificationPreviews: Array<{ title: string; options: NotificationOptions & { renotify: boolean } }> }).__localNotificationPreviews);
+  expect(await previews()).toEqual([expect.objectContaining({ title: 'Monetra', options: expect.objectContaining({ body: 'Đây là thông báo thử trên thiết bị này.', renotify: true }) })]);
+  await button.click();
+  await expect(section.getByRole('status')).toContainText('Đã yêu cầu hiển thị');
+  await expect.poll(async () => (await previews()).length).toBe(2);
+  expect(pushApiCalls).toBe(0);
+  await page.screenshot({ path: 'test-results/notifications-local-test.png' });
+});

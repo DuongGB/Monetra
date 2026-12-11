@@ -18,15 +18,13 @@ export default async function AuthenticatedLayout({ children }: { children: Reac
     getUserPreferences(userId),
   ]);
 
-  const effectiveDefaultWalletId = preferences.defaultWalletId ?? lastUsedWalletId;
-
   return (
     <UserPreferencesProvider initialPreferences={preferences}>
       <AppShell
         viewerId={userId}
         wallets={wallets}
         categories={categories}
-        defaultWalletId={effectiveDefaultWalletId}
+        lastUsedWalletId={lastUsedWalletId}
         defaultTransactionType={preferences.defaultTransactionType}
       >
         {children}

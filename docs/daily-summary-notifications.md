@@ -10,7 +10,7 @@ The first materialization freezes one full-day snapshot per account/report date.
 
 ## Enable and change settings
 
-Use **Bật thông báo trên thiết bị này** and allow permission. **Gửi thông báo thử** sends a generic confirmation, limited to once per minute per registration. **Ẩn số tiền trong thông báo** applies account-wide. Device enablement is independent: a browser and installed app can both receive notifications on the same phone.
+Use **Bật thông báo trên thiết bị này** and allow permission. In a browser, **Gửi thông báo thử** immediately requests a local system notification and shows an in-app popup. It does not call FCM or the test-send API, so server cooldowns and connectivity do not block this display preview. Repeated clicks request another banner for the same test notification. Browser/OS settings can still suppress the system banner; the in-app popup remains visible. This preview does not verify remote daily delivery. Installed native apps retain the server test push, limited to once per minute per registration. **Ẩn số tiền trong thông báo** applies account-wide. Device enablement is independent: a browser and installed app can both receive notifications on the same phone.
 
 Select an HH:mm time and press **Lưu giờ**. A changed time schedules its next strictly future occurrence. If that report date has already been queued, it will not be queued again at a different time; the next effective occurrence is shown in Settings. A queued occurrence retains its original retry deadline. Saving an unchanged time or privacy alone does not move the schedule. Enabling a new device joins a future occurrence; no historical catch-up is sent.
 

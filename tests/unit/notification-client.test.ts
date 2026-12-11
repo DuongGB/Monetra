@@ -51,4 +51,41 @@ describe('notification browser consent and cleanup', () => {
     expect(await getNotificationDeviceClient().getStatus()).toBe('enabled');
     expect(changes).toEqual([{ registrationId: 'device-id', revision: 3, subscription: { platform: 'web', endpoint: 'https://push.test/new-endpoint', keys: { auth: 'new-auth', p256dh: 'new-key' } } }]);
   });
+  it('displays a browser test directly without a server request or permission prompt', async () => {
+    values.set('monetra-notification-device', JSON.stringify({ userId: 'test-user', id: 'device-id' }));
+    const showNotification = vi.fn(async () => {});
+    const requestPermission = vi.fn();
+    vi.stubGlobal('Notification', { permission: 'granted', requestPermission });
+    vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ active: { state: 'activated' }, showNotification }) } });
+    const fetch = vi.fn(async () => { throw new Error('Server unavailable'); });
+    vi.stubGlobal('fetch', fetch);
+    await getNotificationDeviceClient().sendTest();
+    await getNotificationDeviceClient().sendTest();
+    expect(showNotification).toHaveBeenCalledTimes(2);
+    expect(showNotification).toHaveBeenLastCalledWith('Monetra', expect.objectContaining({
+      body: 'Đây là thông báo thử trên thiết bị này.', data: { kind: 'test' },
+      tag: 'monetra-test', renotify: true, requireInteraction: true,
+    }));
+    expect(fetch).not.toHaveBeenCalled();
+    expect(requestPermission).not.toHaveBeenCalled();
+  });
+  it('rejects a test when browser notification permission was revoked', async () => {
+    values.set('monetra-notification-device', JSON.stringify({ userId: 'test-user', id: 'device-id' }));
+    const showNotification = vi.fn();
+    vi.stubGlobal('Notification', { permission: 'denied', requestPermission: vi.fn() });
+    vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ active: {}, showNotification }) } });
+    await expect(getNotificationDeviceClient().sendTest()).rejects.toThrow('cho phép');
+    expect(showNotification).not.toHaveBeenCalled();
+  });
+  it('reports a missing active worker instead of claiming the test was displayed', async () => {
+    values.set('monetra-notification-device', JSON.stringify({ userId: 'test-user', id: 'device-id' }));
+    vi.stubGlobal('Notification', { permission: 'granted' });
+    await expect(getNotificationDeviceClient().sendTest()).rejects.toThrow('chưa sẵn sàng');
+  });
+  it('surfaces a browser display failure instead of reporting successful delivery', async () => {
+    values.set('monetra-notification-device', JSON.stringify({ userId: 'test-user', id: 'device-id' }));
+    vi.stubGlobal('Notification', { permission: 'granted' });
+    vi.stubGlobal('navigator', { serviceWorker: { getRegistration: async () => ({ active: {}, showNotification: async () => { throw new Error('Display rejected'); } }) } });
+    await expect(getNotificationDeviceClient().sendTest()).rejects.toThrow('Display rejected');
+  });
 });

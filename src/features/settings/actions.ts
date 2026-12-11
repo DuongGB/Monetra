@@ -1,6 +1,5 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
 import { type ActionResult, ok, toActionError } from '@/lib/result';
@@ -30,7 +29,8 @@ export async function updatePreferencesAction(
   try {
     const userId = await requireSessionUserId();
     const prefs = await service.updateUserPreferences(userId, input);
-    revalidatePath('/', 'layout');
+    // The shared preferences provider applies the saved values. Keep visited
+    // financial pages cached because preference changes do not alter their data.
     return ok(prefs);
   } catch (error) {
     return toActionError(error);

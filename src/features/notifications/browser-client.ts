@@ -68,7 +68,16 @@ export const browserNotificationClient = {
     forgetDevice();
   },
   async sendTest(): Promise<void> {
-    const saved = ownDevice(); if (!saved) throw new Error('Hãy bật thông báo trên thiết bị này trước.');
-    await notificationApi('test', 'POST', { registrationId: saved.id });
+    if (!ownDevice()) throw new Error('Hãy bật thông báo trên thiết bị này trước.');
+    if (!supported()) throw new Error('Trình duyệt này chưa hỗ trợ thông báo.');
+    if (Notification.permission !== 'granted') throw new Error('Hãy cho phép Monetra gửi thông báo trong cài đặt trình duyệt.');
+    const registration = await navigator.serviceWorker.getRegistration('/');
+    if (!registration?.active) throw new Error('Dịch vụ thông báo chưa sẵn sàng. Hãy tắt và bật lại thông báo trên thiết bị này.');
+    // Preview on this device immediately; daily summaries still use server push.
+    const options: NotificationOptions & { renotify: boolean } = {
+      body: 'Đây là thông báo thử trên thiết bị này.', data: { kind: 'test' },
+      tag: 'monetra-test', icon: '/icon.png', renotify: true, requireInteraction: true,
+    };
+    await registration.showNotification('Monetra', options);
   },
 };

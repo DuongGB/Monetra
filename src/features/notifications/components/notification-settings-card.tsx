@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
+import { toast } from 'sonner';
 import { CARD_CLASS, PRIMARY_BUTTON_CLASS } from '@/features/settings/components/settings-styles';
 import { bindNotificationAccount, getNotificationDeviceClient } from '../client';
-import { notificationApi } from '../client-state';
+import { invalidateNotificationDeviceStatus, loadNotificationDeviceStatus, loadNotificationSettings, saveNotificationSettings } from '../settings-cache';
 import type { DeviceStatus, NotificationSettings, NotificationUnavailableReason } from '../contract';
 import { getNotificationStatusView } from '../status-view';
 import { NOTIFICATION_TIME_PATTERN } from '../schedule';
@@ -19,7 +20,7 @@ export function NotificationSettingsCard({ viewerId }: { viewerId: string }) {
   const settingsVersion = useRef(0);
   useEffect(() => {
     let cancelled = false; bindNotificationAccount(viewerId);
-    const refresh = () => {
+    const refresh = (force = false) => {
       if (busyRef.current) return;
       const deviceRequest = ++deviceVersion.current;
       const settingsRequest = ++settingsVersion.current;
@@ -27,25 +28,33 @@ export function NotificationSettingsCard({ viewerId }: { viewerId: string }) {
       const currentSettings = () => !cancelled && settingsRequest === settingsVersion.current;
       const client = getNotificationDeviceClient();
       // Account preferences remain editable when this device cannot receive push.
-      void client.getStatus().then(next => {
-        if (currentDevice()) { setStatus(next); setReason(client.getUnavailableReason?.() ?? null); }
+      void loadNotificationDeviceStatus(viewerId, client, force).then(next => {
+        if (currentDevice()) { setStatus(next.status); setReason(next.reason); }
       }).catch(() => { if (currentDevice()) { setStatus('unavailable'); setReason(client.getUnavailableReason?.() ?? null); } });
-      void notificationApi<NotificationSettings>('settings').then(values => {
+      void loadNotificationSettings(viewerId, force).then(values => {
         if (currentSettings()) setSettings(values);
       }).catch(() => { if (currentSettings()) setNotice('Không thể tải cài đặt thông báo. Vui lòng tải lại trang.'); });
     };
-    refresh(); window.addEventListener('monetra-native-ready', refresh); window.addEventListener('focus', refresh);
-    return () => { cancelled = true; window.removeEventListener('monetra-native-ready', refresh); window.removeEventListener('focus', refresh); };
+    const refreshExternalChanges = () => refresh(true);
+    refresh(); window.addEventListener('monetra-native-ready', refreshExternalChanges); window.addEventListener('focus', refreshExternalChanges);
+    return () => { cancelled = true; window.removeEventListener('monetra-native-ready', refreshExternalChanges); window.removeEventListener('focus', refreshExternalChanges); };
   }, [viewerId]);
   async function act(action: 'enable' | 'disable' | 'sendTest') {
     if (busyRef.current) return;
     busyRef.current = true; deviceVersion.current++;
+    if (action !== 'sendTest') invalidateNotificationDeviceStatus(viewerId);
     setBusy(true); setNotice('');
     try {
       const client = getNotificationDeviceClient(); await client[action]();
-      setStatus(await client.getStatus());
-      setReason(client.getUnavailableReason?.() ?? null);
-      setNotice(action === 'sendTest' ? 'Đã gửi thông báo thử. Kiểm tra thông báo trên thiết bị.' : action === 'enable' ? 'Đã bật tổng kết hằng ngày trên thiết bị này.' : 'Đã tắt thông báo trên thiết bị này.');
+      if (action === 'sendTest') {
+        toast('Monetra · Thông báo thử', { id: 'monetra-test', description: 'Đây là thông báo thử trên thiết bị này.', duration: 6000 });
+        setNotice('Đã yêu cầu hiển thị thông báo thử trên thiết bị này.');
+      } else {
+        const next = await loadNotificationDeviceStatus(viewerId, client);
+        setStatus(next.status);
+        setReason(next.reason);
+        setNotice(action === 'enable' ? 'Đã bật tổng kết hằng ngày trên thiết bị này.' : 'Đã tắt thông báo trên thiết bị này.');
+      }
     } catch (error) { setReason(getNotificationDeviceClient().getUnavailableReason?.() ?? null); setNotice(error instanceof Error ? error.message : 'Không thể cập nhật thông báo.'); }
     finally { busyRef.current = false; setBusy(false); }
   }
@@ -54,7 +63,7 @@ export function NotificationSettingsCard({ viewerId }: { viewerId: string }) {
     busyRef.current = true; settingsVersion.current++; setBusy(true); setNotice('');
     const previous = settings;
     setSettings({ ...previous, hideAmounts: !previous.hideAmounts });
-    try { setSettings(await notificationApi<NotificationSettings>('settings', 'PATCH', { hideAmounts: !previous.hideAmounts })); }
+    try { setSettings(await saveNotificationSettings(viewerId, { hideAmounts: !previous.hideAmounts })); }
     catch { setSettings(previous); setNotice('Không thể lưu quyền riêng tư. Vui lòng thử lại.'); }
     finally { busyRef.current = false; setBusy(false); }
   }
@@ -63,7 +72,7 @@ export function NotificationSettingsCard({ viewerId }: { viewerId: string }) {
     if (!NOTIFICATION_TIME_PATTERN.test(draftTime)) { setNotice('Chọn giờ thông báo hợp lệ.'); return; }
     busyRef.current = true; settingsVersion.current++; setBusy(true); setNotice('');
     try {
-      setSettings(await notificationApi<NotificationSettings>('settings', 'PATCH', { notificationTime: draftTime }));
+      setSettings(await saveNotificationSettings(viewerId, { notificationTime: draftTime }));
       setDraftTime(null); setNotice('Đã lưu giờ nhận tổng kết hằng ngày cho mọi thiết bị đã bật thông báo.');
     } catch { setDraftTime(null); setNotice('Không thể lưu giờ thông báo. Vui lòng thử lại.'); }
     finally { busyRef.current = false; setBusy(false); }
