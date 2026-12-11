@@ -2,16 +2,19 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { and, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { notificationRegistrations as registrations, notificationSettings as settings, user } from '@/db/schema';
+import { notificationRegistrations as registrations, notificationSettings as settings, notificationOccurrences as occurrences, user } from '@/db/schema';
+import { getOccurrence, nextNotificationAt } from './schedule';
 import type { RegistrationInput, RegistrationDto } from './contract';
 import { AppError } from '@/lib/result';
 
 const dto = { id: registrations.id, platform: registrations.platform, active: registrations.active, revision: registrations.revision };
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export async function upsertRegistration(userId: string, input: RegistrationInput): Promise<RegistrationDto> {
   const destination = input.platform === 'web' ? input.endpoint : input.token;
   const digest = createHash('sha256').update(destination).digest('hex');
   return db.transaction(async tx => {
     await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for('key share');
+    await ensureNotificationSchedule(tx, userId);
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${digest}, 0))`);
     const [existing] = await tx.select().from(registrations).where(eq(registrations.destinationDigest, digest)).for('update');
     if (existing && existing.userId === userId && existing.active && isDeepStrictEqual(existing.subscription, input)) {
@@ -36,6 +39,34 @@ export async function deactivateRegistration(userId: string, id: string) {
 export async function readHideAmounts(userId: string) {
   const [row] = await db.select().from(settings).where(eq(settings.userId, userId));
   return row?.hideAmounts ?? false;
+}
+export async function readNotificationPreferences(userId: string) {
+  const [row] = await db.select().from(settings).where(eq(settings.userId, userId));
+  return { hideAmounts: row?.hideAmounts ?? false, notificationTime: row?.notificationTime ?? '00:00', nextNotificationAt: row?.nextNotificationAt?.toISOString() ?? null };
+}
+export async function writeNotificationPreferences(userId: string, patch: { hideAmounts?: boolean; notificationTime?: string }, now = new Date()) {
+  await db.transaction(async tx => {
+    await tx.insert(settings).values({ userId }).onConflictDoNothing();
+    const [row] = await tx.select().from(settings).where(eq(settings.userId, userId)).for('update');
+    let nextAt = row!.nextNotificationAt;
+    if (patch.notificationTime !== undefined && patch.notificationTime !== row!.notificationTime) {
+      nextAt = nextNotificationAt(patch.notificationTime, now);
+      const [existing] = await tx.select({ id: occurrences.id }).from(occurrences).where(and(eq(occurrences.userId, userId), eq(occurrences.day, getOccurrence(nextAt).day)));
+      if (existing) nextAt = nextNotificationAt(patch.notificationTime, nextAt);
+    }
+    await tx.update(settings).set({ ...patch, nextNotificationAt: nextAt }).where(eq(settings.userId, userId));
+  });
+}
+async function ensureNotificationSchedule(tx: Transaction, userId: string, now = new Date()) {
+  await tx.insert(settings).values({ userId }).onConflictDoNothing();
+  const [row] = await tx.select().from(settings).where(eq(settings.userId, userId)).for('update');
+  const [active] = await tx.select({ id: registrations.id }).from(registrations).where(and(eq(registrations.userId, userId), eq(registrations.active, true))).limit(1);
+  if (!row!.nextNotificationAt || !active) {
+    let nextAt = nextNotificationAt(row!.notificationTime, now);
+    const [existing] = await tx.select({ id: occurrences.id }).from(occurrences).where(and(eq(occurrences.userId, userId), eq(occurrences.day, getOccurrence(nextAt).day)));
+    if (existing) nextAt = nextNotificationAt(row!.notificationTime, nextAt);
+    await tx.update(settings).set({ nextNotificationAt: nextAt }).where(eq(settings.userId, userId));
+  }
 }
 export async function writeHideAmounts(userId: string, hideAmounts: boolean) {
   await db.insert(settings).values({ userId, hideAmounts }).onConflictDoUpdate({ target: settings.userId, set: { hideAmounts } });

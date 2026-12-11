@@ -1,67 +1,76 @@
 # Daily summary notifications
 
-Monetra sends daily income and expense totals, compared with yesterday, to each opted-in browser and native app installation. Dispatch starts at **23:59 Vietnam time**. The snapshot stops at 23:59:00; it does not include the final minute of the day. Provider/device delays can affect when a notification appears.
+Each account chooses one daily notification time in **Cài đặt → Thông báo tổng kết hằng ngày → Giờ nhận thông báo**. The default is **00:00 Vietnam time** (`Asia/Ho_Chi_Minh`). Saving the time applies to all opted-in devices and does not enable notifications or request permission.
 
-## Enable on a device
+## What the summary contains
 
-Open **Cài đặt → Thông báo tổng kết hằng ngày → Bật thông báo trên thiết bị này** and allow notifications. Permission is requested only after that action. Use **Gửi thông báo thử** for a generic confirmation, limited to once per minute per registration. **Ẩn số tiền trong thông báo** applies account-wide; device enablement is independent. Days with no transactions still send zero totals.
+The selected time controls sending only. At both 00:00 and 08:00 on December 12, the summary covers **December 11, 00:00 inclusive through December 12, 00:00 exclusive**, compared with the complete preceding day, December 10. Yesterday's last minute and fractional seconds are included; today's midnight and later transactions are excluded. Income/expense use occurrence dates across all wallets, including archived wallets; transfers are excluded. Zero-transaction days still send zero totals.
 
-Phone users should use the native Monetra app for native push. Supported browsers use Web Push; browser/OS support and local notification settings determine availability. A browser and native app enabled on one phone can both notify. Notification taps open Reports for the indicated date; later transaction edits can make the report differ from the original snapshot.
+The first materialization freezes one full-day snapshot per account/report date. Backdated entries made before materialization count; later edits do not resend or change retries. Tapping opens Reports for the summary date, where later edits may make totals differ. Provider acceptance is submission evidence, not proof of a visible device banner. Delivery can be delayed by the scheduler, provider, device connectivity, and OS notification settings.
 
-Settings shows a device status explicitly: **Đang bật** means enabled, **Đang tắt** means off, **Đã chặn quyền** means permission is blocked, and **Chưa xác định** means the status could not be checked. An error is not presented as a confirmed off state. In Expo Go, Settings shows **Chưa bật** and explains that remote push cannot be enabled in Expo Go. Reload Expo Go to receive updated status messaging; use a configured development/release build to enable actual push. A build missing its Expo project configuration reports that separate setup issue instead of a generic retry message.
+## Enable and change settings
 
-## Server configuration
+Use **Bật thông báo trên thiết bị này** and allow permission. **Gửi thông báo thử** sends a generic confirmation, limited to once per minute per registration. **Ẩn số tiền trong thông báo** applies account-wide. Device enablement is independent: a browser and installed app can both receive notifications on the same phone.
 
-Configure these in the deployment's secret storage, using `.env.example` as the reference:
+Select an HH:mm time and press **Lưu giờ**. A changed time schedules its next strictly future occurrence. If that report date has already been queued, it will not be queued again at a different time; the next effective occurrence is shown in Settings. A queued occurrence retains its original retry deadline. Saving an unchanged time or privacy alone does not move the schedule. Enabling a new device joins a future occurrence; no historical catch-up is sent.
 
-| Name | Purpose |
+Permission blocked, unsupported browser, unknown status, Expo Go, and a missing native project have separate explanations. Account time remains editable when the current device cannot receive push. Browser push requires a supported secure context. Expo Go is a website preview target; use a configured installed development/release build for native push.
+
+## Server environment
+
+Set deployment variables in secret storage; `.env.example` lists their names. For local use, put actual values in `.env.local` and restart. Editing `.env.example` alone does not configure the application.
+
+| Variable | Value |
 | --- | --- |
-| `CRON_SECRET` | Long random secret used only by the scheduler and server. |
-| `WEB_PUSH_PUBLIC_KEY` | Public VAPID key, exposed to authenticated browser settings. |
-| `WEB_PUSH_PRIVATE_KEY` | Private VAPID key; keep server-only. |
-| `WEB_PUSH_SUBJECT` | Real `mailto:` contact or HTTPS contact URL for the application operator. |
-| `EXPO_ACCESS_TOKEN` | Optional server-only Expo access token if push access protection is enabled. |
+| `WEB_PUSH_PUBLIC_KEY` | Public VAPID key; returned to authenticated browser settings. |
+| `WEB_PUSH_PRIVATE_KEY` | Matching private VAPID key, server only. |
+| `WEB_PUSH_SUBJECT` | Real operator contact, e.g. `mailto:you@your-domain.com`. |
+| `CRON_SECRET` | Long random secret shared only with the external scheduler. |
+| `EXPO_ACCESS_TOKEN` | Optional server-only token if Expo push access protection is enabled; unnecessary for browser push. |
 
-Generate Web Push keys using the installed package's `generateVAPIDKeys()` utility in a trusted local terminal. Store the private output directly in secret storage; do not commit it or paste it into issue logs. Production browser push requires HTTPS. Changing the public key requires existing browsers to disable and re-enable their subscriptions; retain the old sender key during any planned migration or explicitly re-enroll devices.
+Generate one VAPID key pair with the installed `web-push` package's `generateVAPIDKeys()` and retain it across deployments. Rotating the key pair requires re-enrolling browser subscriptions. Never commit or log private keys, subscription endpoints/tokens, financial bodies, or authorization headers. After changing Vercel environment variables, create a new deployment.
 
-Apply database migrations through the established deployment workflow, after reviewing `0008_chief_princess_powerful.sql` and `0009_rare_baron_zemo.sql`. Implementation verification applies these only to the disposable local test database. Account deletion cascades registrations, preferences, snapshots and delivery records. Run discovery rows contain no user data.
+## External scheduler setup (cron-job.org)
 
-## Scheduler
+`vercel.json` deliberately has no built-in cron entry. Every user's time is stored in the database; a single shared external job checks due work every minute. No remote job is created per user.
 
-`vercel.json` contains one daily `GET /api/cron/daily-summary` invocation at `59 16 * * *` UTC (23:59 Vietnam time), which is compatible with Vercel Hobby's once-per-day restriction. Requests require `Authorization: Bearer <CRON_SECRET>`; missing configuration fails closed. The page-login proxy deliberately leaves this endpoint to its own secret check.
+1. Deploy the application and migration with the server environment configured.
+2. Sign into [cron-job.org](https://cron-job.org/) and create a job named **Monetra daily summaries**.
+3. Set URL to `https://YOUR-PRODUCTION-DOMAIN/api/cron/daily-summary`, using the stable HTTPS production domain rather than a preview deployment URL.
+4. Choose **Every minute** (`* * * * *`). An every-minute tick needs no UTC conversion; the app computes each account's time in Vietnam time.
+5. In advanced request settings use **GET** and add the custom header `Authorization` with value `Bearer YOUR_CRON_SECRET`. Use the exact value configured on the server; do not put it in the URL.
+6. Enable failure notifications and save. Use the service's test/run action, then inspect its execution history for a successful HTTP response. Make sure production protection/firewall settings permit the authenticated request to reach the route; an HTML login page is not a successful tick.
+7. A successful response has aggregate `discovered`, `attempted`, `accepted`, and `remaining` fields. No due users means zero work and is normal. `remaining: true` means later ticks continue work, including receipt checks.
+8. On a controlled opted-in test account, select a future time, verify a test push, then verify the scheduled summary's date/totals. Check a closed browser tab and notification tap. Do not test bulk dispatch against unrelated production users.
 
-**Hobby compatibility does not guarantee 23:59 delivery.** Hobby invokes daily jobs within the scheduled hour, rather than guaranteeing the configured minute. The worker deliberately sends nothing before 23:59 or at/after 00:59; a Hobby invocation outside that window therefore does not send a summary. The single daily invocation also cannot provide frequent continuation/retries or timely checks for late Expo receipts. The summary cutoff and expiry are unchanged.
+The [service FAQ](https://cron-job.org/en/faq/) documents minute calls, custom headers, a 30-second request timeout, possible delays, and automatic deactivation after repeated failures. Monitor the job, not just its initial setup. A 401 indicates a missing/mismatched cron secret; 500 indicates worker failure; redirects or HTML indicate the request did not reach the route. Avoid publishing stored scheduler headers or financial data in screenshots.
 
-To meet the full timing/retry requirement while hosting on Hobby, configure an external scheduler to call the same authenticated endpoint: `59 16 * * *` for initial dispatch, `* 17 * * *` for continuation/retries, and `5 * * * *` for receipt polling (all UTC). These frequent expressions must not be added to Hobby's `vercel.json`. A suitable Vercel plan can support them instead. No upgrade, external account, or live external schedule is provisioned by this fix. Use the existing delivery ledger rather than introducing another delivery mechanism.
+This repository prepares the endpoint and instructions. It does not create a scheduler account, activate a live job, buy a plan, or verify real device delivery. Legacy Vercel Hobby Cron permits daily jobs with hour-level timing and cannot supply this shared minute tick; see [Vercel limits](https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing).
 
-Each invocation discovers at most 200 eligible registrations using set-based persistence and attempts at most 200 deliveries in groups of four. Queue statements have a five-second database timeout. Four guarded send connections leave room in the production six-connection pool for revocation and completion. The worker checks its work deadline before claiming another group, leaving untouched work pending. Remaining discovery continues from a durable cursor on the next tick. Monitor backlog and measure throughput before enabling this for a large user population; the one-hour delivery window is finite. Newly enabled devices join the next daily run rather than receiving historical catch-up messages.
+## Persistence, retries, and bounds
 
-Definite transient failures retry after 1, 5, then 15 minutes from provider completion, respecting a longer provider Retry-After and the expiry. Unknown submissions and stale submitting claims are not blindly replayed: push services cannot guarantee exactly-once visible delivery. Accepted Expo tickets are checked in bounded batches of 25, starting 15 minutes after acceptance, with future polling opportunities during the next 24 hours. Receipt polling never authorizes a new summary send outside its window. Permanent unregistration deactivates the destination. Provider acceptance proves submission, not that a user saw a banner. An accepted message cannot be recalled on sign-out.
+Account settings store the chosen time and next due instant. Each unique account/report-day occurrence retains its scheduled instant, expiry, and registration cursor, so later due accounts remain discoverable after earlier work completes. Discovery advances schedules under the same row lock used by time edits. Migration initializes existing active accounts to the next future midnight; registration initializes future scheduling for newly opted-in accounts.
+
+Each tick discovers at most 200 registrations and claims deliveries in groups of four. Worker database statements have timeouts capped at two seconds and lock waits at one second, shortened further near the deadline. The worker targets a 20-second budget and stops starting provider/receipt work when insufficient time remains. Due sends run before receipt polling; locked receipt rows are skipped. Durable cursors and the delivery ledger allow later ticks to continue. Do not replace this with in-process timers, detached background requests, or full-table unbounded loops. A one-hour window is finite; monitor backlog and capacity before scaling user/device counts.
+
+An occurrence's send window is [selected delivery time, delivery time + one hour). Retries use delays of 1, 5, and 15 minutes from provider completion, honoring longer Retry-After. Expired outages skip historical reports and advance to a future occurrence. A late 23:59 occurrence can continue after midnight while another account's new 00:00 occurrence has a different report date.
+
+Unique device/report-date records prevent duplicate attempts across concurrent ticks and time edits. Unknown provider outcomes and stale submitting claims are not blindly replayed. Permanently invalid destinations are deactivated. Late accepted Expo receipts are checked independently of send expiry in bounded batches of 25 for up to 24 hours. Revocation/reassignment still serializes with an in-flight send, and ownership/revision/consent/privacy are checked at submission. Sign-out cleanup does not clear the session if deactivation fails. Accepted pushes cannot be recalled.
+
+## Migration and rollout
+
+Review `0010_user_notification_time.sql` in addition to existing notification migrations, and apply through the established production deployment workflow. It adds account scheduling, durable occurrences, and delivery due/expiry columns. Existing snapshots become version 1; new complete-day snapshots use version 2. Existing delivery uniqueness remains across versions, so previously attempted partial-day reports are not duplicated. Legacy pending/retryable deliveries become failed; ambiguous submitting deliveries become unknown. Accepted history and receipts remain intact. No destructive history deletion is required.
+
+Apply the migration before the updated worker starts. Pause the old scheduler during rollout. Configure/test the external minute job after deployment, and ensure the former daily Vercel job is absent. Local automated verification migrates only a distinct disposable local test database, not the application's normal database.
+
+To stop dispatch, disable the external job; users can still disable devices. Rollback requires pausing the scheduler and reviewing old-worker compatibility with the new rows; do not simply reactivate the old 23:59 worker or drop the added data. Retain existing history until a retention policy is explicitly chosen. Account deletion cascades notification preferences, occurrences, registrations, snapshots and deliveries.
 
 ## Native builds
 
-`apps/mobile/app.config.ts` reads:
+The existing Expo WebView architecture is retained. Configure `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_EAS_PROJECT_ID`, Android package and iOS bundle identifiers in `apps/mobile/app.config.ts`, and Android `GOOGLE_SERVICES_JSON` when needed. Configure FCM/APNs credentials in the application owner's platform accounts. Use the existing development/production EAS profiles and a supported real phone. No credentials or external accounts are created by this change.
 
-- `EXPO_PUBLIC_API_URL`: the HTTPS Monetra deployment origin.
-- `EXPO_PUBLIC_EAS_PROJECT_ID`: the actual Expo/EAS project ID.
-- `EXPO_PUBLIC_ANDROID_PACKAGE`: the Android identifier owned by this application.
-- `EXPO_PUBLIC_IOS_BUNDLE_IDENTIFIER`: the iOS bundle identifier owned by this application.
-- `GOOGLE_SERVICES_JSON`: build-time path to the supplied Firebase Android configuration, when needed.
+## Verification
 
-The public values are build configuration, not secrets. Configure Android FCM V1 credentials and iOS APNs signing credentials in the app owner's Expo/platform accounts. These accounts and credentials are not created by implementation. Set identifiers before building; never publish using a placeholder identifier.
+Run schedule/summary/worker unit tests, notification integration tests against the disposable test database, settings browser tests, web/mobile type checks, lint, and a production build. `playwright.notifications.config.ts` uses the distinct local test database so the UI check does not migrate or alter the app database. Browser permission/Expo Go tests simulate device responses; they do not establish live delivery.
 
-Use the `development` profile in `apps/mobile/eas.json` for an installable development client and `production` for release builds. Expo Go remains usable for website previews but is not the remote-push test target. Build, install on a real device, sign in, and enable notifications from Settings. Missing project/device/build support shows unavailable status instead of pretending registration succeeded.
-
-The native shell stores local consent and the last confirmed token with SecureStore. The cached token remains available for cleanup even if permission is revoked or Expo token lookup is unavailable. The website binds tokens to the authenticated account; no session secret crosses the bridge. Requests carry a main-frame nonce and correlation ID (including HTTP preview support), and native handling checks the deployment origin. Safe report navigation is independent of refreshing Expo tokens after account binding has been checked.
-
-Sign-out deactivates the device before clearing the session; a cleanup error leaves the user signed in so it can be retried. A possession-based authenticated release endpoint deactivates a surviving subscription after its local account binding is lost, before a different account can treat that device as disabled; it reveals no previous owner. Browser and native token rotation use a conditional owner/active/revision update so delayed status refreshes cannot undo an explicit disable. A registration lock spans final ownership validation and provider submission: revocation/reassignment waits for an already in-flight send, rather than completing first and allowing old-account totals to be submitted afterward.
-
-## Verification and operations
-
-Run web/mobile type checks, notification unit/integration tests, and native JS exports. `tests/e2e/notifications.spec.ts` verifies consent and privacy controls; its permission denial is simulated and does not verify delivery through an external push service.
-
-Before release, verify a generic test notification and a controlled daily run on desktop with the tab closed, Android background, iOS background, and cold/warm taps. Check denied permission, revoked permission, hide amounts, sign-out, account switch, and duplicate scheduler invocations. Use test users/devices only. Check that the scheduler runs at 23:59 and continues due work after midnight without changing the summary date.
-
-Keep provider credentials, tokens, endpoints and financial bodies out of logs. Monitor counts/statuses in `notification_runs` and `notification_deliveries`, including accepted, unknown, invalid, failed and due backlog. Investigate unknown outcomes rather than resetting them to pending. Disable scheduled invocations to stop new daily dispatches; users can still disable devices. Rollback does not recall accepted pushes. Expire historical snapshots/delivery records according to an explicitly chosen retention policy; this version retains them until account deletion.
-
-Live browser/native delivery, native permission banners and real 23:59 scheduler timing require configured credentials, devices and a test deployment. Mocked providers and successful JS exports do not establish those release checks.
+Release checks still require configured provider credentials, the external job, and opted-in devices: previous-day boundaries, custom times, privacy, closed-tab delivery, native background delivery, taps, permission revocation, sign-out/account switch, duplicate scheduler invocations, and job outage recovery. Keep live checks separate from mock-provider test evidence.

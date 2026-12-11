@@ -1,7 +1,7 @@
 # User-selected daily notification time
 
 Date: 2026-12-11
-Status: Draft, awaiting user approval
+Status: Approved by the user on 2026-12-11
 
 ## Intent and agreed requirements
 
