@@ -99,6 +99,13 @@
       "when": 1796967734977,
       "tag": "0013_closed_maverick",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798015600000,
+      "tag": "0014_enable_unaccent",
+      "breakpoints": true
     }
   ]
 }

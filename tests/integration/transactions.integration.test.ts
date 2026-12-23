@@ -245,4 +245,142 @@ describe('transactions service', () => {
     await archiveWallet(u1, w1.id);
     expect(await getLastUsedWalletId(u1)).toBeNull();
   });
+
+  it('filters transactions by unaccented/literal note search, amount range, and combined cursor pagination', async () => {
+    const u1 = await createTestUser('u1');
+    const w1 = await createWallet(u1, { name: 'VCB', type: 'bank', openingBalance: 0 });
+    const c1 = await createCategory(u1, {
+      name: 'Ăn uống',
+      kind: 'expense',
+      icon: 'utensils',
+      color: '#ef4444',
+    });
+
+    const t1 = await createTransaction(u1, {
+      type: 'expense',
+      amount: 45_000,
+      walletId: w1.id,
+      categoryId: c1.id,
+      occurredAt: new Date('2026-04-01T10:00:00Z'),
+      note: 'Cà phê sữa đá',
+    });
+    const t2 = await createTransaction(u1, {
+      type: 'expense',
+      amount: 100_000,
+      walletId: w1.id,
+      categoryId: c1.id,
+      occurredAt: new Date('2026-04-02T10:00:00Z'),
+      note: 'Giảm 50% grab',
+    });
+    const t3 = await createTransaction(u1, {
+      type: 'expense',
+      amount: 500_000,
+      walletId: w1.id,
+      categoryId: c1.id,
+      occurredAt: new Date('2026-04-03T10:00:00Z'),
+      note: '500k tiền nhà',
+    });
+    const t4 = await createTransaction(u1, {
+      type: 'expense',
+      amount: 800_000,
+      walletId: w1.id,
+      categoryId: c1.id,
+      occurredAt: new Date('2026-04-04T10:00:00Z'),
+      note: 'Tiền điện tháng 4',
+    });
+    const t5 = await createTransaction(u1, {
+      type: 'expense',
+      amount: 200_000,
+      walletId: w1.id,
+      categoryId: c1.id,
+      occurredAt: new Date('2026-04-05T10:00:00Z'),
+      note: 'mã a_b',
+    });
+    const t6 = await createTransaction(u1, {
+      type: 'expense',
+      amount: 250_000,
+      walletId: w1.id,
+      categoryId: c1.id,
+      occurredAt: new Date('2026-04-06T10:00:00Z'),
+      note: 'axb',
+    });
+    const t7 = await createTransaction(u1, {
+      type: 'expense',
+      amount: 300_000,
+      walletId: w1.id,
+      categoryId: c1.id,
+      occurredAt: new Date('2026-04-07T10:00:00Z'),
+    });
+    const t8 = await createTransaction(u1, {
+      type: 'expense',
+      amount: 600_000,
+      walletId: w1.id,
+      categoryId: c1.id,
+      occurredAt: new Date('2026-04-08T10:00:00Z'),
+      note: 'Cà phê đối tác',
+    });
+    const t9 = await createTransaction(u1, {
+      type: 'expense',
+      amount: 550_000,
+      walletId: w1.id,
+      categoryId: c1.id,
+      occurredAt: new Date('2026-04-09T10:00:00Z'),
+      note: 'Cà phê sáng',
+    });
+
+    // Vietnamese accented & unaccented, case-insensitive note search
+    const unaccented = await listTransactions(u1, { q: 'ca phe' });
+    expect(unaccented.items.map((t) => t.id)).toEqual([t9.id, t8.id, t1.id]);
+
+    const accented = await listTransactions(u1, { q: 'cà phê' });
+    expect(accented.items.map((t) => t.id)).toEqual([t9.id, t8.id, t1.id]);
+
+    const uppercase = await listTransactions(u1, { q: 'CA PHE' });
+    expect(uppercase.items.map((t) => t.id)).toEqual([t9.id, t8.id, t1.id]);
+
+    const dien = await listTransactions(u1, { q: 'dien' });
+    expect(dien.items.map((t) => t.id)).toEqual([t4.id]);
+
+    // Transactions with note: null are excluded when q is provided
+    expect(unaccented.items.some((t) => t.id === t7.id)).toBe(false);
+
+    // Literal wildcard matching (% and _)
+    const percentMatch = await listTransactions(u1, { q: '50%' });
+    expect(percentMatch.items.map((t) => t.id)).toEqual([t2.id]);
+    expect(percentMatch.items.some((t) => t.id === t3.id)).toBe(false);
+
+    const underscoreMatch = await listTransactions(u1, { q: 'a_b' });
+    expect(underscoreMatch.items.map((t) => t.id)).toEqual([t5.id]);
+    expect(underscoreMatch.items.some((t) => t.id === t6.id)).toBe(false);
+
+    // Amount range filters
+    const minOnly = await listTransactions(u1, { minAmount: 500_000 });
+    expect(minOnly.items.map((t) => t.id)).toEqual([t9.id, t8.id, t4.id, t3.id]);
+
+    const maxOnly = await listTransactions(u1, { maxAmount: 100_000 });
+    expect(maxOnly.items.map((t) => t.id)).toEqual([t2.id, t1.id]);
+
+    const inclusiveRange = await listTransactions(u1, { minAmount: 100_000, maxAmount: 500_000 });
+    expect(inclusiveRange.items.map((t) => t.id)).toEqual([t7.id, t6.id, t5.id, t3.id, t2.id]);
+
+    const exactAmount = await listTransactions(u1, { minAmount: 500_000, maxAmount: 500_000 });
+    expect(exactAmount.items.map((t) => t.id)).toEqual([t3.id]);
+
+    const invertedRange = await listTransactions(u1, { minAmount: 600_000, maxAmount: 100_000 });
+    expect(invertedRange.items).toEqual([]);
+
+    // Combined q + minAmount + cursor pagination
+    const page1 = await listTransactions(u1, { q: 'ca phe', minAmount: 500_000, limit: 1 });
+    expect(page1.items.map((t) => t.id)).toEqual([t9.id]);
+    expect(page1.nextCursor).not.toBeNull();
+
+    const page2 = await listTransactions(u1, {
+      q: 'ca phe',
+      minAmount: 500_000,
+      limit: 1,
+      cursor: page1.nextCursor!,
+    });
+    expect(page2.items.map((t) => t.id)).toEqual([t8.id]);
+    expect(page2.nextCursor).toBeNull();
+  });
 });
