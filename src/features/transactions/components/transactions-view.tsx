@@ -113,6 +113,7 @@ export function TransactionsView({
   const [minInput, setMinInput] = useState(() => formatAmountInput(filters.minAmount));
   const [maxInput, setMaxInput] = useState(() => formatAmountInput(filters.maxAmount));
   const [amountError, setAmountError] = useState<string | null>(null);
+  const [focusedField, setFocusedField] = useState<'search' | 'min' | 'max' | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [viewing, setViewing] = useState<TransactionDto | null>(null);
   const [editing, setEditing] = useState<TransactionDto | null>(null);
@@ -120,10 +121,25 @@ export function TransactionsView({
   const [deleting, setDeleting] = useState(false);
 
   const filtersRef = useRef(filters);
+  const pendingQsRef = useRef<string | null>(null);
+  const supersededQsRef = useRef<Set<string>>(new Set());
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const amountTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    const incomingQs = serializeFilters(filters);
+    if (incomingQs === pendingQsRef.current) {
+      pendingQsRef.current = null;
+      supersededQsRef.current.clear();
+      filtersRef.current = filters;
+      return;
+    }
+    if (pendingQsRef.current !== null && supersededQsRef.current.has(incomingQs)) {
+      supersededQsRef.current.delete(incomingQs);
+      return;
+    }
+    pendingQsRef.current = null;
+    supersededQsRef.current.clear();
     filtersRef.current = filters;
   }, [filters]);
 
@@ -142,10 +158,15 @@ export function TransactionsView({
 
   if (filters !== prevFilters) {
     setPrevFilters(filters);
-    if (filters.q !== prevFilters.q && normalizeSearchQuery(searchInput) !== filters.q) {
+    if (
+      focusedField !== 'search' &&
+      filters.q !== prevFilters.q &&
+      normalizeSearchQuery(searchInput) !== filters.q
+    ) {
       setSearchInput(filters.q ?? '');
     }
     if (
+      focusedField !== 'min' &&
       filters.minAmount !== prevFilters.minAmount &&
       parseOptionalAmount(minInput) !== filters.minAmount
     ) {
@@ -153,6 +174,7 @@ export function TransactionsView({
       setAmountError(null);
     }
     if (
+      focusedField !== 'max' &&
       filters.maxAmount !== prevFilters.maxAmount &&
       parseOptionalAmount(maxInput) !== filters.maxAmount
     ) {
@@ -195,6 +217,11 @@ export function TransactionsView({
     const currentQs = serializeFilters(filtersRef.current);
     const nextQs = serializeFilters(nextFilters);
     if (nextQs === currentQs) return;
+    if (pendingQsRef.current !== null && pendingQsRef.current !== nextQs) {
+      supersededQsRef.current.add(pendingQsRef.current);
+    }
+    pendingQsRef.current = nextQs;
+    filtersRef.current = nextFilters;
     const href = nextQs ? `/transactions?${nextQs}` : '/transactions';
     if (mode === 'replace') {
       router.replace(href, { scroll: false });
@@ -296,6 +323,11 @@ export function TransactionsView({
     setMinInput('');
     setMaxInput('');
     setAmountError(null);
+    if (pendingQsRef.current !== null && pendingQsRef.current !== '') {
+      supersededQsRef.current.add(pendingQsRef.current);
+    }
+    pendingQsRef.current = '';
+    filtersRef.current = {};
     router.push('/transactions');
   }
 
@@ -403,6 +435,8 @@ export function TransactionsView({
                 placeholder="Tìm theo ghi chú..."
                 value={searchInput}
                 maxLength={255}
+                onFocus={() => setFocusedField('search')}
+                onBlur={() => setFocusedField((prev) => (prev === 'search' ? null : prev))}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
@@ -430,8 +464,12 @@ export function TransactionsView({
               aria-invalid={Boolean(amountError)}
               placeholder="Từ (vd: 500k)"
               value={minInput}
+              onFocus={() => setFocusedField('min')}
               onChange={(e) => handleMinChange(e.target.value)}
-              onBlur={() => commitAmountRange(minInput, maxInput)}
+              onBlur={() => {
+                setFocusedField((prev) => (prev === 'min' ? null : prev));
+                commitAmountRange(minInput, maxInput);
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
@@ -447,8 +485,12 @@ export function TransactionsView({
               aria-invalid={Boolean(amountError)}
               placeholder="Đến (vd: 2tr)"
               value={maxInput}
+              onFocus={() => setFocusedField('max')}
               onChange={(e) => handleMaxChange(e.target.value)}
-              onBlur={() => commitAmountRange(minInput, maxInput)}
+              onBlur={() => {
+                setFocusedField((prev) => (prev === 'max' ? null : prev));
+                commitAmountRange(minInput, maxInput);
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
