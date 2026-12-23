@@ -1,6 +1,9 @@
 import { timingSafeEqual } from 'node:crypto';
 import { drainAuthEmails } from '@/features/auth/email-worker';
 
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+
 export async function POST(request: Request): Promise<Response> {
   const secret = process.env.AUTH_EMAIL_DRAIN_SECRET;
   const actual = Buffer.from(request.headers.get('authorization') || '');

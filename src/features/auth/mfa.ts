@@ -50,10 +50,13 @@ export async function verifySensitiveFactor(input: {
       changes.failedVerificationCount = 0;
       changes.lockedUntil = null;
     } else {
-      changes.failedVerificationCount =
-        factor.lockedUntil && factor.lockedUntil.getTime() <= Date.now()
-          ? 1
-          : (factor.failedVerificationCount || 0) + 1;
+      const expiredLock = Boolean(
+        factor.lockedUntil && factor.lockedUntil.getTime() <= Date.now(),
+      );
+      changes.failedVerificationCount = expiredLock
+        ? 1
+        : (factor.failedVerificationCount || 0) + 1;
+      if (expiredLock) changes.lockedUntil = null;
       if (changes.failedVerificationCount >= 10)
         changes.lockedUntil = new Date(Date.now() + 900_000);
     }

@@ -49,4 +49,16 @@ describe('authentication security boundary', () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ status: 'password', message: expect.stringContaining('phổ biến') });
   });
+  it('disables Better Auth built-in DB rate limiter so 15m/1h quotas are not wiped and production fails closed without trusted IP', async () => {
+    const ctx = await auth.$context;
+    expect(ctx.options.rateLimit?.enabled).toBe(false);
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VERCEL', '1');
+    try {
+      const response = await request('sign-in/email', { email: 'noip@example.com', password: 'legacy-password' });
+      expect(response.status).toBe(503);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

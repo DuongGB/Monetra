@@ -48,15 +48,11 @@ export const auth = betterAuth({
     storeIdentifier: { default: 'plain', overrides: { 'reset-password:': 'hashed' } },
   },
   rateLimit: {
-    storage: 'database',
-    window: 60,
-    max: 100,
-    customRules: {
-      '/sign-in/email': { window: 60, max: 5 },
-      '/change-password': { window: 60, max: 5 },
-      '/request-password-reset': { window: 60, max: 3 },
-      '/reset-password': { window: 60, max: 5 },
-    },
+    // Monetra enforces all atomic DB quotas (IP, target HMAC, session) in
+    // createAuthSecurityHooks() via reserveAuthAttempt() so Better Auth's 60s
+    // deleteExpiredRows() cannot purge 15m/1h windows and missing Vercel IP
+    // attribution fails closed instead of sharing a global no-trusted-ip bucket.
+    enabled: false,
   },
   advanced: {
     useSecureCookies: process.env.NODE_ENV === 'production',

@@ -58,4 +58,31 @@ describe('safe policy errors through the real security action', () => {
       expect(JSON.parse(await symmetricDecrypt({ key, data: storedFactor!.backupCodes }))).toEqual(result.ok && result.data);
     }
   });
+  it('does not burn a single-use recovery code when changePassword rejects a weak new password', async () => {
+    const id = randomUUID(); const email = `${id}@example.com`; const password = 'oldpass8';
+    const key = process.env.BETTER_AUTH_SECRET!;
+    const backupCodes = await symmetricEncrypt({ key, data: JSON.stringify(['abcde-fghij', 'klmno-pqrst']) });
+    await db.insert(user).values({ id, email, name: 'KeepCode', emailVerified: true, twoFactorEnabled: true });
+    await db.insert(account).values({ id, userId: id, accountId: id, providerId: 'credential', password: await (await auth.$context).password.hash(password) });
+    await db.insert(twoFactor).values({ id, userId: id, verified: true, secret: await symmetricEncrypt({ key, data: '12345678901234567890' }), backupCodes });
+    const cookie = (response: Response) => response.headers.getSetCookie().map(value => value.split(';')[0]).join('; ');
+    const challenge = await auth.api.signInEmail({ body: { email, password }, asResponse: true });
+    const base = process.env.BETTER_AUTH_URL || 'http://localhost:3000';
+    const verified = await auth.handler(new Request(`${base}/api/auth/two-factor/verify-backup-code`, {
+      method: 'POST', headers: { origin: new URL(base).origin, 'content-type': 'application/json', cookie: cookie(challenge) },
+      body: JSON.stringify({ code: 'abcde-fghij' }),
+    }));
+    expect(verified.status).toBe(200);
+    requestHeaders.set('cookie', cookie(verified));
+
+    const result = await changePasswordSecureAction({
+      currentPassword: password,
+      newPassword: 'passwordpassword',
+      confirmPassword: 'passwordpassword',
+      factor: { kind: 'recovery', code: 'klmno-pqrst' },
+    });
+    expect(result).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
+    const [storedFactor] = await db.select().from(twoFactor).where(eq(twoFactor.userId, id));
+    expect(JSON.parse(await symmetricDecrypt({ key, data: storedFactor!.backupCodes }))).toEqual(['klmno-pqrst']);
+  });
 });

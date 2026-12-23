@@ -82,4 +82,26 @@ describe('validateDeployEnv', () => {
     expect(errors.length).toBeGreaterThan(0);
     expect(errors.join(' ')).not.toContain('sensitive-invalid-key');
   });
+
+  it('matches auth origin even when AUTH_TRUSTED_ORIGINS includes a trailing slash', () => {
+    expect(validateDeployEnv({ ...valid, AUTH_TRUSTED_ORIGINS: 'https://monetra.vercel.app/' })).toEqual([]);
+  });
+
+  it('validates optional AUTH_EMAIL_PREVIOUS_KEYS JSON and key material without echoing values', () => {
+    expect(
+      validateDeployEnv({
+        ...valid,
+        AUTH_EMAIL_PREVIOUS_KEYS: JSON.stringify({ v0: 'pLQhEN2YBz4c7/XU9mSvaZ0gCnkJHroR6f1KOV8dWeI=' }),
+      }),
+    ).toEqual([]);
+    const invalidJson = validateDeployEnv({ ...valid, AUTH_EMAIL_PREVIOUS_KEYS: '{secret-broken-json' });
+    expect(invalidJson.length).toBeGreaterThan(0);
+    expect(invalidJson.join(' ')).not.toContain('secret-broken-json');
+    const invalidKey = validateDeployEnv({
+      ...valid,
+      AUTH_EMAIL_PREVIOUS_KEYS: JSON.stringify({ v0: 'secret-bad-prev-key' }),
+    });
+    expect(invalidKey.length).toBeGreaterThan(0);
+    expect(invalidKey.join(' ')).not.toContain('secret-bad-prev-key');
+  });
 });

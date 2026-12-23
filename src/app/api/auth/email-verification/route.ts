@@ -17,7 +17,10 @@ const schema = z.discriminatedUnion('action', [
 
 export async function POST(request: Request): Promise<Response> {
   const headers = new Headers({ 'Cache-Control': 'no-store' });
-  if (request.headers.get('origin') !== new URL(request.url).origin) {
+  const url = new URL(request.url);
+  // Next.js can put the dev server's bind hostname in request.url.
+  const host = request.headers.get('host') ?? url.host;
+  if (request.headers.get('origin') !== `${url.protocol}//${host}`) {
     return Response.json({ status: 'invalid' }, { status: 403, headers });
   }
   const parsed = schema.safeParse(await readBoundedJson(request, 4096));

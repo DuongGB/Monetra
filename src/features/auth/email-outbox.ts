@@ -18,7 +18,10 @@ export async function enqueueAuthEmail(tx: Pick<Db, 'insert' | 'select'>, input:
   const [created] = await tx.insert(authEmail).values({ id, idempotencyKey: key, expiresAt: input.expiresAt, availableAt: new Date(),
     payload: encryptAuthEmail(JSON.stringify(input), id),
   }).onConflictDoNothing().returning({ id: authEmail.id });
-  if (created) return created.id;
+  if (created) {
+    console.info('[auth-email-enqueued]', { kind: input.kind });
+    return created.id;
+  }
   const [existing] = await tx.select({ id: authEmail.id }).from(authEmail).where(eq(authEmail.idempotencyKey, key));
   if (!existing) throw new Error('Auth email reservation unavailable');
   return existing.id;

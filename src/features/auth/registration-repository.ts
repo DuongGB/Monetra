@@ -32,8 +32,12 @@ export function withRegistrationAttempt<T>(
     work({
       database: tx,
       async verifyEmail(email) {
-        await tx.update(user).set({ emailVerified: true }).where(eq(user.email, email));
-        return true;
+        const updated = await tx
+          .update(user)
+          .set({ emailVerified: true })
+          .where(sql`lower(btrim(${user.email}) collate "C") = ${email}`)
+          .returning({ id: user.id });
+        return updated.length > 0;
       },
       async initialize(retainUntil) {
         await tx

@@ -5,6 +5,7 @@ import { auth } from '@/lib/auth';
 import { requireSessionUserId } from '@/lib/session';
 import { AppError, err, ok, toActionError } from '@/lib/result';
 import { changePasswordSchema } from '@/features/settings/schema';
+import { screenNewPassword } from './password-screening';
 import { reauthenticateSensitiveAction } from './reauthentication';
 import { withVerifiedSecurityMutation } from './security-context';
 import { MAX_PASSWORD_INPUT_LENGTH } from '@/lib/password-policy';
@@ -47,7 +48,10 @@ function failure(error: unknown) {
 }
 export async function changePasswordSecureAction(input: unknown) {
   try {
+    await requireSessionUserId();
     const parsed = changePasswordSchema.parse(input);
+    // Screen the candidate password before consuming a single-use recovery code.
+    await screenNewPassword(parsed.newPassword);
     const proof = {
       ...(typeof input === 'object' && input ? input : {}),
       password: parsed.currentPassword,

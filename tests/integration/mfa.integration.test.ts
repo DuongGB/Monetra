@@ -107,5 +107,29 @@ describe('MFA authorization boundary', () => {
     expect((await (await request('get-session', undefined, current)).json()).user.twoFactorEnabled).toBe(true);
     await expect(verifySensitiveFactor({ userId: id, code, kind: 'totp' })).resolves.toBeUndefined();
     await expect(verifySensitiveFactor({ userId: id, code, kind: 'totp' })).rejects.toThrow();
+    // Stale password-only session must not be able to call verify endpoints to skip lockout or self-authorize.
+    expect((await request('two-factor/verify-totp', { code }, second)).status).toBe(401);
+    expect(await (await request('get-session', undefined, second)).json()).toBeNull();
+  });
+  it('re-locks sensitive MFA verification after an earlier lockout window expires', async () => {
+    const { id } = await enrolled();
+    const expiredAt = new Date(Date.now() - 5_000);
+    await db
+      .update(twoFactor)
+      .set({ failedVerificationCount: 10, lockedUntil: expiredAt })
+      .where(eq(twoFactor.userId, id));
+
+    for (let i = 0; i < 10; i++) {
+      await expect(
+        verifySensitiveFactor({ userId: id, code: '000000', kind: 'totp' }),
+      ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
+    }
+
+    const [factor] = await db.select().from(twoFactor).where(eq(twoFactor.userId, id));
+    expect(factor?.failedVerificationCount).toBe(10);
+    expect(factor?.lockedUntil && factor.lockedUntil.getTime()).toBeGreaterThan(Date.now());
+    await expect(
+      verifySensitiveFactor({ userId: id, code: 'abcde-fghij', kind: 'recovery' }),
+    ).rejects.toMatchObject({ code: 'UNAUTHORIZED' });
   });
 });

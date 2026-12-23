@@ -36,23 +36,34 @@ export function createAuthSecurityHooks() {
         }
       }
       if (['/set-password', '/delete-user', '/two-factor/send-otp', '/two-factor/verify-otp', '/two-factor/view-backup-codes', '/two-factor/get-totp-uri', '/totp/generate'].includes(path)) throw new APIError('FORBIDDEN', { message: 'Yêu cầu không được hỗ trợ.' });
+      if (path === '/two-factor/verify-totp' || path === '/two-factor/verify-backup-code') {
+        const viewer = await getAuthoritativeSessionFromCtx(ctx);
+        if (viewer) {
+          const enabled = (viewer.user as { twoFactorEnabled?: boolean }).twoFactorEnabled;
+          // Already-enrolled sessions must never call verify endpoints: Better Auth
+          // treats session-bearing requests as non-sign-in and skips attempt/lockout checks.
+          if (enabled) throw new APIError('UNAUTHORIZED', { message: 'Vui lòng đăng nhập và xác thực lại.' });
+          if (path === '/two-factor/verify-backup-code') throw new APIError('FORBIDDEN', { message: 'Vui lòng dùng mã ứng dụng xác thực để hoàn tất thiết lập.' });
+          enrolling.set(ctx.context, viewer.user.id);
+          sensitiveViewer = { userId: viewer.user.id, sessionId: viewer.session.id };
+        }
+      }
       if (path.startsWith('/two-factor/') && ctx.body) {
         ctx.body.trustDevice = false;
         if (path === '/two-factor/enable') {
           if (process.env.AUTH_MFA_ENROLLMENT_ENABLED !== 'true' || (ctx.body.method && ctx.body.method !== 'totp')) throw new APIError('FORBIDDEN', { message: 'Chưa thể bật xác thực hai bước.' });
           ctx.body.method = 'totp';
-        }
-        if (path === '/two-factor/verify-totp') {
           const viewer = await getAuthoritativeSessionFromCtx(ctx);
-          if (viewer && !(viewer.user as { twoFactorEnabled?: boolean }).twoFactorEnabled) enrolling.set(ctx.context, viewer.user.id);
+          if (viewer) sensitiveViewer = { userId: viewer.user.id, sessionId: viewer.session.id };
         }
       }
       if (typeof ctx.body?.email === 'string') ctx.body.email = ctx.body.email.trim().toLowerCase();
       const action: AuthAction | undefined = path === '/sign-in/email' ? 'login'
         : path === '/request-password-reset' ? 'recovery'
         : path === '/reset-password' ? 'reset'
-        : path === '/change-password' ? 'sensitive'
-        : path.startsWith('/two-factor/') && path !== '/two-factor/cancel' ? 'mfa' : undefined;
+        : path === '/change-password' || path === '/two-factor/enable' ? 'sensitive'
+        : path.startsWith('/two-factor/') && path !== '/two-factor/cancel' ? 'mfa'
+        : ctx.method === 'POST' && path !== '/get-session' ? 'auth-general' : undefined;
       if (action && !authorized) {
         try { await reserveAuthAttempt({ action, headers: ctx.headers || new Headers(), email: ctx.body?.email, ...sensitiveViewer }); }
         catch (error) {

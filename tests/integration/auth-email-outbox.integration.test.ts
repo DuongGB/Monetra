@@ -58,4 +58,18 @@ describe('durable authentication email delivery', () => {
     const [expired] = await db.select().from(authEmail).where(eq(authEmail.id, id));
     expect(expired?.payload).toBeNull();
   });
+  it('fails permanently without retrying and purges payload when decryption fails', async () => {
+    const id = await enqueueAuthEmail(db, job());
+    vi.stubEnv('AUTH_EMAIL_ENCRYPTION_KEY', randomBytes(32).toString('base64'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      expect(await drainAuthEmails()).toMatchObject({ failed: 1, retried: 0 });
+      const [row] = await db.select().from(authEmail).where(eq(authEmail.id, id));
+      expect(row?.status).toBe('failed');
+      expect(row?.payload).toBeNull();
+      expect(warn).toHaveBeenCalledWith('[auth-email-permanent-failure]', { reason: 'decrypt_failed' });
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });

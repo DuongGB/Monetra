@@ -24,9 +24,6 @@ function localizeAuthError(raw?: string | null): string {
   if (lower.includes('invalid email or password')) {
     return 'Email hoặc mật khẩu không chính xác.';
   }
-  if (lower.includes('already exists') || lower.includes('user already')) {
-    return 'Email này đã được đăng ký. Vui lòng đăng nhập.';
-  }
   return raw;
 }
 

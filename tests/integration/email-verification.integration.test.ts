@@ -60,4 +60,33 @@ describe('private email proof', () => {
     expect(await db.select().from(authEmail)).toHaveLength(0);
     warning.mockRestore();
   });
+  it('verifies mixed-case legacy emails case-insensitively and rejects nonexistent accounts', async () => {
+    const id = randomUUID();
+    await db.insert(user).values({ id, email: 'MixedLegacy@Example.COM', name: 'Mixed', emailVerified: false });
+    const mails: AuthEmailJob[] = [];
+    const service = createRegistrationService({
+      purpose: 'verify-email',
+      now: () => 100_000,
+      secret: () => 'test-secret',
+      enqueue: async (_tx, job) => { mails.push(job); return 'job'; },
+    });
+
+    await service.requestCode('mixedlegacy@example.com');
+    const mixedCode = mails[0]?.text.match(/\b\d{6}\b/)?.[0];
+    expect(await service.completeVerification({ email: 'mixedlegacy@example.com', code: mixedCode })).toBe('completed');
+    const [verified] = await db.select().from(user).where(eq(user.id, id));
+    expect(verified?.emailVerified).toBe(true);
+
+    await service.requestCode('nobody@example.com');
+    const missingCode = mails[1]?.text.match(/\b\d{6}\b/)?.[0];
+    expect(await service.completeVerification({ email: 'nobody@example.com', code: missingCode })).toBe('invalid');
+  });
+  it('resolves origin using the Host header when bound to a different host', async () => {
+    const response = await POST(new Request('http://0.0.0.0:3000/api/auth/email-verification', {
+      method: 'POST',
+      headers: { host: 'localhost:3000', origin: 'http://localhost:3000', 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'complete', email: 'legacy@example.com', code: '000000' }),
+    }));
+    expect(response.status).toBe(200);
+  });
 });

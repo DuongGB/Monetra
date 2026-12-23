@@ -37,20 +37,40 @@ export async function drainAuthEmails(now = new Date()) {
     const attempts = job.attempts + 1;
     let status = 'expired'; let retry = false;
     if (job.expiresAt > new Date() && job.expiresAt > now && job.payload) {
+      let mail: AuthEmailJob | null = null;
       try {
-        const mail = JSON.parse(decryptAuthEmail(job.payload, job.id)) as AuthEmailJob;
-        let current = true;
-        if (mail.registrationEmailKey) {
-          const [attempt] = await db.select().from(registrationAttempt).where(eq(registrationAttempt.emailKey, mail.registrationEmailKey));
-          current = Boolean(attempt && attempt.deliveryId === mail.registrationDeliveryId && attempt.expiresAt && attempt.expiresAt > new Date());
+        mail = JSON.parse(decryptAuthEmail(job.payload, job.id)) as AuthEmailJob;
+      } catch {
+        status = 'failed';
+        retry = false;
+        console.warn('[auth-email-permanent-failure]', { reason: 'decrypt_failed' });
+      }
+      if (mail) {
+        try {
+          let current = true;
+          if (mail.registrationEmailKey) {
+            const [attempt] = await db.select().from(registrationAttempt).where(eq(registrationAttempt.emailKey, mail.registrationEmailKey));
+            current = Boolean(attempt && attempt.deliveryId === mail.registrationDeliveryId && attempt.expiresAt && attempt.expiresAt > new Date());
+          }
+          if (current) {
+            const outcome = await sendGmail({ to: mail.to, subject: mail.subject, text: mail.text, messageId: `<monetra-auth-${job.id}@smtp.gmail.com>` });
+            status = outcome === 'accepted' ? 'sent' : outcome === 'rejected' ? 'failed' : 'queued';
+            retry = status === 'queued' && attempts < 5;
+            if (!retry && status === 'queued') status = 'failed';
+            if (status === 'failed') {
+              console.warn('[auth-email-permanent-failure]', {
+                reason: outcome === 'rejected' ? 'smtp_rejected' : 'attempts_exhausted',
+              });
+            }
+          }
+        } catch {
+          status = attempts < 5 ? 'queued' : 'failed';
+          retry = status === 'queued';
+          if (status === 'failed') {
+            console.warn('[auth-email-permanent-failure]', { reason: 'attempts_exhausted' });
+          }
         }
-        if (current) {
-          const outcome = await sendGmail({ to: mail.to, subject: mail.subject, text: mail.text, messageId: `<monetra-auth-${job.id}@smtp.gmail.com>` });
-          status = outcome === 'accepted' ? 'sent' : outcome === 'rejected' ? 'failed' : 'queued';
-          retry = status === 'queued' && attempts < 5;
-          if (!retry && status === 'queued') status = 'failed';
-        }
-      } catch { status = attempts < 5 ? 'queued' : 'failed'; retry = status === 'queued'; }
+      }
     }
     const nextAttempt = new Date(Date.now() + [15_000, 30_000, 60_000, 120_000][Math.min(attempts - 1, 3)]!);
     if (retry && nextAttempt >= job.expiresAt) { retry = false; status = 'expired'; }

@@ -19,7 +19,7 @@ export function Website({ origin, colors }: { origin: string; colors: MobileColo
   const currentUrl = useRef(origin);
   const ready = useRef(false);
   const accountReady = useRef(false);
-  const nonce = useRef(randomUUID());
+  const [nonce] = useState(() => randomUUID());
   const pendingTarget = useRef(new PendingNotificationTarget());
 
   const openPendingTarget = () => {
@@ -95,19 +95,19 @@ export function Website({ origin, colors }: { origin: string; colors: MobileColo
       thirdPartyCookiesEnabled={false}
       onShouldStartLoadWithRequest={shouldStartLoad}
       onOpenWindow={openWindow}
-      injectedJavaScriptBeforeContentLoaded={`if (window.top === window && window.location.origin === ${JSON.stringify(origin)}) Object.defineProperty(window, '__monetraNotificationNonce', { value: ${JSON.stringify(nonce.current)}, configurable: true }); true;`}
+      injectedJavaScriptBeforeContentLoaded={`if (window.top === window && window.location.origin === ${JSON.stringify(origin)}) Object.defineProperty(window, '__monetraNotificationNonce', { value: ${JSON.stringify(nonce)}, configurable: true }); true;`}
       injectedJavaScriptBeforeContentLoadedForMainFrameOnly
       onLoadStart={() => { ready.current = false; accountReady.current = false; }}
       onLoadEnd={() => {
         if (parseWebUrl(currentUrl.current)?.origin !== origin) return;
         ready.current = true;
-        webView.current?.injectJavaScript(`if (window.top === window && window.location.origin === ${JSON.stringify(origin)}) { if (!window.__monetraNotificationNonce) Object.defineProperty(window, '__monetraNotificationNonce', { value: ${JSON.stringify(nonce.current)}, configurable: true }); window.dispatchEvent(new Event('monetra-native-ready')); } true;`);
+        webView.current?.injectJavaScript(`if (window.top === window && window.location.origin === ${JSON.stringify(origin)}) { if (!window.__monetraNotificationNonce) Object.defineProperty(window, '__monetraNotificationNonce', { value: ${JSON.stringify(nonce)}, configurable: true }); window.dispatchEvent(new Event('monetra-native-ready')); } true;`);
         openPendingTarget();
       }}
       onMessage={async ({ nativeEvent }) => {
-        const message = parseNotificationRequest(nativeEvent.data, nativeEvent.url, origin, nonce.current);
+        const message = parseNotificationRequest(nativeEvent.data, nativeEvent.url, origin, nonce);
         if (!message || parseWebUrl(currentUrl.current)?.origin !== origin) return;
-        const response = await handleNotificationBridgeMessage(nativeEvent.data, nativeEvent.url, origin, nonce.current);
+        const response = await handleNotificationBridgeMessage(nativeEvent.data, nativeEvent.url, origin, nonce);
         if (!response || parseWebUrl(currentUrl.current)?.origin !== origin) return;
         if (message.action === 'disable') pendingTarget.current.clear();
         if (message.action === 'account-ready') { accountReady.current = true; openPendingTarget(); }
@@ -116,7 +116,9 @@ export function Website({ origin, colors }: { origin: string; colors: MobileColo
       onNavigationStateChange={(state) => {
         const destination = parseWebUrl(state.url);
         currentUrl.current = state.url;
-        if (destination?.pathname === '/login') accountReady.current = false;
+        if (destination && ['/login', '/two-factor', '/verify-email'].includes(destination.pathname)) {
+          accountReady.current = false;
+        }
         if (Platform.OS === 'android' && destination && destination.origin !== origin) {
           webView.current?.stopLoading();
           showConnectionError();
