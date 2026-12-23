@@ -75,6 +75,12 @@ export const listTransactionsQuerySchema = z.object({
   walletId: z.string().uuid().optional(),
   categoryId: z.string().uuid().optional(),
   type: transactionTypeSchema.optional(),
+  q: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() || undefined : v),
+    z.string().max(255).optional(),
+  ),
+  minAmount: z.number().int().min(1).max(MAX_AMOUNT).optional(),
+  maxAmount: z.number().int().min(1).max(MAX_AMOUNT).optional(),
   cursor: z.string().optional(),
   limit: z.number().int().min(1).max(100).default(50),
 });
