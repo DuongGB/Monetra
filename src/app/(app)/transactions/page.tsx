@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { listCategories } from '@/features/categories/service';
 import { TransactionsView } from '@/features/transactions/components/transactions-view';
 import { normalizeSearchQuery, parseAmountSearchParam } from '@/features/transactions/filters';
-import { transactionTypeSchema, type TransactionType } from '@/features/transactions/schema';
+import { transactionTypeSchema, type TransactionFilters } from '@/features/transactions/schema';
 import { listTransactions } from '@/features/transactions/service';
 import { listWalletOptions } from '@/features/wallets/service';
 import { parseMonthRange } from '@/lib/date';
@@ -49,15 +49,7 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
   const parsedCategoryId = uuidSchema.safeParse(rawCategoryId);
   const parsedType = transactionTypeSchema.safeParse(rawType);
 
-  const filters: {
-    month?: string;
-    walletId?: string;
-    categoryId?: string;
-    type?: TransactionType;
-    q?: string;
-    minAmount?: number;
-    maxAmount?: number;
-  } = {
+  const filters: TransactionFilters = {
     month,
     walletId: parsedWalletId.success ? parsedWalletId.data : undefined,
     categoryId: parsedCategoryId.success ? parsedCategoryId.data : undefined,

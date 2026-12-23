@@ -1,6 +1,6 @@
 import { MAX_AMOUNT } from '@/lib/money';
 
-const MAX_SEARCH_QUERY_LENGTH = 255;
+export const MAX_SEARCH_QUERY_LENGTH = 255;
 
 /**
  * Escapes SQL LIKE/ILIKE wildcard characters (`%`, `_`) and the escape backslash (`\`).
@@ -10,11 +10,11 @@ export function escapeLikePattern(input: string): string {
 }
 
 /**
- * Normalizes a raw note-search query parameter by trimming and clamping to 255 chars.
+ * Normalizes a raw note-search query parameter by stripping NUL bytes, trimming, and clamping to 255 chars.
  */
 export function normalizeSearchQuery(raw: string | undefined): string | undefined {
   if (raw === undefined) return undefined;
-  const trimmed = raw.trim();
+  const trimmed = raw.replace(/\0/g, '').trim();
   if (trimmed.length === 0) return undefined;
   return trimmed.slice(0, MAX_SEARCH_QUERY_LENGTH);
 }

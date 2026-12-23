@@ -28,3 +28,8 @@ export function formatVnd(amount: number): string {
   const formatted = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `${sign}${formatted} ₫`;
 }
+
+export function formatVndInput(amount: number | undefined): string {
+  if (amount === undefined) return '';
+  return Math.trunc(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}

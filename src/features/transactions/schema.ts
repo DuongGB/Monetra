@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MAX_AMOUNT } from '@/lib/money';
+import { MAX_SEARCH_QUERY_LENGTH } from './filters';
 
 export const transactionTypeSchema = z.enum(['expense', 'income', 'transfer']);
 export type TransactionType = z.infer<typeof transactionTypeSchema>;
@@ -77,7 +78,11 @@ export const listTransactionsQuerySchema = z.object({
   type: transactionTypeSchema.optional(),
   q: z.preprocess(
     (v) => (typeof v === 'string' ? v.trim() || undefined : v),
-    z.string().max(255).optional(),
+    z
+      .string()
+      .max(MAX_SEARCH_QUERY_LENGTH)
+      .refine((s) => !s.includes('\0'), 'Từ khóa tìm kiếm không hợp lệ')
+      .optional(),
   ),
   minAmount: z.number().int().min(1).max(MAX_AMOUNT).optional(),
   maxAmount: z.number().int().min(1).max(MAX_AMOUNT).optional(),
@@ -86,6 +91,16 @@ export const listTransactionsQuerySchema = z.object({
 });
 
 export type ListTransactionsQuery = z.input<typeof listTransactionsQuerySchema>;
+
+export interface TransactionFilters {
+  month?: string;
+  walletId?: string;
+  categoryId?: string;
+  type?: TransactionType;
+  q?: string;
+  minAmount?: number;
+  maxAmount?: number;
+}
 
 export interface TransactionDto {
   id: string;

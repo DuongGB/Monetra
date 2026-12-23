@@ -115,6 +115,8 @@ describe('transaction search & amount filter helpers', () => {
   it('normalizes search query strings from URL params', () => {
     expect(normalizeSearchQuery(undefined)).toBeUndefined();
     expect(normalizeSearchQuery('   ')).toBeUndefined();
+    expect(normalizeSearchQuery('\0')).toBeUndefined();
+    expect(normalizeSearchQuery('  cà\0 phê  ')).toBe('cà phê');
     expect(normalizeSearchQuery('  cà phê  ')).toBe('cà phê');
     expect(normalizeSearchQuery('a'.repeat(300))).toHaveLength(255);
   });
@@ -137,6 +139,7 @@ describe('transaction search & amount filter helpers', () => {
     ).toMatchObject({ q: 'ca phe', minAmount: 100_000, maxAmount: 500_000 });
 
     expect(listTransactionsQuerySchema.parse({ q: '   ' }).q).toBeUndefined();
+    expect(listTransactionsQuerySchema.safeParse({ q: 'ca\0phe' }).success).toBe(false);
     expect(listTransactionsQuerySchema.safeParse({ q: 'a'.repeat(256) }).success).toBe(false);
     expect(listTransactionsQuerySchema.safeParse({ minAmount: 0 }).success).toBe(false);
     expect(listTransactionsQuerySchema.safeParse({ maxAmount: -10 }).success).toBe(false);
