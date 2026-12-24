@@ -22,6 +22,14 @@ export function shouldRunDevNotificationScheduler(env: NodeJS.ProcessEnv = proce
   return env.NODE_ENV === 'development' && env.NOTIFICATION_DEV_SCHEDULER !== 'false' && !env.VITEST;
 }
 
+function formatSafeError(error: unknown): string {
+  if (error instanceof Error) {
+    const code = (error as { code?: unknown }).code;
+    return typeof code === 'string' && code.length > 0 ? `${error.name}:${code}` : error.name;
+  }
+  return 'UnknownError';
+}
+
 export function startDevNotificationScheduler(options: DevSchedulerOptions = {}): DevSchedulerHandle | null {
   const env = options.env ?? process.env;
   if (!shouldRunDevNotificationScheduler(env)) return null;
@@ -35,8 +43,8 @@ export function startDevNotificationScheduler(options: DevSchedulerOptions = {})
     const { runDailySummaryBatch } = await import('./worker');
     return runDailySummaryBatch();
   });
-  const onError = options.onError ?? (() => {
-    console.warn('[notifications] Dev scheduler tick failed.');
+  const onError = options.onError ?? ((error: unknown) => {
+    console.warn(`[notifications] Dev scheduler tick failed (${formatSafeError(error)}).`);
   });
 
   let inFlight = false;

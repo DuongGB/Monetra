@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/features/notifications/worker', () => ({
   runDailySummaryBatch: vi.fn(),
@@ -12,13 +12,17 @@ import { GET, POST } from '@/app/api/cron/daily-summary/route';
 describe('vercel schedules & daily-summary cron route', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    process.env.CRON_SECRET = 'test-cron-secret-value-123456';
+    vi.stubEnv('CRON_SECRET', 'test-cron-secret-value-123456');
     vi.mocked(runDailySummaryBatch).mockResolvedValue({
       discovered: 0,
       attempted: 0,
       accepted: 0,
       remaining: false,
     });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it('declares a Hobby-compatible 15-minute schedule in vercel.json without custom jitter', () => {

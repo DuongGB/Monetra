@@ -116,4 +116,47 @@ describe('dev notification scheduler', () => {
     await vi.advanceTimersByTimeAsync(30_000);
     expect(runBatch).toHaveBeenCalledTimes(2);
   });
+
+  it('logs a safe error name/code by default without throwing', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const err = Object.assign(new Error('postgres://secret@host/db'), { code: 'ECONNREFUSED' });
+    const runBatch = vi.fn().mockRejectedValueOnce(err);
+
+    handle = startDevNotificationScheduler({
+      env: { NODE_ENV: 'development' },
+      initialDelayMs: 5_000,
+      intervalMs: 30_000,
+      runBatch,
+    });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(warnSpy).toHaveBeenCalledWith('[notifications] Dev scheduler tick failed (Error:ECONNREFUSED).');
+  });
+});
+
+describe('instrumentation register', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('skips starting the dev scheduler outside nodejs development runtime', async () => {
+    const { register } = await import('@/instrumentation');
+    const schedulerMod = await import('@/features/notifications/dev-scheduler');
+    const spy = vi.spyOn(schedulerMod, 'startDevNotificationScheduler').mockReturnValue(null);
+
+    vi.stubEnv('NEXT_RUNTIME', 'edge');
+    vi.stubEnv('NODE_ENV', 'development');
+    await register();
+    expect(spy).not.toHaveBeenCalled();
+
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs');
+    vi.stubEnv('NODE_ENV', 'production');
+    await register();
+    expect(spy).not.toHaveBeenCalled();
+
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs');
+    vi.stubEnv('NODE_ENV', 'development');
+    await register();
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
 });

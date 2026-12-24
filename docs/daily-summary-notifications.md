@@ -25,8 +25,9 @@ Set deployment variables in secret storage; `.env.example` lists their names. Fo
 | `WEB_PUSH_PUBLIC_KEY` | Public VAPID key; returned to authenticated browser settings. |
 | `WEB_PUSH_PRIVATE_KEY` | Matching private VAPID key, server only. |
 | `WEB_PUSH_SUBJECT` | Real operator contact, e.g. `mailto:you@your-domain.com`. |
-| `CRON_SECRET` | Long random secret shared only with the external scheduler. |
+| `CRON_SECRET` | Long random secret bound to Vercel Schedules (and any optional external scheduler) for `/api/cron/daily-summary`. |
 | `EXPO_ACCESS_TOKEN` | Optional server-only token if Expo push access protection is enabled; unnecessary for browser push. |
+| `NOTIFICATION_DEV_SCHEDULER` | Optional local-only flag; set to `false` to disable the `pnpm dev` auto-scheduler. |
 
 Generate one VAPID key pair with the installed `web-push` package's `generateVAPIDKeys()` and retain it across deployments. Rotating the key pair requires re-enrolling browser subscriptions. Never commit or log private keys, subscription endpoints/tokens, financial bodies, or authorization headers. After changing Vercel environment variables, create a new deployment.
 
@@ -63,9 +64,9 @@ Unique device/report-date records prevent duplicate attempts across concurrent t
 
 Review `0010_user_notification_time.sql` in addition to existing notification migrations, and apply through the established production deployment workflow. It adds account scheduling, durable occurrences, and delivery due/expiry columns. Existing snapshots become version 1; new complete-day snapshots use version 2. Existing delivery uniqueness remains across versions, so previously attempted partial-day reports are not duplicated. Legacy pending/retryable deliveries become failed; ambiguous submitting deliveries become unknown. Accepted history and receipts remain intact. No destructive history deletion is required.
 
-Apply the migration before the updated worker starts. Pause the old scheduler during rollout. Configure/test the external minute job after deployment, and ensure the former daily Vercel job is absent. Local automated verification migrates only a distinct disposable local test database, not the application's normal database.
+Apply the migration before the updated worker starts. Pause the old scheduler during rollout. Deploy the updated `vercel.json` schedule (and verify `CRON_SECRET` is bound in Vercel Project Settings), or configure/test your optional external minute job after deployment. Local automated verification migrates only a distinct disposable local test database, not the application's normal database.
 
-To stop dispatch, disable the external job; users can still disable devices. Rollback requires pausing the scheduler and reviewing old-worker compatibility with the new rows; do not simply reactivate the old 23:59 worker or drop the added data. Retain existing history until a retention policy is explicitly chosen. Account deletion cascades notification preferences, occurrences, registrations, snapshots and deliveries.
+To stop dispatch, pause or remove the Vercel Schedule (and any optional external job); users can still disable devices. Rollback requires pausing the scheduler and reviewing old-worker compatibility with the new rows; do not simply reactivate the old 23:59 worker or drop the added data. Retain existing history until a retention policy is explicitly chosen. Account deletion cascades notification preferences, occurrences, registrations, snapshots and deliveries.
 
 ## Native builds
 
@@ -75,4 +76,4 @@ The existing Expo WebView architecture is retained. Configure `EXPO_PUBLIC_API_U
 
 Run schedule/summary/worker unit tests, notification integration tests against the disposable test database, settings browser tests, web/mobile type checks, lint, and a production build. `playwright.notifications.config.ts` uses the distinct local test database so the UI check does not migrate or alter the app database. Browser permission/Expo Go tests simulate device responses; they do not establish live delivery.
 
-Release checks still require configured provider credentials, the external job, and opted-in devices: previous-day boundaries, custom times, privacy, closed-tab delivery, native background delivery, taps, permission revocation, sign-out/account switch, duplicate scheduler invocations, and job outage recovery. Keep live checks separate from mock-provider test evidence.
+Release checks still require configured provider credentials, the active Vercel Schedule (or optional external job), and opted-in devices: previous-day boundaries, custom times, privacy, closed-tab delivery, native background delivery, taps, permission revocation, sign-out/account switch, duplicate scheduler invocations, and job outage recovery. Keep live checks separate from mock-provider test evidence.
