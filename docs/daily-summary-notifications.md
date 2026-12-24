@@ -30,22 +30,24 @@ Set deployment variables in secret storage; `.env.example` lists their names. Fo
 
 Generate one VAPID key pair with the installed `web-push` package's `generateVAPIDKeys()` and retain it across deployments. Rotating the key pair requires re-enrolling browser subscriptions. Never commit or log private keys, subscription endpoints/tokens, financial bodies, or authorization headers. After changing Vercel environment variables, create a new deployment.
 
-## External scheduler setup (cron-job.org)
+## Scheduler setup (Vercel Schedules & Local Dev)
 
-`vercel.json` deliberately has no built-in cron entry. Every user's time is stored in the database; a single shared external job checks due work every minute. No remote job is created per user.
+Every user's chosen time is stored in the database; a single shared scheduler checks due work without creating per-user remote jobs.
 
-1. Deploy the application and migration with the server environment configured.
-2. Sign into [cron-job.org](https://cron-job.org/) and create a job named **Monetra daily summaries**.
-3. Set URL to `https://YOUR-PRODUCTION-DOMAIN/api/cron/daily-summary`, using the stable HTTPS production domain rather than a preview deployment URL.
-4. Choose **Every minute** (`* * * * *`). An every-minute tick needs no UTC conversion; the app computes each account's time in Vietnam time.
-5. In advanced request settings use **GET** and add the custom header `Authorization` with value `Bearer YOUR_CRON_SECRET`. Use the exact value configured on the server; do not put it in the URL.
-6. Enable failure notifications and save. Use the service's test/run action, then inspect its execution history for a successful HTTP response. Make sure production protection/firewall settings permit the authenticated request to reach the route; an HTML login page is not a successful tick.
-7. A successful response has aggregate `discovered`, `attempted`, `accepted`, and `remaining` fields. No due users means zero work and is normal. `remaining: true` means later ticks continue work, including receipt checks.
-8. On a controlled opted-in test account, select a future time, verify a test push, then verify the scheduled summary's date/totals. Check a closed browser tab and notification tap. Do not test bulk dispatch against unrelated production users.
+### Production on Vercel (default, free on Hobby)
 
-The [service FAQ](https://cron-job.org/en/faq/) documents minute calls, custom headers, a 30-second request timeout, possible delays, and automatic deactivation after repeated failures. Monitor the job, not just its initial setup. A 401 indicates a missing/mismatched cron secret; 500 indicates worker failure; redirects or HTML indicate the request did not reach the route. Avoid publishing stored scheduler headers or financial data in screenshots.
+`vercel.json` declares a static **Vercel Schedule** (`daily-summary`) running every 15 minutes (`*/15 * * * *`, ~2,880 runs/month, within Hobby's 5,000 runs/month limit) targeting `GET /api/cron/daily-summary`. The route also accepts `POST` for manual dashboard runs.
 
-This repository prepares the endpoint and instructions. It does not create a scheduler account, activate a live job, buy a plan, or verify real device delivery. Legacy Vercel Hobby Cron permits daily jobs with hour-level timing and cannot supply this shared minute tick; see [Vercel limits](https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing).
+1. Configure `CRON_SECRET`, `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY`, and `WEB_PUSH_SUBJECT` in Vercel Project Settings.
+2. Create a new production deployment so Vercel binds `CRON_SECRET` to the schedule and automatically sends `Authorization: Bearer <CRON_SECRET>`.
+3. Because Vercel Hobby enforces a 15-minute jitter window, production notifications arrive within 0–15 minutes of the user's selected time (well inside Monetra's 1-hour delivery window).
+4. If you need 1-minute precision, either upgrade to Vercel Pro and change the schedule to `* * * * *`, or point an external scheduler (such as [cron-job.org](https://cron-job.org/)) at `GET https://YOUR-PRODUCTION-DOMAIN/api/cron/daily-summary` every minute with `Authorization: Bearer YOUR_CRON_SECRET`.
+
+### Local development (`pnpm dev`)
+
+`src/instrumentation.ts` starts a Node.js-only development scheduler (`src/features/notifications/dev-scheduler.ts`) that runs `runDailySummaryBatch()` 5 seconds after boot and then every 30 seconds while `NODE_ENV === 'development'`. Set `NOTIFICATION_DEV_SCHEDULER=false` in `.env.local` to disable it. It never runs in production, preview, Edge runtime, or Vitest.
+
+A successful tick returns aggregate `discovered`, `attempted`, `accepted`, and `remaining` fields. No due users means zero work and is normal. `remaining: true` means later ticks continue work, including receipt checks. A 401 indicates a missing/mismatched `CRON_SECRET`; 500 indicates worker failure.
 
 ## Persistence, retries, and bounds
 
