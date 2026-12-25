@@ -21,6 +21,7 @@ import { RecentTransactionsList } from '@/features/transactions/components/recen
 import { listTransactions } from '@/features/transactions/service';
 import type { WalletType } from '@/features/wallets/schema';
 import { listWallets } from '@/features/wallets/service';
+import { getHolidaySeason } from '@/lib/holiday-season';
 import { formatVnd } from '@/lib/money';
 import { calcSavingsRate } from '@/lib/percent';
 import { getSessionUserId } from '@/lib/session';
@@ -49,6 +50,7 @@ export default async function DashboardPage() {
     listTransactions(userId, { limit: 5 }),
   ]);
 
+  const holidaySeason = getHolidaySeason();
   const totalBalance = wallets.reduce((sum, w) => sum + w.balance, 0);
   const positiveWalletTotal = wallets.reduce((sum, w) => sum + Math.max(0, w.balance), 0);
   const savingsRate = calcSavingsRate(report.summary.income, report.summary.expense);
@@ -64,7 +66,7 @@ export default async function DashboardPage() {
             <h1 className="font-editorial text-[1.875rem] leading-[1.12] font-medium text-[var(--text)] sm:text-[2.25rem]">
               Tổng quan
             </h1>
-            <SeasonalBadge />
+            <SeasonalBadge season={holidaySeason} />
           </div>
           <p className="mt-1 text-sm text-[var(--muted)]">
             Tình hình số dư và dòng tiền tháng này
@@ -81,8 +83,11 @@ export default async function DashboardPage() {
 
       {/* Top Bento Row: Sculpted Hero Wealth Card + Wallets Quick Ledger */}
       <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-12">
-        <section className="hero-wealth-surface relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/15 p-5 text-white sm:p-7 lg:col-span-7">
-          <HeroDecoration />
+        <section
+          data-holiday={holidaySeason ?? undefined}
+          className="hero-wealth-surface relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/15 p-5 text-white sm:p-7 lg:col-span-7"
+        >
+          <HeroDecoration season={holidaySeason} variant="hero" />
 
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-3">

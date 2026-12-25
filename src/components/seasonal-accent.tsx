@@ -1,4 +1,5 @@
 import { getHolidaySeason, type HolidaySeason } from '@/lib/holiday-season';
+import { HOLIDAY_THEMES } from '@/lib/holiday-theme';
 
 interface BrandSeasonalEmblemProps {
   season?: HolidaySeason | null;
@@ -12,30 +13,12 @@ interface SeasonalBadgeProps {
   className?: string;
 }
 
-const SEASON_GREETING: Record<HolidaySeason, string> = {
-  christmas: 'Giáng Sinh an lành',
-  tet: 'Chúc mừng năm mới',
-  'mid-autumn': 'Trung Thu đoàn viên',
-  halloween: 'Mùa lễ hội Halloween',
-};
-
-const SURFACE_BADGE_TONE: Record<HolidaySeason, string> = {
-  christmas:
-    'border-emerald-200/80 bg-emerald-50/85 text-emerald-900 dark:border-emerald-500/25 dark:bg-emerald-950/55 dark:text-emerald-200',
-  tet:
-    'border-amber-300/80 bg-amber-50/90 text-amber-950 dark:border-amber-400/30 dark:bg-amber-950/50 dark:text-amber-200',
-  'mid-autumn':
-    'border-amber-200/90 bg-amber-50/85 text-amber-950 dark:border-amber-400/25 dark:bg-amber-950/45 dark:text-amber-200',
-  halloween:
-    'border-orange-200/90 bg-orange-50/85 text-orange-950 dark:border-orange-400/25 dark:bg-orange-950/45 dark:text-orange-200',
-};
-
 function BrandEmblemSvg({ season }: { season: HolidaySeason }) {
   switch (season) {
     case 'christmas':
-      // Sculpted crimson-velvet Santa hat with ivory trim & gold star accent
+      // Sculpted crimson-velvet Santa hat with ivory trim
       return (
-        <svg viewBox="0 0 28 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-full w-full drop-shadow-[0_1px_2px_rgba(0,0,0,0.22)]">
+        <svg viewBox="0 0 28 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-full w-full drop-shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
           <path
             d="M 4 17 C 6 8 13 3.5 22.5 5.5 C 19.5 8.5 18.8 12.2 19.5 16.5 Z"
             fill="#C8283B"
@@ -66,7 +49,7 @@ function BrandEmblemSvg({ season }: { season: HolidaySeason }) {
     case 'tet':
       // Gilded 5-petal Mai blossom (hoa mai)
       return (
-        <svg viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-full w-full drop-shadow-[0_1px_2px_rgba(0,0,0,0.2)]">
+        <svg viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-full w-full drop-shadow-[0_1px_2px_rgba(0,0,0,0.24)]">
           {[0, 72, 144, 216, 288].map((angle) => (
             <path
               key={angle}
@@ -85,7 +68,7 @@ function BrandEmblemSvg({ season }: { season: HolidaySeason }) {
     case 'mid-autumn':
       // Luminous harvest crescent moon & 4-point star
       return (
-        <svg viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-full w-full drop-shadow-[0_1px_2px_rgba(0,0,0,0.22)]">
+        <svg viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg" className="h-full w-full drop-shadow-[0_1px_2px_rgba(0,0,0,0.24)]">
           <path
             d="M 15.8 4.2 A 8.8 8.8 0 1 0 21.2 18.6 A 6.6 6.6 0 1 1 15.8 4.2 Z"
             fill="#F3C655"
@@ -197,23 +180,23 @@ export function BrandSeasonalEmblem({
   const sizeClass =
     size === 'sm'
       ? isHat
-        ? 'h-[15px] w-[17px]'
-        : 'h-[14px] w-[14px]'
+        ? 'h-[14px] w-[16px]'
+        : 'h-[13px] w-[13px]'
       : isHat
-        ? 'h-[17px] w-[20px]'
-        : 'h-[16px] w-[16px]';
+        ? 'h-[16px] w-[18px]'
+        : 'h-[15px] w-[15px]';
 
   const positionClass = isHat
     ? markOnly
-      ? '-top-[7px] -left-[4px] -rotate-[16deg]'
+      ? '-top-[6px] -left-[4px] -rotate-[16deg]'
       : size === 'sm'
-        ? '-top-[6px] -left-[4px] -rotate-[16deg]'
-        : '-top-[7px] -left-[4px] -rotate-[16deg]'
+        ? '-top-[3px] -left-[3px] -rotate-[16deg]'
+        : '-top-[3px] -left-[4px] -rotate-[16deg]'
     : markOnly
       ? '-top-[5px] -right-[5px]'
       : size === 'sm'
-        ? '-top-[5px] -left-[5px]'
-        : '-top-[6px] -left-[6px]';
+        ? '-top-[2px] -left-[4px]'
+        : '-top-[2px] -left-[5px]';
 
   return (
     <span
@@ -234,10 +217,8 @@ export function SeasonalBadge({
   const season = seasonOverride !== undefined ? seasonOverride : getHolidaySeason();
   if (!season) return null;
 
-  const toneClass =
-    variant === 'hero'
-      ? 'border-white/18 bg-white/10 text-[#f6e3b4] backdrop-blur-md'
-      : SURFACE_BADGE_TONE[season];
+  const theme = HOLIDAY_THEMES[season];
+  const toneClass = variant === 'hero' ? theme.heroBadgeClass : theme.surfaceBadgeClass;
 
   return (
     <span
@@ -245,7 +226,7 @@ export function SeasonalBadge({
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] leading-none font-medium tracking-[0.01em] ${toneClass} ${className}`}
     >
       <BadgeMiniIcon season={season} />
-      <span>{SEASON_GREETING[season]}</span>
+      <span>{theme.greeting}</span>
     </span>
   );
 }

@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { Toaster } from 'sonner';
+import { syncDefaultNativeChrome } from '@/components/native-chrome-sync';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
@@ -85,6 +86,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     applyThemeToDocument(resolvedTheme);
+    syncDefaultNativeChrome(resolvedTheme);
+    const onNativeReady = () => syncDefaultNativeChrome(resolvedTheme);
+    window.addEventListener('monetra-native-ready', onNativeReady);
+    return () => window.removeEventListener('monetra-native-ready', onNativeReady);
   }, [resolvedTheme]);
 
   const setTheme = useCallback((next: ThemePreference) => {

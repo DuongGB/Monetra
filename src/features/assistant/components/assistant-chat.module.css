@@ -1,7 +1,7 @@
 .anchor {
   --chat-side-gap: 0.75rem;
-  --chat-top-gap: calc(4.5rem + env(safe-area-inset-top));
-  --chat-bottom-gap: calc(5rem + env(safe-area-inset-bottom));
+  --chat-top-gap: calc(4.5rem + var(--safe-top));
+  --chat-bottom-gap: calc(5rem + var(--safe-bottom));
   --chat-left-gap: max(var(--chat-side-gap), env(safe-area-inset-left));
   --chat-right-gap: max(var(--chat-side-gap), env(safe-area-inset-right));
 
@@ -12,21 +12,21 @@
 @media (width >= 768px) {
   .anchor {
     --chat-side-gap: 1.5rem;
-    --chat-top-gap: max(1.5rem, env(safe-area-inset-top));
-    --chat-bottom-gap: max(1.5rem, env(safe-area-inset-bottom));
+    --chat-top-gap: max(1.5rem, var(--safe-top));
+    --chat-bottom-gap: max(1.5rem, var(--safe-bottom));
   }
 }
 
 @media (width < 768px) and (height < 680px) {
   .anchor {
-    --chat-top-gap: calc(3.5rem + env(safe-area-inset-top));
+    --chat-top-gap: calc(3.5rem + var(--safe-top));
   }
 }
 
 @media (height < 480px) {
   .anchor[data-open='true'] {
-    --chat-top-gap: max(0.5rem, env(safe-area-inset-top));
-    --chat-bottom-gap: max(0.5rem, env(safe-area-inset-bottom));
+    --chat-top-gap: max(0.5rem, var(--safe-top));
+    --chat-bottom-gap: max(0.5rem, var(--safe-bottom));
   }
 }
 

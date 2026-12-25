@@ -242,8 +242,11 @@ export function WalletsView({
       </header>
 
       {activeWallets.length > 0 && (
-        <section className="hero-wealth-surface relative overflow-hidden rounded-2xl border border-white/15 px-5 py-5 text-white [--holiday-art-size:16.5rem] sm:px-7 sm:py-6">
-          <HeroDecoration season={holidaySeason} />
+        <section
+          data-holiday={holidaySeason ?? undefined}
+          className="hero-wealth-surface relative overflow-hidden rounded-2xl border border-white/15 px-5 py-5 text-white sm:px-7 sm:py-6"
+        >
+          <HeroDecoration season={holidaySeason} variant="banner" />
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-white/90 ring-1 ring-white/15">

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { authClient } from '@/lib/auth-client';
+import type { HolidaySeason } from '@/lib/holiday-season';
 import { MAX_PASSWORD_INPUT_LENGTH, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, passwordCharacterCount } from '@/lib/password-policy';
 import type { RegistrationReply, RegistrationRequest } from '../registration-schema';
 import { AuthPageShell } from './auth-page-shell';
@@ -13,6 +14,7 @@ import { AuthPageShell } from './auth-page-shell';
 interface AuthFormProps {
   mode: 'login' | 'register';
   decoration: ReactNode;
+  season?: HolidaySeason | null;
 }
 
 const INPUT_CLASS =
@@ -36,7 +38,7 @@ async function submitRegistration(body: RegistrationRequest): Promise<Registrati
   return res.json();
 }
 
-export function AuthForm({ mode, decoration }: AuthFormProps) {
+export function AuthForm({ mode, decoration, season }: AuthFormProps) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -176,6 +178,7 @@ export function AuthForm({ mode, decoration }: AuthFormProps) {
           : 'Đăng nhập để tiếp tục quản lý tài chính của bạn.'
       }
       decoration={decoration}
+      season={season}
     >
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         <div>

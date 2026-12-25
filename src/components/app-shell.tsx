@@ -222,7 +222,7 @@ export function AppShell({
     <div
       data-accent={preferences.accentColor}
       style={accentStyle}
-      className="app-canvas-bg min-h-[100dvh] overflow-x-clip pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-[var(--text)] md:flex md:min-h-screen md:pb-0"
+      className="app-canvas-bg min-h-[100dvh] overflow-x-clip pb-[calc(5.5rem+var(--safe-bottom))] text-[var(--text)] md:flex md:min-h-screen md:pb-0"
     >
       <a
         href="#main-content"
@@ -247,8 +247,8 @@ export function AppShell({
         <div
           className={`flex items-center pt-6 pb-5 ${
             tabletExpanded
-              ? 'justify-between px-5'
-              : 'flex-col gap-3 px-3 lg:flex-row lg:justify-between lg:px-5'
+              ? 'justify-between px-4'
+              : 'flex-col gap-3 px-3 lg:flex-row lg:justify-between lg:px-4'
           }`}
         >
           <Link
@@ -489,7 +489,7 @@ export function AppShell({
       </aside>
 
       {/* Mobile Top Bar — clean iOS translucent chrome with generous 40px+ touch targets */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)]/84 px-4 pt-[calc(0.6rem+env(safe-area-inset-top))] pb-2.5 backdrop-blur-xl md:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)]/84 px-4 pt-[calc(0.6rem+var(--safe-top))] pb-2.5 backdrop-blur-xl md:hidden">
         <Link
           href="/"
           className="shrink-0 touch-manipulation rounded-xl py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
@@ -574,7 +574,7 @@ export function AppShell({
       {/* Mobile Bottom Tab Bar with elevated center quick-add action */}
       <nav
         aria-label="Điều hướng di động"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-end border-t border-[var(--border)] bg-[var(--surface)]/88 px-1.5 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-6px_28px_-14px_rgba(24,22,20,0.18)] backdrop-blur-xl md:hidden dark:shadow-[0_-10px_32px_-14px_rgba(0,0,0,0.75)]"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-end border-t border-[var(--border)] bg-[var(--surface)]/88 px-1.5 pt-1.5 pb-[calc(0.5rem+var(--safe-bottom))] shadow-[0_-6px_28px_-14px_rgba(24,22,20,0.18)] backdrop-blur-xl md:hidden dark:shadow-[0_-10px_32px_-14px_rgba(0,0,0,0.75)]"
       >
         {PRIMARY_TABS.slice(0, 2).map((item) => {
           const Icon = item.icon;

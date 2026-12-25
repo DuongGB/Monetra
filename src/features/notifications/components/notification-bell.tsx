@@ -388,7 +388,7 @@ export function NotificationBell({
                 role="dialog"
                 aria-modal="true"
                 aria-label="Hộp thư thông báo"
-                className="sheet-surface animate-sheet-in absolute inset-x-0 bottom-0 overflow-hidden rounded-t-[24px] border-t border-[var(--border)] pb-[env(safe-area-inset-bottom)]"
+                className="sheet-surface animate-sheet-in absolute inset-x-0 bottom-0 overflow-hidden rounded-t-[24px] border-t border-[var(--border)] pb-[var(--safe-bottom)]"
               >
                 <div className="flex justify-center pt-2.5 pb-1">
                   <span className="h-1 w-10 rounded-full bg-[var(--border-strong)]" />
