@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-vi.mock('@/features/notifications/delivery-repository', () => ({ materializePage: vi.fn(), claimDeliveries: vi.fn(), loadClaimMessage: vi.fn(), withClaimSubmission: vi.fn(), completeDelivery: vi.fn(), checkReceipts: vi.fn(), hasRemainingDeliveries: vi.fn() }));
+vi.mock('@/features/notifications/delivery-repository', () => ({ materializePage: vi.fn(), claimDeliveries: vi.fn(), loadClaimMessage: vi.fn(), withClaimSubmission: vi.fn(), completeDelivery: vi.fn(), checkReceipts: vi.fn(), hasRemainingDeliveries: vi.fn(), cleanupExpiredNotifications: vi.fn() }));
 vi.mock('@/features/notifications/providers/expo', () => ({ sendExpoPush: vi.fn() }));
 vi.mock('@/features/notifications/providers/web-push', () => ({ sendWebPush: vi.fn() }));
 import * as repo from '@/features/notifications/delivery-repository';

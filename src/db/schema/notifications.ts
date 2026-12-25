@@ -55,3 +55,17 @@ export const notificationDeliveries = pgTable('notification_deliveries', {
   submittedAt: timestamp('submitted_at', { withTimezone: true }),
   receiptId: text('receipt_id'), receiptCheckedAt: timestamp('receipt_checked_at', { withTimezone: true }),
 }, t => [uniqueIndex('notification_delivery_registration_day').on(t.registrationId, t.day), index('notification_delivery_due').on(t.status, t.nextAttemptAt, t.expiresAt)]);
+
+export const inAppNotifications = pgTable('in_app_notifications', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  kind: text('kind').$type<'daily-summary'>().notNull().default('daily-summary'),
+  day: text('day').notNull(),
+  snapshotId: uuid('snapshot_id').notNull().references(() => notificationSnapshots.id, { onDelete: 'cascade' }),
+  readAt: timestamp('read_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [
+  uniqueIndex('in_app_notification_owner_kind_day').on(t.userId, t.kind, t.day),
+  index('in_app_notification_owner_created').on(t.userId, t.createdAt),
+  index('in_app_notification_created_at').on(t.createdAt),
+]);

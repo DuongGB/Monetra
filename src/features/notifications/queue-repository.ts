@@ -20,7 +20,7 @@ export async function materializePage(now: Date, limit: number, deadline?: numbe
           and r.enabled_at < o.scheduled_at and (o.cursor is null or r.id > o.cursor)
         order by o.scheduled_at, o.id, r.id limit ${pageSize}
       ), owners as (
-        select distinct user_id, day from page
+        select distinct user_id, day from candidates
       ), windows as (
         select *, day::date::timestamp at time zone 'Asia/Ho_Chi_Minh' as start_at,
           (day::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh' as cutoff,
@@ -42,6 +42,11 @@ export async function materializePage(now: Date, limit: number, deadline?: numbe
         on conflict (user_id, day, version) do update set cutoff = notification_snapshots.cutoff returning id, user_id, day
       ), known as (
         select id, user_id, day from inserted
+      ), in_app as (
+        insert into in_app_notifications (user_id, kind, day, snapshot_id, created_at)
+        select c.user_id, 'daily-summary', c.day, s.id, c.scheduled_at
+        from candidates c join known s on s.user_id = c.user_id and s.day = c.day
+        on conflict (user_id, kind, day) do nothing returning id
       ), queued as (
         insert into notification_deliveries (user_id, registration_id, registration_revision, snapshot_id, day, scheduled_at, expires_at, next_attempt_at)
         select p.user_id, p.id, p.revision, s.id, p.day, p.scheduled_at, p.expires_at, ${now.toISOString()}::timestamptz
@@ -54,7 +59,7 @@ export async function materializePage(now: Date, limit: number, deadline?: numbe
           complete = not exists (select 1 from notification_registrations r where r.user_id = o.user_id and r.active
             and r.enabled_at < o.scheduled_at and (c.cursor is null or r.id > c.cursor))
         from cursors c where o.id = c.id returning o.complete
-      ) select (select count(*)::int from page) as discovered, not exists (select 1 from updated where not complete) as complete
+      ) select ((select count(*)::int from page) + (select count(*)::int from in_app)) as discovered, not exists (select 1 from updated where not complete) as complete
     `);
     return { discovered: Number(result!.discovered), complete: result!.complete };
   });

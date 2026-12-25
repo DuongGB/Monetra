@@ -1,6 +1,7 @@
-import type { NotificationSettings } from './contract';
+import type { NotificationInboxResponse, NotificationSettings } from './contract';
+import * as inboxRepo from './inbox-repository';
 import * as repo from './repository';
-import { reconcileRegistrationSchema, registrationIdSchema, registrationSchema, notificationSettingsSchema } from './schema';
+import { markInboxReadSchema, reconcileRegistrationSchema, registrationIdSchema, registrationSchema, notificationSettingsSchema } from './schema';
 import { AppError } from '@/lib/result';
 import { db } from '@/db';
 import { notificationRegistrations } from '@/db/schema';
@@ -32,6 +33,12 @@ export async function reconcileDevice(userId: string, raw: unknown) {
   return repo.reconcileRegistration(userId, input.registrationId, input.revision, input.subscription);
 }
 
+export async function getNotificationInbox(userId: string): Promise<NotificationInboxResponse> {
+  return inboxRepo.listInAppNotifications(userId);
+}
+export async function markNotificationInboxRead(userId: string, raw: unknown): Promise<{ unreadCount: number }> {
+  return inboxRepo.markInAppNotificationsRead(userId, markInboxReadSchema.parse(raw));
+}
 export async function sendTestNotification(userId: string, registrationId: string, now = new Date()): Promise<void> {
   registrationIdSchema.parse(registrationId);
   if (!await reserveTestSend(userId, registrationId, now)) throw new AppError('CONFLICT', 'Vui lòng đợi một phút trước khi thử lại.');

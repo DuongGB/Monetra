@@ -38,6 +38,9 @@ export async function runDailySummaryBatch(now = new Date()) {
   if (Date.now() < workDeadline) {
     try { deliveriesRemaining = await repo.hasRemainingDeliveries(clock(), workDeadline); } catch { /* Conservatively report more work. */ }
   }
+  if (Date.now() < workDeadline - 1500 && typeof repo.cleanupExpiredNotifications === 'function') {
+    try { await repo.cleanupExpiredNotifications(clock(), workDeadline); } catch { /* Retry 30-day retention cleanup on a later tick. */ }
+  }
   result.remaining = !page.complete || deliveriesRemaining || receiptsRemaining;
   return result;
 }

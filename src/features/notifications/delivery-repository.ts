@@ -9,6 +9,7 @@ import { setNotificationDbBudget } from './db-budget';
 export type DeliveryClaim = { id: string; userId: string; registrationId: string; registrationRevision: number; attemptId: string };
 
 export { materializePage, claimDeliveries, hasRemainingDeliveries } from './queue-repository';
+export { cleanupExpiredNotifications } from './cleanup-repository';
 
 export async function loadClaimMessage(claim: DeliveryClaim, now: Date, connection: Pick<Db, 'select'> = db) {
   const [row] = await connection.select({ registration: registrations, snapshot: snapshots, hideAmounts: settings.hideAmounts, scheduledAt: deliveries.scheduledAt, expiresAt: deliveries.expiresAt }).from(deliveries)

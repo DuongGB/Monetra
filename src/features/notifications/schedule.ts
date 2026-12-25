@@ -15,3 +15,10 @@ export function nextNotificationAt(time: string, now: Date): Date {
 export function getOccurrence(scheduledAt: Date) {
   return { day: vietnamDay(new Date(new Date(`${vietnamDay(scheduledAt)}T00:00:00+07:00`).getTime() - DAY)), expiresAt: new Date(scheduledAt.getTime() + 3_600_000) };
 }
+
+export const NOTIFICATION_RETENTION_DAYS = 30;
+
+export function getRetentionCutoff(now: Date): Date {
+  if (!Number.isFinite(now.getTime())) throw new Error('Invalid cleanup reference date');
+  return new Date(now.getTime() - NOTIFICATION_RETENTION_DAYS * DAY);
+}

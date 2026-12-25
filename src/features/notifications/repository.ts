@@ -60,13 +60,17 @@ export async function writeNotificationPreferences(userId: string, patch: { hide
 async function ensureNotificationSchedule(tx: Transaction, userId: string, now = new Date()) {
   await tx.insert(settings).values({ userId }).onConflictDoNothing();
   const [row] = await tx.select().from(settings).where(eq(settings.userId, userId)).for('update');
-  const [active] = await tx.select({ id: registrations.id }).from(registrations).where(and(eq(registrations.userId, userId), eq(registrations.active, true))).limit(1);
-  if (!row!.nextNotificationAt || !active) {
+  if (!row!.nextNotificationAt) {
     let nextAt = nextNotificationAt(row!.notificationTime, now);
     const [existing] = await tx.select({ id: occurrences.id }).from(occurrences).where(and(eq(occurrences.userId, userId), eq(occurrences.day, getOccurrence(nextAt).day)));
     if (existing) nextAt = nextNotificationAt(row!.notificationTime, nextAt);
     await tx.update(settings).set({ nextNotificationAt: nextAt }).where(eq(settings.userId, userId));
   }
+}
+export async function ensureInAppSchedule(userId: string, now = new Date()) {
+  await db.transaction(async tx => {
+    await ensureNotificationSchedule(tx, userId, now);
+  });
 }
 export async function writeHideAmounts(userId: string, hideAmounts: boolean) {
   await db.insert(settings).values({ userId, hideAmounts }).onConflictDoUpdate({ target: settings.userId, set: { hideAmounts } });

@@ -36,6 +36,7 @@ import { APP_META } from '@/lib/app-meta';
 import { authClient } from '@/lib/auth-client';
 import type { HolidaySeason } from '@/lib/holiday-season';
 import { bindNotificationAccount, reconcileNotificationAccount, prepareNotificationSignOut } from '@/features/notifications/client';
+import { NotificationBell } from '@/features/notifications/components/notification-bell';
 
 interface AppShellProps {
   viewerId: string;
@@ -273,6 +274,15 @@ export function AppShell({
             <span className={tabletExpanded ? 'inline-flex' : 'hidden lg:inline-flex'}>
               <PrivacyToggleButton variant="icon" size="sm" />
             </span>
+            <span className={tabletExpanded ? 'inline-flex' : 'hidden lg:inline-flex'}>
+              <NotificationBell
+                viewerId={viewerId}
+                size="sm"
+                variant="ghost"
+                align="left"
+                tabIndex={sidebarHidden ? -1 : undefined}
+              />
+            </span>
 
             {/* Tablet expand / collapse rail toggle */}
             <button
@@ -488,6 +498,7 @@ export function AppShell({
         </Link>
         <div className="flex items-center gap-2">
           <PrivacyToggleButton variant="icon" size="sm" />
+          <NotificationBell viewerId={viewerId} size="sm" variant="surface" align="right" />
           <ThemeToggle variant="icon" size="sm" />
           <button
             type="button"
@@ -537,6 +548,7 @@ export function AppShell({
 
             <div className="flex items-center gap-2">
               <PrivacyToggleButton variant="icon" />
+              <NotificationBell viewerId={viewerId} size="md" variant="surface" align="right" />
               <ThemeToggle variant="icon" />
               <button
                 type="button"

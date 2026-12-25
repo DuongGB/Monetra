@@ -11,3 +11,7 @@ export const notificationSettingsSchema = z.object({
   notificationTime: z.string().regex(NOTIFICATION_TIME_PATTERN, 'Giờ thông báo phải có định dạng HH:mm.').optional(),
 }).strict().refine(value => value.hideAmounts !== undefined || value.notificationTime !== undefined, 'Chọn cài đặt cần cập nhật.');
 export const reconcileRegistrationSchema = z.object({ registrationId: registrationIdSchema, revision: z.number().int().positive(), subscription: registrationSchema }).strict();
+export const markInboxReadSchema = z.union([
+  z.object({ id: z.string().uuid() }).strict(),
+  z.object({ all: z.literal(true) }).strict(),
+]);
