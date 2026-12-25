@@ -313,6 +313,31 @@ body {
     0 24px 52px -24px rgba(26, 23, 48, 0.56);
 }
 
+.auth-seasonal-card {
+  background-color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 24px 64px -18px rgba(6, 12, 32, 0.52);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.dark .auth-seasonal-card {
+  background-color: rgba(20, 18, 16, 0.86);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.75);
+}
+
+@media (min-width: 1024px) {
+  .auth-seasonal-card,
+  .dark .auth-seasonal-card {
+    background-color: var(--surface);
+    border-color: var(--border);
+    box-shadow: var(--card-shadow);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
 /* Subtle seasonal ambient wash for desktop right-side auth canvas */
 .auth-seasonal-panel[data-holiday='christmas'] {
   background-image: radial-gradient(
@@ -713,6 +738,26 @@ body {
   }
 }
 
+@keyframes holiday-petal-drift-full {
+  0% {
+    transform: translate3d(0, -18px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.78;
+  }
+  50% {
+    transform: translate3d(var(--holiday-drift, 32px), 52vh, 0) rotate(145deg);
+  }
+  90% {
+    opacity: 0.64;
+  }
+  100% {
+    transform: translate3d(calc(var(--holiday-drift, 32px) * 1.4), 106vh, 0) rotate(280deg);
+    opacity: 0;
+  }
+}
+
 @keyframes holiday-mote-rise {
   0% {
     transform: translate3d(0, 12px, 0) scale(0.75);
@@ -726,6 +771,27 @@ body {
   }
   100% {
     transform: translate3d(var(--holiday-drift, 12px), -260px, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes holiday-mote-rise-full {
+  0% {
+    transform: translate3d(0, 16px, 0) scale(0.75);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.82;
+  }
+  55% {
+    transform: translate3d(var(--holiday-drift, 14px), -50vh, 0) scale(1);
+    opacity: 0.76;
+  }
+  88% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(calc(var(--holiday-drift, 14px) * -0.5), -96vh, 0) scale(1.15);
     opacity: 0;
   }
 }
@@ -757,9 +823,19 @@ body {
   animation: holiday-petal-drift 12s linear infinite;
 }
 
+.holiday-decoration[data-holiday-variant='auth'] .holiday-petal,
+.holiday-auth-backdrop .holiday-petal {
+  animation-name: holiday-petal-drift-full;
+}
+
 .holiday-mote {
   will-change: transform, opacity;
   animation: holiday-mote-rise 11s ease-in-out infinite;
+}
+
+.holiday-decoration[data-holiday-variant='auth'] .holiday-mote,
+.holiday-auth-backdrop .holiday-mote {
+  animation-name: holiday-mote-rise-full;
 }
 
 .holiday-twinkle {
@@ -852,12 +928,14 @@ body {
   .animate-sheet-in,
   .animate-page-in,
   .luxury-shimmer::after,
-  .holiday-snow-dot,
-  .holiday-decoration[data-holiday-variant='auth'] .holiday-snow-dot,
-  .holiday-auth-backdrop .holiday-snow-dot,
-  .holiday-petal,
-  .holiday-mote,
   .holiday-twinkle {
+    animation: none !important;
+  }
+
+  .holiday-snow-dot,
+  .holiday-petal,
+  .holiday-mote {
+    display: none !important;
     animation: none !important;
   }
 }

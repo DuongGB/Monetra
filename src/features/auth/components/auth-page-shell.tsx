@@ -239,7 +239,7 @@ export function AuthPageShell({
         <div aria-hidden="true" className="min-h-[255px] flex-1 sm:min-h-[280px] lg:hidden" />
 
         {/* Frosted glass card on mobile -> classic card-surface on desktop */}
-        <div className="animate-page-in mx-auto w-full max-w-[432px] rounded-[24px] border border-white/60 bg-white/86 p-5 shadow-[0_24px_64px_-18px_rgba(6,12,32,0.52)] backdrop-blur-xl sm:p-8 dark:border-white/14 dark:bg-[#141210]/82 dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] lg:card-surface lg:rounded-2xl lg:border-[var(--border)] lg:bg-[var(--surface)] lg:backdrop-blur-none">
+        <div className="auth-seasonal-card animate-page-in mx-auto w-full max-w-[432px] rounded-[24px] p-5 sm:p-8 lg:rounded-2xl">
           <div className="flex flex-col items-start">
             <h1 className="font-editorial text-[1.75rem] leading-[1.15] font-medium text-[var(--text)] sm:text-[2rem]">
               {title}

@@ -9,6 +9,12 @@ export interface ChromeBridgeMessage {
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 const ALLOWED_KEYS = new Set(['channel', 'statusBarStyle', 'backgroundColor']);
 
+export function buildSafeAreaCssScript(top: number, bottom: number): string {
+  const safeTop = Math.max(0, Math.round(top));
+  const safeBottom = Math.max(0, Math.round(bottom));
+  return `(function(){var apply=function(){var r=document.documentElement;if(!r)return false;r.style.setProperty('--monetra-safe-top','${safeTop}px');r.style.setProperty('--monetra-safe-bottom','${safeBottom}px');return true;};if(!apply()){document.addEventListener('DOMContentLoaded',apply,{once:true});}})();true;`;
+}
+
 export function parseChromeMessage(
   raw: string,
   currentUrl: string,

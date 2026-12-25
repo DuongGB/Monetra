@@ -54,6 +54,7 @@ function AppContent() {
         <Website
           origin={websiteOrigin}
           colors={colors}
+          backgroundColor={effectiveBackground}
           insets={{ top: insets.top, bottom: insets.bottom }}
           onChromeChange={setChromeOverride}
         />

@@ -1,7 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import { parseChromeMessage } from '../../apps/mobile/src/chrome-bridge';
+import { buildSafeAreaCssScript, parseChromeMessage } from '../../apps/mobile/src/chrome-bridge';
 
 const ORIGIN = 'https://monetra.example.com';
+
+describe('buildSafeAreaCssScript', () => {
+  it('sets CSS variables immediately when documentElement exists', () => {
+    const props: Record<string, string> = {};
+    const mockDoc = {
+      documentElement: {
+        style: {
+          setProperty(key: string, value: string) {
+            props[key] = value;
+          },
+        },
+      },
+      addEventListener() {},
+    };
+    const script = buildSafeAreaCssScript(59.4, 34.2);
+    new Function('document', script)(mockDoc);
+    expect(props).toEqual({
+      '--monetra-safe-top': '59px',
+      '--monetra-safe-bottom': '34px',
+    });
+  });
+
+  it('does not throw when documentElement is null at AtDocumentStart and applies on DOMContentLoaded', () => {
+    const props: Record<string, string> = {};
+    const listeners: Record<string, () => void> = {};
+    const mockDoc: {
+      documentElement: null | { style: { setProperty: (k: string, v: string) => void } };
+      addEventListener: (event: string, cb: () => void) => void;
+    } = {
+      documentElement: null,
+      addEventListener(event, cb) {
+        listeners[event] = cb;
+      },
+    };
+    const script = buildSafeAreaCssScript(47, 20);
+    expect(() => new Function('document', script)(mockDoc)).not.toThrow();
+    expect(listeners.DOMContentLoaded).toBeTypeOf('function');
+
+    mockDoc.documentElement = {
+      style: {
+        setProperty(key, value) {
+          props[key] = value;
+        },
+      },
+    };
+    listeners.DOMContentLoaded!();
+    expect(props).toEqual({
+      '--monetra-safe-top': '47px',
+      '--monetra-safe-bottom': '20px',
+    });
+  });
+});
 
 describe('parseChromeMessage', () => {
   it('accepts valid chrome updates from the trusted origin', () => {

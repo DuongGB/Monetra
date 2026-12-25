@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, BackHandler, Linking, Platform } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { WebView, type WebViewProps } from 'react-native-webview';
-import { parseChromeMessage, type NativeStatusBarStyle } from './chrome-bridge';
+import {
+  buildSafeAreaCssScript,
+  parseChromeMessage,
+  type NativeStatusBarStyle,
+} from './chrome-bridge';
 import { Feedback } from './feedback';
 import type { MobileColors } from './theme';
 import { parseWebUrl } from './website-url';
@@ -13,23 +17,20 @@ function openExternal(url: string) {
   void Linking.openURL(url).catch(() => Alert.alert('Không thể mở liên kết.'));
 }
 
-function buildSafeAreaCssScript(top: number, bottom: number): string {
-  const safeTop = Math.max(0, Math.round(top));
-  const safeBottom = Math.max(0, Math.round(bottom));
-  return `document.documentElement.style.setProperty('--monetra-safe-top','${safeTop}px');document.documentElement.style.setProperty('--monetra-safe-bottom','${safeBottom}px');true;`;
-}
-
 export function Website({
   origin,
   colors,
+  backgroundColor,
   insets = { top: 0, bottom: 0 },
   onChromeChange,
 }: {
   origin: string;
   colors: MobileColors;
+  backgroundColor?: string;
   insets?: { top: number; bottom: number };
   onChromeChange?: (chrome: { statusBarStyle: NativeStatusBarStyle; backgroundColor: string } | null) => void;
 }) {
+  const webViewBackground = backgroundColor ?? colors.background;
   const webView = useRef<WebView<object>>(null);
   const canGoBack = useRef(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -112,7 +113,7 @@ export function Website({
     <WebView<object>
       ref={webView}
       source={{ uri: origin }}
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: webViewBackground }}
       automaticallyAdjustContentInsets={false}
       contentInsetAdjustmentBehavior="never"
       originWhitelist={['*']}

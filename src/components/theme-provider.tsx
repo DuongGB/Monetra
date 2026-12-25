@@ -119,6 +119,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       <Toaster
         theme={theme}
         position="top-center"
+        mobileOffset={{
+          top: 'calc(0.75rem + var(--safe-top))',
+          right: 16,
+          bottom: 'calc(1rem + var(--safe-bottom))',
+          left: 16,
+        }}
         richColors
         closeButton
         toastOptions={{
