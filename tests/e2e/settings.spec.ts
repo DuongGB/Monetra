@@ -17,8 +17,8 @@ test('user profile, personalization preferences, password change, and sign-in fl
   page,
 }) => {
   const email = `e2e-settings-${Date.now()}@example.com`;
-  const initialPassword = 'password123';
-  const newPassword = 'newpassword456';
+  const initialPassword = 'test passphrase 123';
+  const newPassword = 'new test passphrase 456';
 
   const waitForPreferencesSave = () =>
     page.waitForResponse(
@@ -116,7 +116,7 @@ test('user profile, personalization preferences, password change, and sign-in fl
 
   // 10. Navigate back to /settings and change password
   await page.goto('/settings');
-  const currentPasswordField = page.getByLabel('Mật khẩu hiện tại', { exact: true });
+  const currentPasswordField = page.locator('#settings-current-password');
   const newPasswordField = page.getByLabel('Mật khẩu mới', { exact: true });
   const confirmationField = page.getByLabel('Xác nhận mật khẩu mới', { exact: true });
   await expect(currentPasswordField).toHaveAttribute('type', 'password');
@@ -131,7 +131,7 @@ test('user profile, personalization preferences, password change, and sign-in fl
   await expect(confirmationField).toHaveAttribute('type', 'password');
   await page.getByRole('button', { name: 'Ẩn mật khẩu hiện tại', exact: true }).click();
   await expect(currentPasswordField).toHaveAttribute('type', 'password');
-  await page.getByLabel('Mật khẩu hiện tại', { exact: true }).fill(initialPassword);
+  await currentPasswordField.fill(initialPassword);
   await page.getByLabel('Mật khẩu mới', { exact: true }).fill(newPassword);
   await confirmationField.fill('mismatched-password');
   await page.getByRole('button', { name: 'Đổi mật khẩu' }).click();
@@ -191,7 +191,7 @@ deletionTest(
   'account deletion requires confirmation and removes only the signed-in account',
   async ({ page, deletion }) => {
     const { db, email, otherEmail, otherDevice } = deletion;
-    const password = 'password123';
+    const password = 'test passphrase 123';
     await register(page, email, 'Tài khoản thử nghiệm', password);
 
     const [owner] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
@@ -277,13 +277,14 @@ deletionTest(
     await page.goto('/settings');
     const trigger = page.getByRole('button', { name: 'Xóa tài khoản', exact: true });
     const dialog = page.getByRole('alertdialog');
-    const confirmation = dialog.getByRole('textbox');
+    const confirmation = dialog.locator('#settings-delete-account-confirmation');
     const confirm = dialog.getByRole('button', { name: 'Xóa tài khoản', exact: true });
     await trigger.click();
     await expect(confirm).toBeDisabled();
     await confirmation.fill('DELETE');
     await expect(confirm).toBeDisabled();
     await confirmation.fill('delete');
+    await dialog.getByLabel('Mật khẩu hiện tại').fill(password);
     await expect(confirm).toBeEnabled();
     await dialog.getByRole('button', { name: 'Hủy', exact: true }).click();
     await expect(dialog).toBeHidden();
@@ -294,6 +295,7 @@ deletionTest(
     await trigger.click();
     await expect(confirmation).toHaveValue('');
     await confirmation.fill('delete');
+    await dialog.getByLabel('Mật khẩu hiện tại').fill(password);
     await confirm.click();
     await expect(page).toHaveURL('/login');
     await otherDevice.goto('/settings');
@@ -323,13 +325,14 @@ deletionTest(
   'a stale account confirmation preserves both accounts and keeps keyboard focus in the dialog',
   async ({ page, deletion }) => {
     const { db, email, otherEmail, otherDevice } = deletion;
-    await register(page, email, 'Tài khoản ban đầu', 'password123');
-    await register(otherDevice, otherEmail, 'Tài khoản đang đăng nhập', 'password123');
+    await register(page, email, 'Tài khoản ban đầu', 'test passphrase 123');
+    await register(otherDevice, otherEmail, 'Tài khoản đang đăng nhập', 'test passphrase 123');
 
     await page.goto('/settings');
     await page.getByRole('button', { name: 'Xóa tài khoản', exact: true }).click();
     const dialog = page.getByRole('alertdialog');
-    await dialog.getByRole('textbox').fill('delete');
+    await dialog.locator('#settings-delete-account-confirmation').fill('delete');
+    await dialog.getByLabel('Mật khẩu hiện tại').fill('test passphrase 123');
 
     // Changing accounts in another tab replaces the shared session cookie.
     await page.context().addCookies(await otherDevice.context().cookies());
@@ -342,7 +345,7 @@ deletionTest(
 
     try {
       await dialog.getByRole('button', { name: 'Xóa tài khoản', exact: true }).click();
-      await expect(dialog.getByRole('textbox')).toBeDisabled();
+      await expect(dialog.locator('#settings-delete-account-confirmation')).toBeDisabled();
       await page.keyboard.press('Tab');
       await page.keyboard.press('Shift+Tab');
       expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(

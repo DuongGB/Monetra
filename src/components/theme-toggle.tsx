@@ -8,6 +8,7 @@ import { useOptionalUserPreferences } from './user-preferences-provider';
 interface ThemeToggleProps {
   variant?: 'icon' | 'segmented';
   size?: 'sm' | 'md';
+  surface?: 'default' | 'overlay';
 }
 
 const OPTIONS: { value: ThemePreference; label: string }[] = [
@@ -16,7 +17,11 @@ const OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: 'system', label: 'Hệ thống' },
 ];
 
-export function ThemeToggle({ variant = 'icon', size = 'md' }: ThemeToggleProps) {
+export function ThemeToggle({
+  variant = 'icon',
+  size = 'md',
+  surface = 'default',
+}: ThemeToggleProps) {
   const { theme, resolvedTheme, setTheme } = useTheme();
   const prefsCtx = useOptionalUserPreferences();
 
@@ -76,6 +81,10 @@ export function ThemeToggle({ variant = 'icon', size = 'md' }: ThemeToggleProps)
   }
 
   const sizeClass = size === 'sm' ? 'h-10 w-10 sm:h-9 sm:w-9' : 'h-10 w-10 sm:h-9 sm:w-9';
+  const surfaceClass =
+    surface === 'overlay'
+      ? 'border border-white/24 bg-black/24 text-white/95 shadow-sm backdrop-blur-md transition-colors hover:bg-black/38 hover:text-white active:scale-95'
+      : 'btn-luxury-secondary text-[var(--muted)] hover:text-[var(--text)]';
 
   return (
     <button
@@ -85,7 +94,7 @@ export function ThemeToggle({ variant = 'icon', size = 'md' }: ThemeToggleProps)
         resolvedTheme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'
       }
       title={resolvedTheme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}
-      className={`btn-luxury-secondary inline-flex ${sizeClass} shrink-0 touch-manipulation items-center justify-center rounded-xl text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400`}
+      className={`${surfaceClass} inline-flex ${sizeClass} shrink-0 touch-manipulation items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400`}
     >
       {resolvedTheme === 'dark' ? (
         <Sun className="h-[17px] w-[17px]" />

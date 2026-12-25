@@ -8,7 +8,7 @@ for (const profile of [
   test(`verified chat and balance visibility on ${profile.name}`, async ({ page }, testInfo) => {
     await page.setViewportSize(profile.viewport);
     const email = `assistant-${profile.name}-${process.env.MONETRA_ASSISTANT_TEST_RUN_ID ?? Date.now()}@example.com`;
-    await register(page, email, 'Monetra Assistant Test', 'password123');
+    await register(page, email, 'Monetra Assistant Test', 'test passphrase 123');
     if (profile.name === 'mobile') {
       // The server still knows the viewer even if the phone cannot refresh its session.
       await page.route('**/api/auth/get-session*', (route) => route.fulfill({ status: 503 }));

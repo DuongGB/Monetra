@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer';
 
-export type DeliveryResult = 'accepted' | 'rejected' | 'unknown';
+export type DeliveryResult = 'accepted' | 'rejected' | 'temporary' | 'unknown';
 
 export async function sendGmail(message: {
   to: string;
@@ -32,8 +32,10 @@ export async function sendGmail(message: {
   } catch (error) {
     const smtpError = error as { code?: string; responseCode?: number } | null | undefined;
     const code = smtpError?.code;
-    if (smtpError?.responseCode && smtpError.responseCode >= 400) return 'rejected';
-    if (code === 'EAUTH' || code === 'ENOAUTH' || code === 'EDNS' || code === 'EENVELOPE') {
+    if (smtpError?.responseCode && smtpError.responseCode >= 500) return 'rejected';
+    if (smtpError?.responseCode && smtpError.responseCode >= 400) return 'temporary';
+    if (code === 'EDNS') return 'temporary';
+    if (code === 'EAUTH' || code === 'ENOAUTH' || code === 'EENVELOPE') {
       return 'rejected';
     }
     return 'unknown';

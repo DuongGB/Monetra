@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, BackHandler, Linking, Platform } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { WebView, type WebViewProps } from 'react-native-webview';
+import {
+  buildSafeAreaCssScript,
+  parseChromeMessage,
+  type NativeChromeState,
+} from './chrome-bridge';
 import { Feedback } from './feedback';
 import type { MobileColors } from './theme';
 import { parseWebUrl } from './website-url';
@@ -12,14 +17,27 @@ function openExternal(url: string) {
   void Linking.openURL(url).catch(() => Alert.alert('Không thể mở liên kết.'));
 }
 
-export function Website({ origin, colors }: { origin: string; colors: MobileColors }) {
+export function Website({
+  origin,
+  colors,
+  backgroundColor,
+  insets = { top: 0, bottom: 0 },
+  onChromeChange,
+}: {
+  origin: string;
+  colors: MobileColors;
+  backgroundColor?: string;
+  insets?: { top: number; bottom: number };
+  onChromeChange?: (chrome: NativeChromeState | null) => void;
+}) {
+  const webViewBackground = backgroundColor ?? colors.background;
   const webView = useRef<WebView<object>>(null);
   const canGoBack = useRef(false);
   const [unavailable, setUnavailable] = useState(false);
   const currentUrl = useRef(origin);
   const ready = useRef(false);
   const accountReady = useRef(false);
-  const nonce = useRef(randomUUID());
+  const [nonce] = useState(() => randomUUID());
   const pendingTarget = useRef(new PendingNotificationTarget());
 
   const openPendingTarget = () => {
@@ -36,6 +54,11 @@ export function Website({ origin, colors }: { origin: string; colors: MobileColo
     // The deployment origin is fixed for this shell's lifetime.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [origin]);
+
+  useEffect(() => {
+    if (!ready.current) return;
+    webView.current?.injectJavaScript(buildSafeAreaCssScript(insets.top, insets.bottom));
+  }, [insets.top, insets.bottom]);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -69,7 +92,10 @@ export function Website({ origin, colors }: { origin: string; colors: MobileColo
   };
 
   function showConnectionError() {
+    ready.current = false;
+    accountReady.current = false;
     canGoBack.current = false;
+    onChromeChange?.(null);
     setUnavailable(true);
   }
 
@@ -83,11 +109,13 @@ export function Website({ origin, colors }: { origin: string; colors: MobileColo
     );
   }
 
+  const safeAreaInit = buildSafeAreaCssScript(insets.top, insets.bottom);
+
   return (
     <WebView<object>
       ref={webView}
       source={{ uri: origin }}
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: webViewBackground }}
       automaticallyAdjustContentInsets={false}
       contentInsetAdjustmentBehavior="never"
       originWhitelist={['*']}
@@ -95,19 +123,32 @@ export function Website({ origin, colors }: { origin: string; colors: MobileColo
       thirdPartyCookiesEnabled={false}
       onShouldStartLoadWithRequest={shouldStartLoad}
       onOpenWindow={openWindow}
-      injectedJavaScriptBeforeContentLoaded={`if (window.top === window && window.location.origin === ${JSON.stringify(origin)}) Object.defineProperty(window, '__monetraNotificationNonce', { value: ${JSON.stringify(nonce.current)}, configurable: true }); true;`}
+      injectedJavaScriptBeforeContentLoaded={`if (window.top === window && window.location.origin === ${JSON.stringify(origin)}) { Object.defineProperty(window, '__monetraNotificationNonce', { value: ${JSON.stringify(nonce)}, configurable: true }); ${safeAreaInit} } true;`}
       injectedJavaScriptBeforeContentLoadedForMainFrameOnly
-      onLoadStart={() => { ready.current = false; accountReady.current = false; }}
+      onLoadStart={() => {
+        ready.current = false;
+        accountReady.current = false;
+        onChromeChange?.(null);
+      }}
       onLoadEnd={() => {
         if (parseWebUrl(currentUrl.current)?.origin !== origin) return;
         ready.current = true;
-        webView.current?.injectJavaScript(`if (window.top === window && window.location.origin === ${JSON.stringify(origin)}) { if (!window.__monetraNotificationNonce) Object.defineProperty(window, '__monetraNotificationNonce', { value: ${JSON.stringify(nonce.current)}, configurable: true }); window.dispatchEvent(new Event('monetra-native-ready')); } true;`);
+        webView.current?.injectJavaScript(`if (window.top === window && window.location.origin === ${JSON.stringify(origin)}) { if (!window.__monetraNotificationNonce) Object.defineProperty(window, '__monetraNotificationNonce', { value: ${JSON.stringify(nonce)}, configurable: true }); ${safeAreaInit} window.dispatchEvent(new Event('monetra-native-ready')); } true;`);
         openPendingTarget();
       }}
       onMessage={async ({ nativeEvent }) => {
-        const message = parseNotificationRequest(nativeEvent.data, nativeEvent.url, origin, nonce.current);
+        const chrome = parseChromeMessage(nativeEvent.data, nativeEvent.url, origin, nonce);
+        if (chrome) {
+          if (parseWebUrl(currentUrl.current)?.origin !== origin) return;
+          onChromeChange?.({
+            statusBarStyle: chrome.statusBarStyle,
+            backgroundColor: chrome.backgroundColor,
+          });
+          return;
+        }
+        const message = parseNotificationRequest(nativeEvent.data, nativeEvent.url, origin, nonce);
         if (!message || parseWebUrl(currentUrl.current)?.origin !== origin) return;
-        const response = await handleNotificationBridgeMessage(nativeEvent.data, nativeEvent.url, origin, nonce.current);
+        const response = await handleNotificationBridgeMessage(nativeEvent.data, nativeEvent.url, origin, nonce);
         if (!response || parseWebUrl(currentUrl.current)?.origin !== origin) return;
         if (message.action === 'disable') pendingTarget.current.clear();
         if (message.action === 'account-ready') { accountReady.current = true; openPendingTarget(); }
@@ -116,7 +157,12 @@ export function Website({ origin, colors }: { origin: string; colors: MobileColo
       onNavigationStateChange={(state) => {
         const destination = parseWebUrl(state.url);
         currentUrl.current = state.url;
-        if (destination?.pathname === '/login') accountReady.current = false;
+        if (!destination || destination.origin !== origin) {
+          onChromeChange?.(null);
+        }
+        if (destination && ['/login', '/two-factor', '/verify-email'].includes(destination.pathname)) {
+          accountReady.current = false;
+        }
         if (Platform.OS === 'android' && destination && destination.origin !== origin) {
           webView.current?.stopLoading();
           showConnectionError();

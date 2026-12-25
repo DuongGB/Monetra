@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetTestDb } from '../helpers/db';
 import { closeDb, db } from '@/db';
 import { account, user, verification } from '@/db/schema';
 import { auth } from '@/lib/auth';
@@ -52,6 +53,7 @@ async function receiveResetLink() {
 }
 
 describe('forgot password', () => {
+  beforeEach(resetTestDb);
   afterEach(async () => {
     vi.unstubAllEnvs();
     await db.delete(verification).where(eq(verification.value, userId));
@@ -117,7 +119,8 @@ describe('forgot password', () => {
       authRequest('reset-password', { token, newPassword }),
       authRequest('reset-password', { token, newPassword }),
     ]);
-    expect(attempts.map(({ status }) => status).sort()).toEqual([200, 400]);
+    const errorCodes = await Promise.all(attempts.map(async response => (await response.clone().json()).code));
+    expect(attempts.map(({ status }) => status).sort(), JSON.stringify(errorCodes)).toEqual([200, 400]);
     expect(await (await authRequest('get-session', undefined, cookie)).json()).toBeNull();
     expect((await authRequest('sign-in/email', { email, password: oldPassword })).status).toBe(401);
     expect((await authRequest('sign-in/email', { email, password: newPassword })).status).toBe(200);

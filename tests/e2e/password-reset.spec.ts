@@ -24,18 +24,18 @@ test('accepts matching passwords from the reset link and returns to login', asyn
   await page.route('**/api/auth/reset-password', async (route) => {
     expect(route.request().postDataJSON()).toEqual({
       token: 'example-token',
-      newPassword: 'password-123',
+      newPassword: 'test passphrase 123',
     });
     await route.fulfill({ json: { status: true } });
   });
   await page.goto('/reset-password#token=example-token');
-  await page.getByLabel('Mật khẩu mới', { exact: true }).fill('password-123');
+  await page.getByLabel('Mật khẩu mới', { exact: true }).fill('test passphrase 123');
   await page.getByLabel('Xác nhận mật khẩu mới').fill('different-password');
   await page.getByRole('button', { name: 'Đặt lại mật khẩu' }).click();
   await expect(
     page.getByRole('alert').filter({ hasText: 'Mật khẩu xác nhận không khớp.' }),
   ).toBeVisible();
-  await page.getByLabel('Xác nhận mật khẩu mới').fill('password-123');
+  await page.getByLabel('Xác nhận mật khẩu mới').fill('test passphrase 123');
   await page.getByRole('button', { name: 'Đặt lại mật khẩu' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByText('Đã đặt lại mật khẩu. Vui lòng đăng nhập.')).toBeVisible();
@@ -46,8 +46,8 @@ test('offers to replace a rejected reset link', async ({ page }) => {
     route.fulfill({ status: 400, json: { code: 'INVALID_TOKEN' } }),
   );
   await page.goto('/reset-password#token=expired-token');
-  await page.getByLabel('Mật khẩu mới', { exact: true }).fill('password-123');
-  await page.getByLabel('Xác nhận mật khẩu mới').fill('password-123');
+  await page.getByLabel('Mật khẩu mới', { exact: true }).fill('test passphrase 123');
+  await page.getByLabel('Xác nhận mật khẩu mới').fill('test passphrase 123');
   await page.getByRole('button', { name: 'Đặt lại mật khẩu' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'đã hết hạn' })).toBeVisible();
   await page.getByRole('link', { name: 'Yêu cầu liên kết mới' }).click();

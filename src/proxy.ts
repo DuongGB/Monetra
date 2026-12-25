@@ -1,12 +1,12 @@
 import { getSessionCookie } from 'better-auth/cookies';
 import { type NextRequest, NextResponse } from 'next/server';
 
-const AUTH_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password'];
+const AUTH_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/two-factor'];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // These handlers verify the session and return JSON errors to their clients.
-  if (pathname === '/api/assistant' || pathname.startsWith('/api/mobile/v1/') || pathname.startsWith('/api/notifications/') || pathname === '/api/cron/daily-summary' || pathname === '/monetra-push-sw.js') {
+  if (pathname === '/api/assistant' || pathname.startsWith('/api/mobile/v1/') || pathname.startsWith('/api/notifications/') || pathname === '/api/cron/daily-summary' || pathname === '/api/cron/auth-email' || pathname === '/monetra-push-sw.js') {
     return NextResponse.next();
   }
 

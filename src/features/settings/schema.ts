@@ -1,10 +1,15 @@
 import { z } from 'zod';
+import { MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, MAX_PASSWORD_INPUT_LENGTH, passwordCharacterCount } from '@/lib/password-policy';
 
 export const ACCOUNT_DELETION_CONFIRMATION = 'delete';
 
-export const deleteAccountSchema = z.object({
+export const deleteAccountConfirmationSchema = z.object({
   accountId: z.string().min(1),
   confirmation: z.literal(ACCOUNT_DELETION_CONFIRMATION),
+});
+export const deleteAccountSchema = deleteAccountConfirmationSchema.extend({
+  password: z.string().min(1).max(MAX_PASSWORD_INPUT_LENGTH),
+  factor: z.object({ kind: z.enum(['totp', 'recovery']), code: z.string().min(1).max(64) }).optional(),
 });
 
 export const THEME_PREFERENCES = ['light', 'dark', 'system'] as const;
@@ -54,12 +59,13 @@ export const changePasswordSchema = z
     currentPassword: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại.'),
     newPassword: z
       .string()
-      .min(8, 'Mật khẩu mới phải có ít nhất 8 ký tự.')
-      .max(128, 'Mật khẩu mới tối đa 128 ký tự.'),
+      .max(MAX_PASSWORD_INPUT_LENGTH)
+      .refine(value => passwordCharacterCount(value) >= MIN_PASSWORD_LENGTH, `Mật khẩu mới phải có ít nhất ${MIN_PASSWORD_LENGTH} ký tự.`)
+      .refine(value => passwordCharacterCount(value) <= MAX_PASSWORD_LENGTH, `Mật khẩu mới tối đa ${MAX_PASSWORD_LENGTH} ký tự.`),
     confirmPassword: z.string().min(1, 'Vui lòng xác nhận mật khẩu mới.'),
     revokeOtherSessions: z.boolean().default(true),
   })
-  .refine((data) => data.newPassword !== data.currentPassword, {
+  .refine((data) => data.newPassword.normalize('NFKC') !== data.currentPassword.normalize('NFKC'), {
     message: 'Mật khẩu mới phải khác mật khẩu hiện tại.',
     path: ['newPassword'],
   })

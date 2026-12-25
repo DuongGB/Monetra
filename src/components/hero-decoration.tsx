@@ -1,27 +1,20 @@
-import {
-  Candy,
-  Flower2,
-  Ghost,
-  Gift,
-  Mail,
-  MoonStar,
-  Snowflake,
-  Sparkle,
-  Star,
-  TreePine,
-  type LucideIcon,
-} from 'lucide-react';
+import Image from 'next/image';
+import { HolidayParticles } from '@/components/holiday-particles';
 import { getHolidaySeason, type HolidaySeason } from '@/lib/holiday-season';
+import { HOLIDAY_THEMES } from '@/lib/holiday-theme';
 
-const HOLIDAY_MOTIFS: Record<HolidaySeason, readonly [LucideIcon, LucideIcon, LucideIcon]> = {
-  tet: [Flower2, Mail, Flower2],
-  'mid-autumn': [Star, MoonStar, Sparkle],
-  halloween: [Ghost, Candy, MoonStar],
-  christmas: [TreePine, Gift, Snowflake],
-};
+export type HeroDecorationVariant = 'hero' | 'banner' | 'auth';
 
-export function HeroDecoration() {
-  const season = getHolidaySeason();
+interface HeroDecorationProps {
+  season?: HolidaySeason | null;
+  variant?: HeroDecorationVariant;
+}
+
+export function HeroDecoration({
+  season: seasonOverride,
+  variant = 'hero',
+}: HeroDecorationProps = {}) {
+  const season = seasonOverride !== undefined ? seasonOverride : getHolidaySeason();
 
   if (!season) {
     return (
@@ -29,22 +22,54 @@ export function HeroDecoration() {
     );
   }
 
-  const [MainMotif, LowerMotif, UpperMotif] = HOLIDAY_MOTIFS[season];
+  const theme = HOLIDAY_THEMES[season];
+  const src = variant === 'auth' ? theme.authImage : theme.heroImage;
+  const isBanner = variant === 'banner';
+  const imagePositionClass =
+    variant === 'auth'
+      ? 'object-cover object-[50%_18%]'
+      : isBanner
+        ? 'object-cover object-[80%_46%]'
+        : 'object-cover object-right';
 
   return (
     <div
       aria-hidden="true"
-      className="holiday-decoration pointer-events-none absolute inset-0"
+      className="holiday-decoration pointer-events-none absolute inset-0 overflow-hidden"
       data-holiday={season}
+      data-holiday-variant={variant}
     >
-      <div className="holiday-decoration-art">
-        <span className="holiday-decoration-medallion">
-          <MainMotif strokeWidth={1.15} />
-        </span>
-        <LowerMotif className="holiday-decoration-lower" strokeWidth={1.2} />
-        <UpperMotif className="holiday-decoration-upper" strokeWidth={1.2} />
-        <Sparkle className="holiday-decoration-sparkle" strokeWidth={1.2} />
-      </div>
+      {isBanner ? (
+        <div className="holiday-banner-art absolute inset-y-0 right-0 w-[min(100%,340px)] sm:w-[min(65%,440px)]">
+          <Image
+            src={src}
+            alt=""
+            fill
+            loading="eager"
+            fetchPriority="high"
+            unoptimized
+            sizes="(min-width: 640px) 440px, 340px"
+            className={`holiday-scene-img ${imagePositionClass} select-none`}
+          />
+        </div>
+      ) : (
+        <Image
+          src={src}
+          alt=""
+          fill
+          loading="eager"
+          fetchPriority="high"
+          unoptimized
+          sizes={
+            variant === 'auth'
+              ? '(min-width: 1024px) 50vw, 100vw'
+              : '(min-width: 1024px) 60vw, 100vw'
+          }
+          className={`holiday-scene-img ${imagePositionClass} select-none`}
+        />
+      )}
+      <div className={`holiday-scrim holiday-scrim-${variant}`} />
+      <HolidayParticles season={season} density={variant === 'auth' ? 'full' : 'compact'} />
     </div>
   );
 }

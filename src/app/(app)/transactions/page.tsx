@@ -2,8 +2,9 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { listCategories } from '@/features/categories/service';
 import { TransactionsView } from '@/features/transactions/components/transactions-view';
-import { transactionTypeSchema, type TransactionType } from '@/features/transactions/schema';
-import { listTransactions } from '@/features/transactions/service';
+import { normalizeSearchQuery, parseAmountSearchParam } from '@/features/transactions/filters';
+import { transactionTypeSchema, type TransactionFilters } from '@/features/transactions/schema';
+import { getLastUsedCategoryIds, listTransactions } from '@/features/transactions/service';
 import { listWalletOptions } from '@/features/wallets/service';
 import { parseMonthRange } from '@/lib/date';
 import { getSessionUserId } from '@/lib/session';
@@ -14,6 +15,9 @@ interface PageProps {
     walletId?: string | string[];
     categoryId?: string | string[];
     type?: string | string[];
+    q?: string | string[];
+    minAmount?: string | string[];
+    maxAmount?: string | string[];
   }>;
 }
 
@@ -32,6 +36,9 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
   const rawWalletId = firstParam(sp.walletId);
   const rawCategoryId = firstParam(sp.categoryId);
   const rawType = firstParam(sp.type);
+  const q = normalizeSearchQuery(firstParam(sp.q));
+  const minAmount = parseAmountSearchParam(firstParam(sp.minAmount));
+  const maxAmount = parseAmountSearchParam(firstParam(sp.maxAmount));
 
   const monthRange = parseMonthRange(rawMonth);
   const month = monthRange?.month;
@@ -42,38 +49,40 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
   const parsedCategoryId = uuidSchema.safeParse(rawCategoryId);
   const parsedType = transactionTypeSchema.safeParse(rawType);
 
-  const filters: {
-    month?: string;
-    walletId?: string;
-    categoryId?: string;
-    type?: TransactionType;
-  } = {
+  const filters: TransactionFilters = {
     month,
     walletId: parsedWalletId.success ? parsedWalletId.data : undefined,
     categoryId: parsedCategoryId.success ? parsedCategoryId.data : undefined,
     type: parsedType.success ? parsedType.data : undefined,
+    q,
+    minAmount,
+    maxAmount,
   };
 
-  const [result, wallets, categories] = await Promise.all([
+  const [result, wallets, categories, lastUsedCategoryIds] = await Promise.all([
     listTransactions(userId, {
       start,
       end,
       walletId: filters.walletId,
       categoryId: filters.categoryId,
       type: filters.type,
+      q: filters.q,
+      minAmount: filters.minAmount,
+      maxAmount: filters.maxAmount,
       limit: 50,
     }),
     listWalletOptions(userId, true),
     listCategories(userId, { includeArchived: true }),
+    getLastUsedCategoryIds(userId),
   ]);
 
   return (
     <TransactionsView
-      key={JSON.stringify(filters)}
       initialItems={result.items}
       initialCursor={result.nextCursor}
       wallets={wallets}
       categories={categories}
+      lastUsedCategoryIds={lastUsedCategoryIds}
       filters={filters}
     />
   );

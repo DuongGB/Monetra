@@ -8,6 +8,10 @@ export async function reserveRequestQuota(
   windowMs: number,
 ): Promise<number | null> {
   const { db } = await import('@/db');
+  if (key.startsWith('auth:')) await db.execute(sql`delete from ${rateLimit} where id in (
+    select id from ${rateLimit} where key like 'auth:%' and last_request < floor(extract(epoch from statement_timestamp()) * 1000)::bigint - 86400000
+    limit 100 for update skip locked
+  )`);
   const requestTime = sql`floor(extract(epoch from statement_timestamp()) * 1000)::bigint`;
   const expired = sql`${rateLimit.lastRequest} <= excluded.last_request - ${windowMs}`;
 

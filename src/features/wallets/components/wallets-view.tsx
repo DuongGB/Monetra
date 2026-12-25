@@ -19,6 +19,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { BalanceAmount, PrivacyToggleButton } from '@/components/balance-amount';
 import { EmptyState } from '@/components/empty-state';
+import { HeroDecoration } from '@/components/hero-decoration';
 import { AlertDialog } from '@/components/ui/alert-dialog';
 import { Dialog } from '@/components/ui/dialog';
 import {
@@ -30,6 +31,7 @@ import {
 } from '@/features/wallets/actions';
 import type { WalletDto, WalletType } from '@/features/wallets/schema';
 import { formatDateVi } from '@/lib/date';
+import type { HolidaySeason } from '@/lib/holiday-season';
 
 const WALLET_TYPE_LABELS: Record<WalletType, string> = {
   cash: 'Tiền mặt',
@@ -76,7 +78,13 @@ const INPUT_CLASS =
 
 type ConfirmState = { mode: 'archive' | 'delete'; wallet: WalletDto } | null;
 
-export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
+export function WalletsView({
+  wallets,
+  holidaySeason = null,
+}: {
+  wallets: WalletDto[];
+  holidaySeason?: HolidaySeason | null;
+}) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<WalletDto | null>(null);
   const [name, setName] = useState('');
@@ -234,8 +242,11 @@ export function WalletsView({ wallets }: { wallets: WalletDto[] }) {
       </header>
 
       {activeWallets.length > 0 && (
-        <section className="hero-wealth-surface relative overflow-hidden rounded-2xl border border-white/15 px-5 py-5 text-white sm:px-7 sm:py-6">
-          <div aria-hidden="true" className="hero-grid-overlay pointer-events-none absolute inset-0" />
+        <section
+          data-holiday={holidaySeason ?? undefined}
+          className="hero-wealth-surface relative overflow-hidden rounded-2xl border border-white/15 px-5 py-5 text-white sm:px-7 sm:py-6"
+        >
+          <HeroDecoration season={holidaySeason} variant="banner" />
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-medium text-white/90 ring-1 ring-white/15">

@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, gte, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db, type Db } from '@/db';
 import { categories, mobileTransactionCreates, transactions, wallets } from '@/db/schema';
 import { AppError } from '@/lib/result';
-import type { ListTransactionsResult, TransactionType } from './schema';
+import { escapeLikePattern } from './filters';
+import type { LastUsedCategoryIds, ListTransactionsResult, TransactionType } from './schema';
 
 const toWallets = alias(wallets, 'to_wallets');
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -61,6 +62,9 @@ export async function listTransactionRows(
     walletId?: string;
     categoryId?: string;
     type?: TransactionType;
+    q?: string;
+    minAmount?: number;
+    maxAmount?: number;
     cursor?: string;
     limit: number;
   },
@@ -75,6 +79,12 @@ export async function listTransactionRows(
   }
   if (filters.categoryId) conditions.push(eq(transactions.categoryId, filters.categoryId));
   if (filters.type) conditions.push(eq(transactions.type, filters.type));
+  if (filters.q) {
+    const pattern = `%${escapeLikePattern(filters.q)}%`;
+    conditions.push(sql`unaccent(${transactions.note}) ILIKE unaccent(${pattern}) ESCAPE '\\'`);
+  }
+  if (filters.minAmount !== undefined) conditions.push(gte(transactions.amount, filters.minAmount));
+  if (filters.maxAmount !== undefined) conditions.push(lte(transactions.amount, filters.maxAmount));
 
   if (filters.cursor) {
     const parsed = decodeCursor(filters.cursor);
@@ -142,6 +152,36 @@ export async function findLastUsedWalletId(userId: string): Promise<string | nul
     .orderBy(desc(transactions.createdAt))
     .limit(1);
   return row?.walletId ?? null;
+}
+
+async function findLastUsedCategoryIdForKind(
+  userId: string,
+  kind: 'expense' | 'income',
+): Promise<string | null> {
+  const [row] = await db
+    .select({ categoryId: transactions.categoryId })
+    .from(transactions)
+    .innerJoin(categories, eq(transactions.categoryId, categories.id))
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        eq(transactions.type, kind),
+        eq(categories.userId, userId),
+        eq(categories.kind, kind),
+        isNull(categories.archivedAt),
+      ),
+    )
+    .orderBy(desc(transactions.createdAt), desc(transactions.id))
+    .limit(1);
+  return row?.categoryId ?? null;
+}
+
+export async function findLastUsedCategoryIds(userId: string): Promise<LastUsedCategoryIds> {
+  const [expense, income] = await Promise.all([
+    findLastUsedCategoryIdForKind(userId, 'expense'),
+    findLastUsedCategoryIdForKind(userId, 'income'),
+  ]);
+  return { expense, income };
 }
 
 export async function insertTransaction(

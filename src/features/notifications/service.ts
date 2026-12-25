@@ -1,6 +1,7 @@
-import type { NotificationSettings } from './contract';
+import type { NotificationInboxResponse, NotificationSettings } from './contract';
+import * as inboxRepo from './inbox-repository';
 import * as repo from './repository';
-import { reconcileRegistrationSchema, registrationIdSchema, registrationSchema } from './schema';
+import { markInboxReadSchema, reconcileRegistrationSchema, registrationIdSchema, registrationSchema, notificationSettingsSchema } from './schema';
 import { AppError } from '@/lib/result';
 import { db } from '@/db';
 import { notificationRegistrations } from '@/db/schema';
@@ -9,7 +10,8 @@ import { sendWebPush } from './providers/web-push';
 import { sendExpoPush } from './providers/expo';
 
 export async function registerDevice(userId: string, input: unknown) {
-  return repo.upsertRegistration(userId, registrationSchema.parse(input));
+  const parsed = registrationSchema.parse(input);
+  return repo.upsertRegistration(userId, parsed);
 }
 export async function disableDevice(userId: string, id: string): Promise<void> {
   if (!await repo.deactivateRegistration(userId, registrationIdSchema.parse(id))) throw new AppError('NOT_FOUND', 'Thiết bị không tồn tại.');
@@ -18,7 +20,11 @@ export async function getRegistration(userId: string, id: string) {
   return repo.findRegistration(userId, registrationIdSchema.parse(id));
 }
 export async function getNotificationSettings(userId: string): Promise<NotificationSettings> {
-  return { hideAmounts: await repo.readHideAmounts(userId), webPushPublicKey: process.env.WEB_PUSH_PUBLIC_KEY || null, nativeAvailable: true };
+  return { ...await repo.readNotificationPreferences(userId), webPushPublicKey: process.env.WEB_PUSH_PUBLIC_KEY || null, nativeAvailable: true };
+}
+export async function updateNotificationSettings(userId: string, input: unknown, now = new Date()) {
+  await repo.writeNotificationPreferences(userId, notificationSettingsSchema.parse(input), now);
+  return getNotificationSettings(userId);
 }
 export const setHideAmounts = repo.writeHideAmounts;
 export const reserveTestSend = repo.reserveTest;
@@ -27,6 +33,12 @@ export async function reconcileDevice(userId: string, raw: unknown) {
   return repo.reconcileRegistration(userId, input.registrationId, input.revision, input.subscription);
 }
 
+export async function getNotificationInbox(userId: string): Promise<NotificationInboxResponse> {
+  return inboxRepo.listInAppNotifications(userId);
+}
+export async function markNotificationInboxRead(userId: string, raw: unknown): Promise<{ unreadCount: number }> {
+  return inboxRepo.markInAppNotificationsRead(userId, markInboxReadSchema.parse(raw));
+}
 export async function sendTestNotification(userId: string, registrationId: string, now = new Date()): Promise<void> {
   registrationIdSchema.parse(registrationId);
   if (!await reserveTestSend(userId, registrationId, now)) throw new AppError('CONFLICT', 'Vui lòng đợi một phút trước khi thử lại.');

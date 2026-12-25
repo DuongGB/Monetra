@@ -9,7 +9,12 @@ import type { CategoryDto } from '@/features/categories/schema';
 import type { DefaultTransactionType } from '@/features/settings/schema';
 import { createTransactionAction, updateTransactionAction } from '@/features/transactions/actions';
 import { TransactionQuickNotes } from '@/features/transactions/components/transaction-quick-notes';
-import type { TransactionDto, TransactionType } from '@/features/transactions/schema';
+import { resolveDefaultCategoryId } from '@/features/transactions/defaults';
+import type {
+  LastUsedCategoryIds,
+  TransactionDto,
+  TransactionType,
+} from '@/features/transactions/schema';
 import type { WalletOptionDto } from '@/features/wallets/schema';
 import { formatVnd, parseVndInput } from '@/lib/money';
 
@@ -20,6 +25,7 @@ interface TransactionFormSheetProps {
   wallets: WalletOptionDto[];
   categories: CategoryDto[];
   defaultWalletId: string | null;
+  defaultCategoryIds?: LastUsedCategoryIds;
   defaultTransactionType?: DefaultTransactionType;
   editing?: TransactionDto | null;
 }
@@ -59,6 +65,7 @@ function TransactionFormBody({
   wallets,
   categories,
   defaultWalletId,
+  defaultCategoryIds,
   defaultTransactionType,
   editing,
 }: TransactionFormSheetProps) {
@@ -70,8 +77,12 @@ function TransactionFormBody({
   const initialToWalletId =
     editing?.toWalletId ?? wallets.find((w) => w.id !== initialWalletId)?.id ?? '';
   const initialType: TransactionType = editing?.type ?? defaultTransactionType ?? 'expense';
-  const initialCategoryId =
-    editing?.categoryId ?? categories.find((c) => c.kind === initialType)?.id ?? '';
+  const initialCategoryId = resolveDefaultCategoryId({
+    categories,
+    type: initialType,
+    defaultCategoryIds,
+    editing,
+  });
 
   const [type, setType] = useState<TransactionType>(initialType);
   const [amountRaw, setAmountRaw] = useState(() => (editing ? String(editing.amount) : ''));
@@ -87,7 +98,7 @@ function TransactionFormBody({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
-  const filteredCategories = categories.filter((c) => c.kind === type);
+  const filteredCategories = categories.filter((c) => c.kind === type && !c.archivedAt);
 
   const archivedWalletOption =
     editing && !wallets.some((w) => w.id === editing.walletId)
@@ -112,7 +123,12 @@ function TransactionFormBody({
 
   const effectiveCategoryId =
     type !== 'transfer' && !isValidCategory
-      ? (archivedCategoryOption?.id ?? filteredCategories[0]?.id ?? '')
+      ? resolveDefaultCategoryId({
+          categories,
+          type,
+          defaultCategoryIds,
+          editing,
+        })
       : categoryId;
 
   const selectedActiveCategory =
@@ -129,17 +145,20 @@ function TransactionFormBody({
   function handleTypeChange(nextType: TransactionType) {
     setType(nextType);
     if (nextType !== 'transfer') {
-      const nextCategories = categories.filter((c) => c.kind === nextType);
+      const nextCategories = categories.filter((c) => c.kind === nextType && !c.archivedAt);
       const isArchivedOriginal =
         Boolean(editing?.categoryId) &&
         nextType === editing?.type &&
         categoryId === editing?.categoryId;
       if (!nextCategories.some((c) => c.id === categoryId) && !isArchivedOriginal) {
-        if (editing?.categoryId && nextType === editing.type) {
-          setCategoryId(editing.categoryId);
-        } else {
-          setCategoryId(nextCategories[0]?.id ?? '');
-        }
+        setCategoryId(
+          resolveDefaultCategoryId({
+            categories,
+            type: nextType,
+            defaultCategoryIds,
+            editing,
+          }),
+        );
       }
     }
   }

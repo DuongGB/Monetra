@@ -71,6 +71,48 @@
       "when": 1796896157175,
       "tag": "0009_rare_baron_zemo",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796955172468,
+      "tag": "0010_user_notification_time",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796964805368,
+      "tag": "0011_bent_thunderbolt_ross",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796965198044,
+      "tag": "0012_majestic_earthquake",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796967734977,
+      "tag": "0013_closed_maverick",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798015600000,
+      "tag": "0014_enable_unaccent",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798164348834,
+      "tag": "0015_in_app_notifications",
+      "breakpoints": true
     }
   ]
 }

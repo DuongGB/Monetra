@@ -11,41 +11,41 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state';
 import { AlertDialog } from '@/components/ui/alert-dialog';
-import { MonthInputVi } from '@/components/ui/date-input-vi';
 import type { CategoryDto } from '@/features/categories/schema';
 import { deleteTransactionAction, loadMoreTransactionsAction } from '@/features/transactions/actions';
-import type { TransactionDto, TransactionType } from '@/features/transactions/schema';
+import { EMPTY_LAST_USED_CATEGORY_IDS } from '@/features/transactions/defaults';
+import type {
+  LastUsedCategoryIds,
+  TransactionDto,
+  TransactionFilters,
+} from '@/features/transactions/schema';
 import type { WalletOptionDto } from '@/features/wallets/schema';
 import { formatDateVi, formatTimeVi, parseMonthRange } from '@/lib/date';
 import { formatVnd } from '@/lib/money';
 import { TransactionDetailDialog } from './transaction-detail-dialog';
+import { TransactionFilterBar } from './transaction-filter-bar';
 import { TransactionFormSheet } from './transaction-form-sheet';
+import { useTransactionFilters } from './use-transaction-filters';
 
 interface TransactionsViewProps {
   initialItems: TransactionDto[];
   initialCursor: string | null;
   wallets: WalletOptionDto[];
   categories: CategoryDto[];
-  filters: {
-    month?: string;
-    walletId?: string;
-    categoryId?: string;
-    type?: TransactionType;
-  };
+  lastUsedCategoryIds?: LastUsedCategoryIds;
+  filters: TransactionFilters;
 }
-
-const FILTER_CONTROL_CLASS =
-  'input-luxury min-h-11 w-full rounded-xl px-3.5 py-2 text-base sm:min-h-10 sm:text-sm';
 
 export function TransactionsView({
   initialItems,
   initialCursor,
   wallets,
   categories,
+  lastUsedCategoryIds = EMPTY_LAST_USED_CATEGORY_IDS,
   filters,
 }: TransactionsViewProps) {
   const router = useRouter();
@@ -58,13 +58,38 @@ export function TransactionsView({
   const [deletingTx, setDeletingTx] = useState<TransactionDto | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const loadMoreEpochRef = useRef(0);
+
+  const {
+    hasFilters,
+    searchInput,
+    minInput,
+    maxInput,
+    amountError,
+    minInvalid,
+    maxInvalid,
+    setFocusedField,
+    updateFilter,
+    handleSearchChange,
+    commitSearch,
+    clearSearch,
+    handleMinChange,
+    handleMaxChange,
+    commitAmountRange,
+    clearAllFilters,
+  } = useTransactionFilters(filters);
+
+  useEffect(() => {
+    loadMoreEpochRef.current += 1;
+  }, [initialItems]);
+
   if (initialItems !== prevInitialItems) {
     setPrevInitialItems(initialItems);
     setItems(initialItems);
     setCursor(initialCursor);
+    setLoadingMore(false);
   }
 
-  const hasFilters = Boolean(filters.month || filters.walletId || filters.categoryId || filters.type);
   const { activeWallets, archivedWallets } = useMemo(
     () => ({
       activeWallets: wallets.filter((w) => !w.archivedAt),
@@ -86,19 +111,9 @@ export function TransactionsView({
     ? archivedCategories.find((c) => c.id === filters.categoryId) ?? null
     : null;
 
-  function updateFilter(key: string, value: string) {
-    const params = new URLSearchParams();
-    const next = { ...filters, [key]: value || undefined };
-    if (next.month) params.set('month', next.month);
-    if (next.walletId) params.set('walletId', next.walletId);
-    if (next.categoryId) params.set('categoryId', next.categoryId);
-    if (next.type) params.set('type', next.type);
-    const qs = params.toString();
-    router.push(qs ? `/transactions?${qs}` : '/transactions');
-  }
-
   async function onLoadMore() {
     if (!cursor || loadingMore) return;
+    const requestEpoch = loadMoreEpochRef.current;
     setLoadingMore(true);
     try {
       const monthRange = parseMonthRange(filters.month);
@@ -110,8 +125,12 @@ export function TransactionsView({
         walletId: filters.walletId,
         categoryId: filters.categoryId,
         type: filters.type,
+        q: filters.q,
+        minAmount: filters.minAmount,
+        maxAmount: filters.maxAmount,
         cursor,
       });
+      if (requestEpoch !== loadMoreEpochRef.current) return;
       if (!res.ok) {
         toast.error(res.error.message);
         return;
@@ -119,9 +138,12 @@ export function TransactionsView({
       setItems((prev) => [...prev, ...res.data.items]);
       setCursor(res.data.nextCursor);
     } catch {
+      if (requestEpoch !== loadMoreEpochRef.current) return;
       toast.error('Không thể tải thêm giao dịch. Vui lòng thử lại.');
     } finally {
-      setLoadingMore(false);
+      if (requestEpoch === loadMoreEpochRef.current) {
+        setLoadingMore(false);
+      }
     }
   }
 
@@ -175,7 +197,7 @@ export function TransactionsView({
         {hasFilters && (
           <button
             type="button"
-            onClick={() => router.push('/transactions')}
+            onClick={clearAllFilters}
             className="btn-luxury-secondary inline-flex min-h-10 touch-manipulation items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text)]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -184,88 +206,28 @@ export function TransactionsView({
         )}
       </header>
 
-      <section className="card-surface grid grid-cols-1 gap-2.5 rounded-2xl border border-[var(--border)] p-3.5 sm:grid-cols-2 sm:gap-3 sm:p-4 lg:grid-cols-4">
-        <MonthInputVi
-          ariaLabel="Lọc theo tháng"
-          value={filters.month ?? ''}
-          onChange={(nextYm) => updateFilter('month', nextYm)}
-        />
-        <select
-          aria-label="Lọc theo ví"
-          value={filters.walletId ?? ''}
-          onChange={(e) => updateFilter('walletId', e.target.value)}
-          className={FILTER_CONTROL_CLASS}
-        >
-          <option value="">Tất cả ví</option>
-          {archivedWallets.length > 0 ? (
-            <>
-              <optgroup label="Đang dùng">
-                {activeWallets.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Đã lưu trữ">
-                {archivedWallets.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name} (Đã lưu trữ)
-                  </option>
-                ))}
-              </optgroup>
-            </>
-          ) : (
-            activeWallets.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name}
-              </option>
-            ))
-          )}
-        </select>
-        <select
-          aria-label="Lọc theo danh mục"
-          value={filters.categoryId ?? ''}
-          onChange={(e) => updateFilter('categoryId', e.target.value)}
-          className={FILTER_CONTROL_CLASS}
-        >
-          <option value="">Tất cả danh mục</option>
-          {archivedCategories.length > 0 ? (
-            <>
-              <optgroup label="Đang dùng">
-                {activeCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Đã lưu trữ">
-                {archivedCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} (Đã lưu trữ)
-                  </option>
-                ))}
-              </optgroup>
-            </>
-          ) : (
-            activeCategories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))
-          )}
-        </select>
-        <select
-          aria-label="Lọc theo loại"
-          value={filters.type ?? ''}
-          onChange={(e) => updateFilter('type', e.target.value)}
-          className={FILTER_CONTROL_CLASS}
-        >
-          <option value="">Tất cả loại</option>
-          <option value="expense">Chi tiêu</option>
-          <option value="income">Thu nhập</option>
-          <option value="transfer">Chuyển ví</option>
-        </select>
-      </section>
+      <TransactionFilterBar
+        filters={filters}
+        activeWallets={activeWallets}
+        archivedWallets={archivedWallets}
+        activeCategories={activeCategories}
+        archivedCategories={archivedCategories}
+        searchInput={searchInput}
+        minInput={minInput}
+        maxInput={maxInput}
+        amountError={amountError}
+        minInvalid={minInvalid}
+        maxInvalid={maxInvalid}
+        onFocusField={setFocusedField}
+        onBlurField={(field) => setFocusedField((prev) => (prev === field ? null : prev))}
+        onSearchChange={handleSearchChange}
+        onSearchCommit={commitSearch}
+        onSearchClear={clearSearch}
+        onMinChange={handleMinChange}
+        onMaxChange={handleMaxChange}
+        onAmountCommit={commitAmountRange}
+        onSelectFilter={updateFilter}
+      />
 
       {(selectedArchivedWallet || selectedArchivedCategory) && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200/90 bg-amber-50/80 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
@@ -296,7 +258,7 @@ export function TransactionsView({
             hasFilters ? (
               <button
                 type="button"
-                onClick={() => router.push('/transactions')}
+                onClick={clearAllFilters}
                 className="btn-luxury-secondary rounded-xl px-4 py-2 text-sm font-medium"
               >
                 Xóa bộ lọc
@@ -465,6 +427,7 @@ export function TransactionsView({
         wallets={activeWallets}
         categories={activeCategories}
         defaultWalletId={activeWallets[0]?.id ?? null}
+        defaultCategoryIds={lastUsedCategoryIds}
         editing={editing}
       />
 

@@ -1,7 +1,10 @@
 import { millisecondsInDay } from 'date-fns/constants';
 import { formatDateYmd } from '@/lib/date';
 
-export type HolidaySeason = 'tet' | 'mid-autumn' | 'halloween' | 'christmas';
+export const HOLIDAY_SEASONS = ['tet', 'mid-autumn', 'halloween', 'christmas'] as const;
+export type HolidaySeason = (typeof HOLIDAY_SEASONS)[number];
+
+const HOLIDAY_SEASON_SET = new Set<string>(HOLIDAY_SEASONS);
 
 // Vietnam's lunar calendar (UTC+7). Each pair is Tết and Trung Thu, in Gregorian MM-DD.
 // https://www.aamlich.com/en/holidays/tet/
@@ -19,7 +22,25 @@ const LUNAR_HOLIDAYS: Partial<Record<string, readonly [string, string]>> = {
   '2035': ['02-08', '09-16'],
 };
 
+export function resolveHolidayPreview(
+  raw: string | undefined,
+  nodeEnv: string | undefined,
+): HolidaySeason | null | undefined {
+  if (nodeEnv === 'production') return undefined;
+  const trimmed = raw?.trim().toLowerCase();
+  if (!trimmed) return undefined;
+  if (trimmed === 'none') return null;
+  if (HOLIDAY_SEASON_SET.has(trimmed)) return trimmed as HolidaySeason;
+  return undefined;
+}
+
 export function getHolidaySeason(now: Date = new Date()): HolidaySeason | null {
+  const preview = resolveHolidayPreview(
+    process.env.NEXT_PUBLIC_HOLIDAY_PREVIEW,
+    process.env.NODE_ENV,
+  );
+  if (preview !== undefined) return preview;
+
   const localDate = formatDateYmd(now);
   const year = localDate.slice(0, 4);
   const monthDay = localDate.slice(5);

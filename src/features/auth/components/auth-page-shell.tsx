@@ -1,8 +1,14 @@
 import { BarChart3, Wallet, Zap } from 'lucide-react';
+import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { BrandLogo } from '@/components/brand-logo';
+import { HolidayParticles } from '@/components/holiday-particles';
+import { NativeChromeSync } from '@/components/native-chrome-sync';
+import { SeasonalBadge } from '@/components/seasonal-accent';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { APP_META } from '@/lib/app-meta';
+import { getHolidaySeason, type HolidaySeason } from '@/lib/holiday-season';
+import { HOLIDAY_THEMES } from '@/lib/holiday-theme';
 
 const HIGHLIGHTS = [
   {
@@ -22,78 +28,224 @@ const HIGHLIGHTS = [
   },
 ];
 
+function AuthShowcasePanel({
+  season,
+  decoration,
+}: {
+  season: HolidaySeason | null;
+  decoration: ReactNode;
+}) {
+  const seasonal = season !== null;
+
+  return (
+    <section
+      data-holiday={season ?? undefined}
+      className="hero-wealth-surface relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between xl:p-14"
+    >
+      {decoration}
+      <div className="relative z-10 flex items-center justify-between gap-4">
+        <BrandLogo inverted season={season} />
+        {seasonal && <SeasonalBadge season={season} variant="hero" />}
+      </div>
+
+      <div
+        className={`relative z-10 max-w-md ${seasonal ? 'mt-auto space-y-6 pt-16' : 'space-y-9'}`}
+      >
+        <div>
+          <span
+            className={`inline-block h-px w-10 ${seasonal ? 'bg-[#fef3c7]/80' : 'bg-[#e5cf9f]/80'}`}
+            aria-hidden="true"
+          />
+          <h2
+            className={`font-editorial font-normal text-white ${
+              seasonal
+                ? 'mt-4 text-[2.15rem] leading-[1.14] drop-shadow-[0_2px_16px_rgba(0,0,0,0.4)] xl:text-[2.4rem]'
+                : 'mt-5 text-[2.25rem] leading-[1.14] xl:text-[2.5rem]'
+            }`}
+          >
+            Kiểm soát dòng tiền rõ ràng, nhẹ nhàng mỗi ngày.
+          </h2>
+          <p
+            className={`text-sm leading-relaxed ${
+              seasonal
+                ? 'mt-3 text-white/88 drop-shadow-[0_1px_8px_rgba(0,0,0,0.35)]'
+                : 'mt-4 text-white/80'
+            }`}
+          >
+            Một không gian tài chính cá nhân tối giản, giúp bạn biết chính xác tiền đi đâu và số dư
+            thực tế trên từng ví.
+          </p>
+        </div>
+
+        <ul className={seasonal ? 'space-y-3' : 'space-y-4'}>
+          {HIGHLIGHTS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <li
+                key={item.title}
+                className={`flex items-start gap-3.5 rounded-2xl p-3.5 ${
+                  seasonal
+                    ? 'bg-black/28 ring-1 ring-white/16 backdrop-blur-md'
+                    : 'bg-white/[0.06] ring-1 ring-white/10 backdrop-blur-sm'
+                }`}
+              >
+                <span
+                  className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                    seasonal
+                      ? 'bg-white/14 text-white ring-1 ring-white/18'
+                      : 'bg-white/12 text-white/95 ring-1 ring-white/15'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-white">{item.title}</p>
+                  <p
+                    className={`mt-0.5 text-xs leading-relaxed ${
+                      seasonal ? 'text-white/82' : 'text-white/75'
+                    }`}
+                  >
+                    {item.desc}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div
+        className={`relative z-10 flex items-center justify-between gap-4 border-t pt-5 text-xs ${
+          seasonal
+            ? 'mt-8 border-white/16 text-white/80'
+            : 'border-white/12 text-white/70'
+        }`}
+      >
+        <span>{APP_META.name} · Quản lý tài chính cá nhân</span>
+        <span className="shrink-0 tabular-nums">
+          {APP_META.version} · {APP_META.author}
+        </span>
+      </div>
+    </section>
+  );
+}
+
 export function AuthPageShell({
   title,
   description,
   decoration,
+  season,
   children,
 }: {
   title: string;
   description: string;
   decoration: ReactNode;
+  season?: HolidaySeason | null;
   children: ReactNode;
 }) {
-  return (
-    <main className="app-canvas-bg relative grid min-h-[100dvh] grid-cols-1 lg:grid-cols-2">
-      {/* Desktop brand showcase panel */}
-      <section className="hero-wealth-surface relative hidden overflow-hidden p-12 text-white [--holiday-art-size:min(18.5rem,31dvh)] [--holiday-art-top:16%] lg:flex lg:flex-col lg:justify-between xl:p-14">
-        {decoration}
-        <div className="relative z-10">
-          <BrandLogo inverted />
-        </div>
+  const activeSeason = season !== undefined ? season : getHolidaySeason();
+  const seasonalTheme = activeSeason ? HOLIDAY_THEMES[activeSeason] : null;
 
-        <div className="relative z-10 max-w-md space-y-9">
-          <div>
-            <span className="inline-block h-px w-10 bg-[#e5cf9f]/80" aria-hidden="true" />
-            <h2 className="font-editorial mt-5 text-[2.25rem] leading-[1.14] font-normal text-white xl:text-[2.5rem]">
-              Kiểm soát dòng tiền rõ ràng, nhẹ nhàng mỗi ngày.
-            </h2>
-            <p className="mt-4 text-sm leading-relaxed text-white/80">
-              Một không gian tài chính cá nhân tối giản, giúp bạn biết chính xác tiền đi đâu và số
-              dư thực tế trên từng ví.
-            </p>
+  if (!activeSeason || !seasonalTheme) {
+    return (
+      <main className="app-canvas-bg relative grid min-h-[100dvh] grid-cols-1 lg:grid-cols-2">
+        <AuthShowcasePanel season={null} decoration={decoration} />
+
+        {/* Auth form panel */}
+        <section className="relative flex flex-col items-center justify-center px-4 pt-[calc(3rem+var(--safe-top))] pb-[calc(2.5rem+var(--safe-bottom))] sm:px-8">
+          <div className="absolute top-[calc(1rem+var(--safe-top))] right-4 z-10 sm:right-6">
+            <ThemeToggle variant="icon" />
           </div>
 
-          <ul className="space-y-4">
-            {HIGHLIGHTS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <li
-                  key={item.title}
-                  className="flex items-start gap-3.5 rounded-2xl bg-white/[0.06] p-3.5 ring-1 ring-white/10 backdrop-blur-sm"
-                >
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/12 text-white/95 ring-1 ring-white/15">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-white">{item.title}</p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-white/75">{item.desc}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+          <div className="card-surface animate-page-in w-full max-w-[432px] rounded-2xl border border-[var(--border)] p-6 sm:p-8">
+            <div className="flex flex-col items-start">
+              <div className="mb-6 lg:hidden">
+                <BrandLogo season={null} />
+              </div>
+              <h1 className="font-editorial text-[1.75rem] leading-[1.15] font-medium text-[var(--text)] sm:text-[2rem]">
+                {title}
+              </h1>
+              <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">{description}</p>
+            </div>
 
-        <div className="relative z-10 flex items-center justify-between gap-4 border-t border-white/12 pt-5 text-xs text-white/70">
-          <span>{APP_META.name} · Quản lý tài chính cá nhân</span>
-          <span className="shrink-0 tabular-nums text-white/70">
-            {APP_META.version} · {APP_META.author}
-          </span>
-        </div>
-      </section>
+            {children}
+          </div>
 
-      {/* Auth form panel */}
-      <section className="relative flex flex-col items-center justify-center px-4 pt-[calc(3rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-8">
-        <div className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-4 z-10 sm:right-6">
+          <p className="mt-7 text-center text-xs text-[var(--muted)] lg:hidden">
+            {APP_META.name} <span className="tabular-nums">{APP_META.version}</span> ·{' '}
+            {APP_META.author}
+          </p>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main
+      data-holiday={activeSeason}
+      className="relative grid min-h-[100dvh] grid-cols-1 lg:grid-cols-2"
+    >
+      <NativeChromeSync
+        statusBarStyle="light"
+        backgroundColor={seasonalTheme.skyTopHex}
+        mobileOnly
+      />
+
+      {/* Mobile full-bleed seasonal scenic backdrop */}
+      <div
+        aria-hidden="true"
+        data-holiday={activeSeason}
+        className="holiday-auth-backdrop pointer-events-none fixed inset-0 z-0 overflow-hidden lg:hidden"
+        style={{ backgroundColor: seasonalTheme.skyBottomHex }}
+      >
+        <div className="relative mx-auto aspect-[9/16] w-full max-h-[84dvh] sm:h-full sm:max-h-none">
+          <Image
+            src={seasonalTheme.authImage}
+            alt=""
+            fill
+            loading="eager"
+            fetchPriority="high"
+            unoptimized
+            sizes="100vw"
+            className="object-cover object-top select-none"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage: `linear-gradient(to bottom, ${seasonalTheme.skyTopHex}66 0%, transparent 16%, transparent 66%, ${seasonalTheme.skyBottomHex}cc 86%, ${seasonalTheme.skyBottomHex} 100%)`,
+            }}
+          />
+        </div>
+        <HolidayParticles season={activeSeason} density="full" />
+      </div>
+
+      <AuthShowcasePanel season={activeSeason} decoration={decoration} />
+
+      {/* Form column (Mobile frosted glass over full-bleed scene / Desktop clean luxury panel) */}
+      <section
+        data-holiday={activeSeason}
+        className="auth-seasonal-panel relative z-10 flex min-h-[100dvh] flex-col justify-between px-4 pt-[calc(0.9rem+var(--safe-top))] pb-[calc(1.5rem+var(--safe-bottom))] sm:px-8 lg:min-h-0 lg:items-center lg:justify-center lg:bg-[var(--bg)] lg:py-12"
+      >
+        {/* Mobile overlaid brand, badge & glass theme toggle */}
+        <header className="mx-auto flex w-full max-w-[432px] items-center justify-between gap-2 lg:hidden">
+          <BrandLogo inverted season={activeSeason} />
+          <div className="flex items-center gap-2">
+            <SeasonalBadge season={activeSeason} variant="hero" />
+            <ThemeToggle variant="icon" surface="overlay" />
+          </div>
+        </header>
+
+        {/* Desktop top-right theme toggle */}
+        <div className="absolute top-6 right-6 z-10 hidden lg:block">
           <ThemeToggle variant="icon" />
         </div>
 
-        <div className="card-surface animate-page-in w-full max-w-[432px] rounded-2xl border border-[var(--border)] p-6 sm:p-8">
+        {/* Mobile scenic breathing window so the seasonal centerpiece shines unobstructed above the card */}
+        <div aria-hidden="true" className="min-h-[255px] flex-1 sm:min-h-[280px] lg:hidden" />
+
+        {/* Frosted glass card on mobile -> classic card-surface on desktop */}
+        <div className="auth-seasonal-card animate-page-in mx-auto w-full max-w-[432px] rounded-[24px] p-5 sm:p-8 lg:rounded-2xl">
           <div className="flex flex-col items-start">
-            <div className="mb-6 lg:hidden">
-              <BrandLogo />
-            </div>
             <h1 className="font-editorial text-[1.75rem] leading-[1.15] font-medium text-[var(--text)] sm:text-[2rem]">
               {title}
             </h1>
@@ -103,7 +255,7 @@ export function AuthPageShell({
           {children}
         </div>
 
-        <p className="mt-7 text-center text-xs text-[var(--muted)] lg:hidden">
+        <p className="mt-5 text-center text-xs font-medium text-white/82 drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)] lg:hidden">
           {APP_META.name} <span className="tabular-nums">{APP_META.version}</span> ·{' '}
           {APP_META.author}
         </p>

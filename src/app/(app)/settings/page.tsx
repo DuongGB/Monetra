@@ -9,5 +9,5 @@ export default async function SettingsPage() {
 
   const wallets = await listWalletOptions(user.id);
 
-  return <SettingsView user={user} wallets={wallets} />;
+  return <SettingsView user={user} wallets={wallets} mfaEnrollmentAllowed={process.env.AUTH_MFA_ENROLLMENT_ENABLED === 'true'} />;
 }

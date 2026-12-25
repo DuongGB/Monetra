@@ -1,4 +1,5 @@
-import { sendGmail } from './gmail-mail';
+import { db } from '@/db';
+import { enqueueAuthEmail } from './email-outbox';
 
 export const RESET_LINK_MINUTES = 30;
 
@@ -7,7 +8,11 @@ export async function sendPasswordResetEmail(email: string, url: string, token: 
   const link = new URL('/reset-password', process.env.BETTER_AUTH_URL ?? url);
   link.hash = new URLSearchParams({ token }).toString();
 
-  const result = await sendGmail({
+  const { auth } = await import('@/lib/auth');
+  const verification = await (await auth.$context).internalAdapter.findVerificationValue(`reset-password:${token}`);
+  if (!verification) throw new Error('Reset proof unavailable');
+  await enqueueAuthEmail(db, {
+    kind: 'password-reset', idempotencyKey: `reset:${token}`, expiresAt: verification.expiresAt,
     to: email,
     subject: 'Đặt lại mật khẩu Monetra',
     text: [
@@ -17,6 +22,4 @@ export async function sendPasswordResetEmail(email: string, url: string, token: 
       'Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.',
     ].join('\n\n'),
   });
-  if (result !== 'accepted')
-    console.warn('Monetra password reset email delivery was not confirmed.');
 }
