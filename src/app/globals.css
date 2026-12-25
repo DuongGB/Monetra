@@ -470,105 +470,128 @@ body {
 }
 
 .holiday-decoration {
-  --holiday-ink: #ffdfa0;
-  --holiday-trim: #ffb79f;
+  --holiday-glow-primary: rgba(246, 204, 118, 0.22);
+  --holiday-glow-secondary: rgba(245, 158, 108, 0.12);
   overflow: hidden;
-  background: radial-gradient(
-    ellipse at top right,
-    color-mix(in srgb, var(--holiday-ink) 11%, transparent),
-    transparent 65%
-  );
+  background-image:
+    radial-gradient(62% 88% at 92% 16%, var(--holiday-glow-primary) 0%, transparent 66%),
+    radial-gradient(46% 62% at 78% 92%, var(--holiday-glow-secondary) 0%, transparent 68%);
 }
 
 .holiday-decoration[data-holiday='mid-autumn'] {
-  --holiday-ink: #ffe29a;
-  --holiday-trim: #e8f2fb;
+  --holiday-glow-primary: rgba(250, 224, 156, 0.24);
+  --holiday-glow-secondary: rgba(224, 242, 254, 0.11);
 }
 
 .holiday-decoration[data-holiday='halloween'] {
-  --holiday-ink: #ffc17d;
-  --holiday-trim: #ffe7bc;
+  --holiday-glow-primary: rgba(246, 184, 104, 0.23);
+  --holiday-glow-secondary: rgba(217, 119, 54, 0.13);
 }
 
 .holiday-decoration[data-holiday='christmas'] {
-  --holiday-ink: #dcfce7;
-  --holiday-trim: #ffd8b3;
+  --holiday-glow-primary: rgba(220, 252, 231, 0.18);
+  --holiday-glow-secondary: rgba(243, 207, 133, 0.14);
+}
+
+.holiday-decoration-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 82% 86% at 88% 20%, black 10%, transparent 74%);
 }
 
 .holiday-decoration-art {
   position: absolute;
-  top: var(--holiday-art-top, 48%);
-  right: -1rem;
-  width: min(64%, var(--holiday-art-size, 15rem));
-  aspect-ratio: 1;
+  top: var(--holiday-art-top, 50%);
+  right: var(--holiday-art-right, -0.35rem);
+  width: min(74%, var(--holiday-art-size, 20.5rem));
+  aspect-ratio: 360 / 320;
   transform: translateY(-50%);
-  color: var(--holiday-ink);
-  opacity: 0.34;
-  mask-image: linear-gradient(to right, transparent, black 30%);
+  opacity: 0.92;
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.65) 18%, black 38%);
 }
 
-.holiday-decoration-medallion {
-  position: absolute;
-  inset: 16%;
-  display: grid;
-  place-items: center;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  outline: 1px dashed color-mix(in srgb, currentColor 65%, transparent);
-  outline-offset: 0.5rem;
+.holiday-decoration-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
-.holiday-decoration-medallion::before {
-  position: absolute;
-  inset: 8%;
-  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
-  border-radius: 50%;
-  content: '';
+@media (max-width: 639px) {
+  .holiday-decoration-art {
+    right: var(--holiday-art-right, -1.1rem);
+    width: min(66%, var(--holiday-art-size, 14.25rem));
+    opacity: 0.76;
+    mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 28%, black 56%);
+  }
 }
 
-.holiday-decoration-medallion > svg {
-  width: 53%;
-  height: 53%;
+@keyframes holiday-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3.5px);
+  }
 }
 
-.holiday-decoration[data-holiday='mid-autumn'] .holiday-decoration-medallion::after {
-  position: absolute;
-  top: 74%;
-  width: 8%;
-  height: 18%;
-  background: linear-gradient(currentColor, currentColor) top center / 1px 50% no-repeat,
-    repeating-linear-gradient(to right, currentColor 0 1px, transparent 1px 3px) bottom / 100% 50% no-repeat;
-  content: '';
+@keyframes holiday-sway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(1.6deg);
+  }
 }
 
-.holiday-decoration-lower,
-.holiday-decoration-upper,
-.holiday-decoration-sparkle {
-  position: absolute;
-  color: var(--holiday-trim);
+@keyframes holiday-twinkle {
+  0%,
+  100% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(0.84);
+  }
 }
 
-.holiday-decoration-lower {
-  bottom: 8%;
-  left: 5%;
-  width: 20%;
-  height: 20%;
-  transform: rotate(-17deg);
+.holiday-float {
+  animation: holiday-float 7.5s ease-in-out infinite;
 }
 
-.holiday-decoration-upper {
-  top: 7%;
-  left: 21%;
-  width: 12%;
-  height: 12%;
-  transform: rotate(12deg);
+.holiday-float-slow {
+  animation: holiday-float 10.5s ease-in-out infinite;
 }
 
-.holiday-decoration-sparkle {
-  top: 36%;
-  left: 5%;
-  width: 8%;
-  height: 8%;
+.holiday-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: holiday-sway 8.5s ease-in-out infinite;
+}
+
+.holiday-sway-delayed {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: holiday-sway 9.5s ease-in-out -3.2s infinite;
+}
+
+.holiday-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: holiday-twinkle 4.8s ease-in-out infinite;
+}
+
+.holiday-twinkle-delayed {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: holiday-twinkle 5.6s ease-in-out -2.4s infinite;
 }
 
 @media (forced-colors: active) {
@@ -653,7 +676,13 @@ body {
   .animate-dialog-in,
   .animate-sheet-in,
   .animate-page-in,
-  .luxury-shimmer::after {
+  .luxury-shimmer::after,
+  .holiday-float,
+  .holiday-float-slow,
+  .holiday-sway,
+  .holiday-sway-delayed,
+  .holiday-twinkle,
+  .holiday-twinkle-delayed {
     animation: none;
   }
 }

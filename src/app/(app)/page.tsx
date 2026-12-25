@@ -14,6 +14,7 @@ import { redirect } from 'next/navigation';
 import { BalanceAmount, PrivacyToggleButton } from '@/components/balance-amount';
 import { EmptyState } from '@/components/empty-state';
 import { HeroDecoration } from '@/components/hero-decoration';
+import { SeasonalBadge } from '@/components/seasonal-accent';
 import { DynamicExpenseDonut } from '@/features/reports/components/dynamic-charts';
 import { getDashboardSummary } from '@/features/reports/service';
 import { RecentTransactionsList } from '@/features/transactions/components/recent-transactions-list';
@@ -59,9 +60,12 @@ export default async function DashboardPage() {
       {/* Editorial Page Header */}
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-editorial text-[1.875rem] leading-[1.12] font-medium text-[var(--text)] sm:text-[2.25rem]">
-            Tổng quan
-          </h1>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-editorial text-[1.875rem] leading-[1.12] font-medium text-[var(--text)] sm:text-[2.25rem]">
+              Tổng quan
+            </h1>
+            <SeasonalBadge />
+          </div>
           <p className="mt-1 text-sm text-[var(--muted)]">
             Tình hình số dư và dòng tiền tháng này
           </p>

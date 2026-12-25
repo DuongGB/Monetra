@@ -34,6 +34,7 @@ import type { WalletOptionDto } from '@/features/wallets/schema';
 import { clearAccentVariables, getAccentShadeStyleVars } from '@/lib/accent-palettes';
 import { APP_META } from '@/lib/app-meta';
 import { authClient } from '@/lib/auth-client';
+import type { HolidaySeason } from '@/lib/holiday-season';
 import { bindNotificationAccount, reconcileNotificationAccount, prepareNotificationSignOut } from '@/features/notifications/client';
 
 interface AppShellProps {
@@ -43,6 +44,7 @@ interface AppShellProps {
   categories: CategoryDto[];
   lastUsedWalletId: string | null;
   defaultTransactionType: DefaultTransactionType;
+  holidaySeason?: HolidaySeason | null;
 }
 
 const SIDEBAR_STORAGE_KEY = 'monetra-sidebar-hidden';
@@ -114,6 +116,7 @@ export function AppShell({
   categories,
   lastUsedWalletId,
   defaultTransactionType,
+  holidaySeason,
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -253,14 +256,14 @@ export function AppShell({
             className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
           >
             {tabletExpanded ? (
-              <BrandLogo />
+              <BrandLogo season={holidaySeason} />
             ) : (
               <>
                 <span className="lg:hidden">
-                  <BrandLogo markOnly />
+                  <BrandLogo markOnly season={holidaySeason} />
                 </span>
                 <span className="hidden lg:inline-flex">
-                  <BrandLogo />
+                  <BrandLogo season={holidaySeason} />
                 </span>
               </>
             )}
@@ -481,7 +484,7 @@ export function AppShell({
           href="/"
           className="shrink-0 touch-manipulation rounded-xl py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
         >
-          <BrandLogo size="sm" />
+          <BrandLogo size="sm" season={holidaySeason} />
         </Link>
         <div className="flex items-center gap-2">
           <PrivacyToggleButton variant="icon" size="sm" />
@@ -528,7 +531,7 @@ export function AppShell({
                 href="/"
                 className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400"
               >
-                <BrandLogo size="sm" />
+                <BrandLogo size="sm" season={holidaySeason} />
               </Link>
             </div>
 

@@ -1,14 +1,22 @@
 import Image from 'next/image';
 import ribbon from '@/app/icon.png';
 import wordmark from '@/assets/monetra-wordmark.png';
+import { BrandSeasonalEmblem } from '@/components/seasonal-accent';
+import type { HolidaySeason } from '@/lib/holiday-season';
 
 interface BrandLogoProps {
   size?: 'sm' | 'md';
   inverted?: boolean;
   markOnly?: boolean;
+  season?: HolidaySeason | null;
 }
 
-export function BrandLogo({ size = 'md', inverted = false, markOnly = false }: BrandLogoProps) {
+export function BrandLogo({
+  size = 'md',
+  inverted = false,
+  markOnly = false,
+  season,
+}: BrandLogoProps) {
   const heightClass = size === 'sm' ? 'h-7' : 'h-8';
   const ribbonClass = size === 'sm' ? 'size-7 rounded-lg' : 'size-8 rounded-xl';
   const wordmarkClass = size === 'sm' ? 'w-26' : 'w-30';
@@ -16,7 +24,8 @@ export function BrandLogo({ size = 'md', inverted = false, markOnly = false }: B
 
   if (markOnly) {
     return (
-      <span className={`inline-flex ${heightClass} items-center align-middle`}>
+      <span className={`relative inline-flex ${heightClass} items-center align-middle`}>
+        <BrandSeasonalEmblem season={season} size={size} markOnly />
         <Image
           src={ribbon}
           alt="Monetra"
@@ -28,7 +37,8 @@ export function BrandLogo({ size = 'md', inverted = false, markOnly = false }: B
   }
 
   return (
-    <span className={`inline-flex ${heightClass} items-center align-middle`}>
+    <span className={`relative inline-flex ${heightClass} items-center align-middle`}>
+      <BrandSeasonalEmblem season={season} size={size} />
       {!inverted && (
         <Image
           src={wordmark}

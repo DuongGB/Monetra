@@ -5,11 +5,14 @@ import { listCategories } from '@/features/categories/service';
 import { getUserPreferences } from '@/features/settings/service';
 import { getLastUsedWalletId } from '@/features/transactions/service';
 import { listWalletOptions } from '@/features/wallets/service';
+import { getHolidaySeason } from '@/lib/holiday-season';
 import { getSessionUserId } from '@/lib/session';
 
 export default async function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   const userId = await getSessionUserId();
   if (!userId) redirect('/login');
+
+  const holidaySeason = getHolidaySeason();
 
   const [wallets, categories, lastUsedWalletId, preferences] = await Promise.all([
     listWalletOptions(userId),
@@ -26,6 +29,7 @@ export default async function AuthenticatedLayout({ children }: { children: Reac
         categories={categories}
         lastUsedWalletId={lastUsedWalletId}
         defaultTransactionType={preferences.defaultTransactionType}
+        holidaySeason={holidaySeason}
       >
         {children}
       </AppShell>

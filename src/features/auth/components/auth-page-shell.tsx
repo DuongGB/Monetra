@@ -1,6 +1,7 @@
 import { BarChart3, Wallet, Zap } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { BrandLogo } from '@/components/brand-logo';
+import { SeasonalBadge } from '@/components/seasonal-accent';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { APP_META } from '@/lib/app-meta';
 
@@ -44,7 +45,10 @@ export function AuthPageShell({
 
         <div className="relative z-10 max-w-md space-y-9">
           <div>
-            <span className="inline-block h-px w-10 bg-[#e5cf9f]/80" aria-hidden="true" />
+            <div className="flex items-center gap-3">
+              <span className="inline-block h-px w-10 bg-[#e5cf9f]/80" aria-hidden="true" />
+              <SeasonalBadge variant="hero" />
+            </div>
             <h2 className="font-editorial mt-5 text-[2.25rem] leading-[1.14] font-normal text-white xl:text-[2.5rem]">
               Kiểm soát dòng tiền rõ ràng, nhẹ nhàng mỗi ngày.
             </h2>
