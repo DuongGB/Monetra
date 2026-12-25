@@ -7,6 +7,7 @@ import { findWalletById } from '@/features/wallets/repository';
 import { AppError } from '@/lib/result';
 import * as repo from './repository';
 import {
+  type LastUsedCategoryIds,
   type ListTransactionsQuery,
   type ListTransactionsResult,
   listTransactionsQuerySchema,
@@ -127,6 +128,10 @@ export async function listTransactions(
 
 export async function getLastUsedWalletId(userId: string): Promise<string | null> {
   return repo.findLastUsedWalletId(userId);
+}
+
+export async function getLastUsedCategoryIds(userId: string): Promise<LastUsedCategoryIds> {
+  return repo.findLastUsedCategoryIds(userId);
 }
 
 export async function createTransaction(

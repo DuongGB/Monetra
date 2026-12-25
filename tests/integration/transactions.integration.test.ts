@@ -5,6 +5,7 @@ import { archiveCategory, createCategory } from '@/features/categories/service';
 import {
   createTransaction,
   deleteTransaction,
+  getLastUsedCategoryIds,
   getLastUsedWalletId,
   listTransactions,
   updateTransaction,
@@ -244,6 +245,117 @@ describe('transactions service', () => {
 
     await archiveWallet(u1, w1.id);
     expect(await getLastUsedWalletId(u1)).toBeNull();
+  });
+
+  it('getLastUsedCategoryIds tracks expense and income independently by createdAt, isolates users, skips archived categories, and ignores transfers', async () => {
+    const u1 = await createTestUser('u1');
+    const u2 = await createTestUser('u2');
+    const w1 = await createWallet(u1, { name: 'VCB', type: 'bank', openingBalance: 1_000_000 });
+    const w2 = await createWallet(u1, { name: 'Tiền mặt', type: 'cash', openingBalance: 0 });
+    const u2Wallet = await createWallet(u2, { name: 'Ví U2', type: 'cash', openingBalance: 0 });
+    const exp1 = await createCategory(u1, {
+      name: 'Ăn uống',
+      kind: 'expense',
+      icon: 'utensils',
+      color: '#ef4444',
+    });
+    const exp2 = await createCategory(u1, {
+      name: 'Cà phê',
+      kind: 'expense',
+      icon: 'coffee',
+      color: '#f97316',
+    });
+    const inc1 = await createCategory(u1, {
+      name: 'Lương',
+      kind: 'income',
+      icon: 'briefcase',
+      color: '#16a34a',
+    });
+    const inc2 = await createCategory(u1, {
+      name: 'Freelance',
+      kind: 'income',
+      icon: 'laptop',
+      color: '#0ea5e9',
+    });
+    const u2Exp = await createCategory(u2, {
+      name: 'Mua sắm U2',
+      kind: 'expense',
+      icon: 'shopping-bag',
+      color: '#8b5cf6',
+    });
+
+    expect(await getLastUsedCategoryIds(u1)).toEqual({ expense: null, income: null });
+
+    await createTransaction(u1, {
+      type: 'expense',
+      amount: 50_000,
+      walletId: w1.id,
+      categoryId: exp1.id,
+      occurredAt: new Date('2026-04-01T10:00:00Z'),
+    });
+    await new Promise((r) => setTimeout(r, 15));
+    // Backdated occurredAt proves ordering uses createdAt DESC rather than occurredAt DESC.
+    await createTransaction(u1, {
+      type: 'expense',
+      amount: 35_000,
+      walletId: w1.id,
+      categoryId: exp2.id,
+      occurredAt: new Date('2026-03-01T10:00:00Z'),
+    });
+    await new Promise((r) => setTimeout(r, 15));
+    await createTransaction(u1, {
+      type: 'income',
+      amount: 500_000,
+      walletId: w1.id,
+      categoryId: inc1.id,
+      occurredAt: new Date('2026-04-01T12:00:00Z'),
+    });
+    await new Promise((r) => setTimeout(r, 15));
+    await createTransaction(u1, {
+      type: 'income',
+      amount: 200_000,
+      walletId: w1.id,
+      categoryId: inc2.id,
+      occurredAt: new Date('2026-03-05T12:00:00Z'),
+    });
+    await new Promise((r) => setTimeout(r, 15));
+    await createTransaction(u1, {
+      type: 'transfer',
+      amount: 100_000,
+      walletId: w1.id,
+      toWalletId: w2.id,
+      occurredAt: new Date('2026-04-01T14:00:00Z'),
+    });
+    await new Promise((r) => setTimeout(r, 15));
+    await createTransaction(u2, {
+      type: 'expense',
+      amount: 99_000,
+      walletId: u2Wallet.id,
+      categoryId: u2Exp.id,
+      occurredAt: new Date('2026-04-02T10:00:00Z'),
+    });
+
+    expect(await getLastUsedCategoryIds(u1)).toEqual({
+      expense: exp2.id,
+      income: inc2.id,
+    });
+    expect(await getLastUsedCategoryIds(u2)).toEqual({
+      expense: u2Exp.id,
+      income: null,
+    });
+
+    await archiveCategory(u1, exp2.id);
+    expect(await getLastUsedCategoryIds(u1)).toEqual({
+      expense: exp1.id,
+      income: inc2.id,
+    });
+
+    await archiveCategory(u1, exp1.id);
+    await archiveCategory(u1, inc2.id);
+    expect(await getLastUsedCategoryIds(u1)).toEqual({
+      expense: null,
+      income: inc1.id,
+    });
   });
 
   it('filters transactions by unaccented/literal note search, amount range, and combined cursor pagination', async () => {

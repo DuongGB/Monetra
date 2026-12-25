@@ -53,10 +53,30 @@ describe('buildSafeAreaCssScript', () => {
       '--monetra-safe-bottom': '20px',
     });
   });
+
+  it('sanitizes non-finite insets (NaN / Infinity) to 0px', () => {
+    const props: Record<string, string> = {};
+    const mockDoc = {
+      documentElement: {
+        style: {
+          setProperty(key: string, value: string) {
+            props[key] = value;
+          },
+        },
+      },
+      addEventListener() {},
+    };
+    const script = buildSafeAreaCssScript(Number.NaN, Number.POSITIVE_INFINITY);
+    new Function('document', script)(mockDoc);
+    expect(props).toEqual({
+      '--monetra-safe-top': '0px',
+      '--monetra-safe-bottom': '0px',
+    });
+  });
 });
 
 describe('parseChromeMessage', () => {
-  it('accepts valid chrome updates from the trusted origin', () => {
+  it('accepts valid chrome updates from the trusted origin (with or without nonce)', () => {
     const raw = JSON.stringify({
       channel: 'monetra-chrome',
       statusBarStyle: 'light',
@@ -67,6 +87,21 @@ describe('parseChromeMessage', () => {
       statusBarStyle: 'light',
       backgroundColor: '#0c1632',
     });
+
+    const withNonce = JSON.stringify({
+      channel: 'monetra-chrome',
+      statusBarStyle: 'dark',
+      backgroundColor: '#f6f4ef',
+      nonce: 'abc-123',
+    });
+    expect(parseChromeMessage(withNonce, `${ORIGIN}/`, ORIGIN, 'abc-123')).toEqual({
+      channel: 'monetra-chrome',
+      statusBarStyle: 'dark',
+      backgroundColor: '#f6f4ef',
+      nonce: 'abc-123',
+    });
+    expect(parseChromeMessage(withNonce, `${ORIGIN}/`, ORIGIN, 'wrong-nonce')).toBeNull();
+    expect(parseChromeMessage(raw, `${ORIGIN}/login`, ORIGIN, 'abc-123')).toBeNull();
   });
 
   it('rejects untrusted origins', () => {

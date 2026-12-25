@@ -17,7 +17,12 @@ import { EmptyState } from '@/components/empty-state';
 import { AlertDialog } from '@/components/ui/alert-dialog';
 import type { CategoryDto } from '@/features/categories/schema';
 import { deleteTransactionAction, loadMoreTransactionsAction } from '@/features/transactions/actions';
-import type { TransactionDto, TransactionFilters } from '@/features/transactions/schema';
+import { EMPTY_LAST_USED_CATEGORY_IDS } from '@/features/transactions/defaults';
+import type {
+  LastUsedCategoryIds,
+  TransactionDto,
+  TransactionFilters,
+} from '@/features/transactions/schema';
 import type { WalletOptionDto } from '@/features/wallets/schema';
 import { formatDateVi, formatTimeVi, parseMonthRange } from '@/lib/date';
 import { formatVnd } from '@/lib/money';
@@ -31,6 +36,7 @@ interface TransactionsViewProps {
   initialCursor: string | null;
   wallets: WalletOptionDto[];
   categories: CategoryDto[];
+  lastUsedCategoryIds?: LastUsedCategoryIds;
   filters: TransactionFilters;
 }
 
@@ -39,6 +45,7 @@ export function TransactionsView({
   initialCursor,
   wallets,
   categories,
+  lastUsedCategoryIds = EMPTY_LAST_USED_CATEGORY_IDS,
   filters,
 }: TransactionsViewProps) {
   const router = useRouter();
@@ -420,6 +427,7 @@ export function TransactionsView({
         wallets={activeWallets}
         categories={activeCategories}
         defaultWalletId={activeWallets[0]?.id ?? null}
+        defaultCategoryIds={lastUsedCategoryIds}
         editing={editing}
       />
 

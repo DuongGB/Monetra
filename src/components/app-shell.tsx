@@ -30,6 +30,8 @@ import { AssistantChat } from '@/features/assistant/components/assistant-chat';
 import type { CategoryDto } from '@/features/categories/schema';
 import { ACCENT_COLORS, type DefaultTransactionType } from '@/features/settings/schema';
 import { TransactionFormSheet } from '@/features/transactions/components/transaction-form-sheet';
+import { EMPTY_LAST_USED_CATEGORY_IDS } from '@/features/transactions/defaults';
+import type { LastUsedCategoryIds } from '@/features/transactions/schema';
 import type { WalletOptionDto } from '@/features/wallets/schema';
 import { clearAccentVariables, getAccentShadeStyleVars } from '@/lib/accent-palettes';
 import { APP_META } from '@/lib/app-meta';
@@ -44,6 +46,7 @@ interface AppShellProps {
   wallets: WalletOptionDto[];
   categories: CategoryDto[];
   lastUsedWalletId: string | null;
+  lastUsedCategoryIds?: LastUsedCategoryIds;
   defaultTransactionType: DefaultTransactionType;
   holidaySeason?: HolidaySeason | null;
 }
@@ -116,6 +119,7 @@ export function AppShell({
   wallets,
   categories,
   lastUsedWalletId,
+  lastUsedCategoryIds = EMPTY_LAST_USED_CATEGORY_IDS,
   defaultTransactionType,
   holidaySeason,
 }: AppShellProps) {
@@ -717,6 +721,7 @@ export function AppShell({
         wallets={wallets}
         categories={categories}
         defaultWalletId={effectiveDefaultWalletId}
+        defaultCategoryIds={lastUsedCategoryIds}
         defaultTransactionType={effectiveDefaultTransactionType}
       />
 

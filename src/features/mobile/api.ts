@@ -2,7 +2,11 @@ import { z } from 'zod';
 import { listCategories } from '@/features/categories/service';
 import { getUserPreferences } from '@/features/settings/service';
 import type { TransactionDto } from '@/features/transactions/schema';
-import { getLastUsedWalletId, listTransactions } from '@/features/transactions/service';
+import {
+  getLastUsedCategoryIds,
+  getLastUsedWalletId,
+  listTransactions,
+} from '@/features/transactions/service';
 import { listWallets } from '@/features/wallets/service';
 import { auth } from '@/lib/auth';
 import { parseMonthRange } from '@/lib/date';
@@ -128,13 +132,15 @@ export async function getMobileTransactions(
 }
 
 export async function getMobileOverview(userId: string): Promise<Overview> {
-  const [wallets, categories, preferences, lastUsedWalletId, recent] = await Promise.all([
-    listWallets(userId, true),
-    listCategories(userId, { includeArchived: true }),
-    getUserPreferences(userId),
-    getLastUsedWalletId(userId),
-    listTransactions(userId, { limit: 5 }),
-  ]);
+  const [wallets, categories, preferences, lastUsedWalletId, lastUsedCategoryIds, recent] =
+    await Promise.all([
+      listWallets(userId, true),
+      listCategories(userId, { includeArchived: true }),
+      getUserPreferences(userId),
+      getLastUsedWalletId(userId),
+      getLastUsedCategoryIds(userId),
+      listTransactions(userId, { limit: 5 }),
+    ]);
   return {
     totalBalance: wallets.reduce(
       (total, wallet) => total + (wallet.archivedAt ? 0 : wallet.balance),
@@ -156,6 +162,7 @@ export async function getMobileOverview(userId: string): Promise<Overview> {
     })),
     preferences,
     lastUsedWalletId,
+    lastUsedCategoryIds,
     recent: recent.items.map(serializeTransaction),
   };
 }

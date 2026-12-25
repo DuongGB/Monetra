@@ -5,7 +5,7 @@ import { WebView, type WebViewProps } from 'react-native-webview';
 import {
   buildSafeAreaCssScript,
   parseChromeMessage,
-  type NativeStatusBarStyle,
+  type NativeChromeState,
 } from './chrome-bridge';
 import { Feedback } from './feedback';
 import type { MobileColors } from './theme';
@@ -28,7 +28,7 @@ export function Website({
   colors: MobileColors;
   backgroundColor?: string;
   insets?: { top: number; bottom: number };
-  onChromeChange?: (chrome: { statusBarStyle: NativeStatusBarStyle; backgroundColor: string } | null) => void;
+  onChromeChange?: (chrome: NativeChromeState | null) => void;
 }) {
   const webViewBackground = backgroundColor ?? colors.background;
   const webView = useRef<WebView<object>>(null);
@@ -92,6 +92,8 @@ export function Website({
   };
 
   function showConnectionError() {
+    ready.current = false;
+    accountReady.current = false;
     canGoBack.current = false;
     onChromeChange?.(null);
     setUnavailable(true);
@@ -135,8 +137,9 @@ export function Website({
         openPendingTarget();
       }}
       onMessage={async ({ nativeEvent }) => {
-        const chrome = parseChromeMessage(nativeEvent.data, nativeEvent.url, origin);
+        const chrome = parseChromeMessage(nativeEvent.data, nativeEvent.url, origin, nonce);
         if (chrome) {
+          if (parseWebUrl(currentUrl.current)?.origin !== origin) return;
           onChromeChange?.({
             statusBarStyle: chrome.statusBarStyle,
             backgroundColor: chrome.backgroundColor,
@@ -154,6 +157,9 @@ export function Website({
       onNavigationStateChange={(state) => {
         const destination = parseWebUrl(state.url);
         currentUrl.current = state.url;
+        if (!destination || destination.origin !== origin) {
+          onChromeChange?.(null);
+        }
         if (destination && ['/login', '/two-factor', '/verify-email'].includes(destination.pathname)) {
           accountReady.current = false;
         }

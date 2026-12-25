@@ -7,7 +7,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import type { NativeStatusBarStyle } from './src/chrome-bridge';
+import type { NativeChromeState, NativeStatusBarStyle } from './src/chrome-bridge';
 import { Feedback } from './src/feedback';
 import { dark, light } from './src/theme';
 import { Website } from './src/website';
@@ -15,16 +15,11 @@ import { getWebsiteOrigin } from './src/website-url';
 
 const websiteOrigin = getWebsiteOrigin(process.env.EXPO_PUBLIC_API_URL, __DEV__);
 
-interface ChromeOverride {
-  statusBarStyle: NativeStatusBarStyle;
-  backgroundColor: string;
-}
-
 function AppContent() {
   const isDark = useColorScheme() === 'dark';
   const colors = isDark ? dark : light;
   const insets = useSafeAreaInsets();
-  const [chromeOverride, setChromeOverride] = useState<ChromeOverride | null>(null);
+  const [chromeOverride, setChromeOverride] = useState<NativeChromeState | null>(null);
 
   const effectiveStatusBarStyle: NativeStatusBarStyle =
     chromeOverride?.statusBarStyle ?? (isDark ? 'light' : 'dark');

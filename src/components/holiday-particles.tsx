@@ -171,6 +171,7 @@ export function HolidayParticles({ season, density = 'compact' }: HolidayParticl
                 animationDuration: p.duration,
                 animationDelay: p.delay,
                 '--holiday-drift': p.drift,
+                '--holiday-opacity': String(p.opacity),
               } as CSSProperties
             }
           />
@@ -191,6 +192,7 @@ export function HolidayParticles({ season, density = 'compact' }: HolidayParticl
                 animationDuration: p.duration,
                 animationDelay: p.delay,
                 '--holiday-drift': p.drift,
+                '--holiday-opacity': String(p.opacity),
               } as CSSProperties
             }
           />
@@ -212,6 +214,7 @@ export function HolidayParticles({ season, density = 'compact' }: HolidayParticl
                 animationDuration: p.duration,
                 animationDelay: p.delay,
                 '--holiday-drift': p.drift,
+                '--holiday-opacity': String(p.opacity),
               } as CSSProperties
             }
           />

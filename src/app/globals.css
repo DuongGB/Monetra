@@ -339,64 +339,66 @@ body {
 }
 
 /* Subtle seasonal ambient wash for desktop right-side auth canvas */
-.auth-seasonal-panel[data-holiday='christmas'] {
-  background-image: radial-gradient(
-    780px 460px at 0% 28%,
-    rgba(28, 49, 97, 0.085),
-    transparent 68%
-  );
-}
-.dark .auth-seasonal-panel[data-holiday='christmas'] {
-  background-image: radial-gradient(
-    780px 460px at 0% 28%,
-    rgba(56, 110, 204, 0.14),
-    transparent 70%
-  );
-}
+@media (min-width: 1024px) {
+  .auth-seasonal-panel[data-holiday='christmas'] {
+    background-image: radial-gradient(
+      780px 460px at 0% 28%,
+      rgba(28, 49, 97, 0.085),
+      transparent 68%
+    );
+  }
+  .dark .auth-seasonal-panel[data-holiday='christmas'] {
+    background-image: radial-gradient(
+      780px 460px at 0% 28%,
+      rgba(56, 110, 204, 0.14),
+      transparent 70%
+    );
+  }
 
-.auth-seasonal-panel[data-holiday='tet'] {
-  background-image: radial-gradient(
-    780px 460px at 0% 28%,
-    rgba(133, 30, 40, 0.085),
-    transparent 68%
-  );
-}
-.dark .auth-seasonal-panel[data-holiday='tet'] {
-  background-image: radial-gradient(
-    780px 460px at 0% 28%,
-    rgba(217, 119, 6, 0.12),
-    transparent 70%
-  );
-}
+  .auth-seasonal-panel[data-holiday='tet'] {
+    background-image: radial-gradient(
+      780px 460px at 0% 28%,
+      rgba(133, 30, 40, 0.085),
+      transparent 68%
+    );
+  }
+  .dark .auth-seasonal-panel[data-holiday='tet'] {
+    background-image: radial-gradient(
+      780px 460px at 0% 28%,
+      rgba(217, 119, 6, 0.12),
+      transparent 70%
+    );
+  }
 
-.auth-seasonal-panel[data-holiday='mid-autumn'] {
-  background-image: radial-gradient(
-    780px 460px at 0% 28%,
-    rgba(26, 45, 90, 0.09),
-    transparent 68%
-  );
-}
-.dark .auth-seasonal-panel[data-holiday='mid-autumn'] {
-  background-image: radial-gradient(
-    780px 460px at 0% 28%,
-    rgba(234, 179, 8, 0.11),
-    transparent 70%
-  );
-}
+  .auth-seasonal-panel[data-holiday='mid-autumn'] {
+    background-image: radial-gradient(
+      780px 460px at 0% 28%,
+      rgba(26, 45, 90, 0.09),
+      transparent 68%
+    );
+  }
+  .dark .auth-seasonal-panel[data-holiday='mid-autumn'] {
+    background-image: radial-gradient(
+      780px 460px at 0% 28%,
+      rgba(234, 179, 8, 0.11),
+      transparent 70%
+    );
+  }
 
-.auth-seasonal-panel[data-holiday='halloween'] {
-  background-image: radial-gradient(
-    780px 460px at 0% 28%,
-    rgba(60, 35, 87, 0.09),
-    transparent 68%
-  );
-}
-.dark .auth-seasonal-panel[data-holiday='halloween'] {
-  background-image: radial-gradient(
-    780px 460px at 0% 28%,
-    rgba(234, 88, 12, 0.11),
-    transparent 70%
-  );
+  .auth-seasonal-panel[data-holiday='halloween'] {
+    background-image: radial-gradient(
+      780px 460px at 0% 28%,
+      rgba(60, 35, 87, 0.09),
+      transparent 68%
+    );
+  }
+  .dark .auth-seasonal-panel[data-holiday='halloween'] {
+    background-image: radial-gradient(
+      780px 460px at 0% 28%,
+      rgba(234, 88, 12, 0.11),
+      transparent 70%
+    );
+  }
 }
 
 .sheet-surface {
@@ -707,10 +709,10 @@ body {
     opacity: 0;
   }
   12% {
-    opacity: 0.78;
+    opacity: var(--holiday-opacity, 0.78);
   }
   88% {
-    opacity: 0.65;
+    opacity: calc(var(--holiday-opacity, 0.78) * 0.82);
   }
   100% {
     transform: translate3d(var(--holiday-drift, 14px), 320px, 0);
@@ -724,13 +726,13 @@ body {
     opacity: 0;
   }
   12% {
-    opacity: 0.78;
+    opacity: var(--holiday-opacity, 0.78);
   }
   50% {
     transform: translate3d(var(--holiday-drift, 32px), 170px, 0) rotate(130deg);
   }
   88% {
-    opacity: 0.64;
+    opacity: calc(var(--holiday-opacity, 0.78) * 0.82);
   }
   100% {
     transform: translate3d(calc(var(--holiday-drift, 32px) * 1.4), 350px, 0) rotate(260deg);
@@ -744,13 +746,13 @@ body {
     opacity: 0;
   }
   8% {
-    opacity: 0.78;
+    opacity: var(--holiday-opacity, 0.78);
   }
   50% {
     transform: translate3d(var(--holiday-drift, 32px), 52vh, 0) rotate(145deg);
   }
   90% {
-    opacity: 0.64;
+    opacity: calc(var(--holiday-opacity, 0.78) * 0.82);
   }
   100% {
     transform: translate3d(calc(var(--holiday-drift, 32px) * 1.4), 106vh, 0) rotate(280deg);
@@ -764,10 +766,10 @@ body {
     opacity: 0;
   }
   20% {
-    opacity: 0.8;
+    opacity: var(--holiday-opacity, 0.8);
   }
   80% {
-    opacity: 0.55;
+    opacity: calc(var(--holiday-opacity, 0.8) * 0.7);
   }
   100% {
     transform: translate3d(var(--holiday-drift, 12px), -260px, 0) scale(1.1);
@@ -781,14 +783,14 @@ body {
     opacity: 0;
   }
   15% {
-    opacity: 0.82;
+    opacity: var(--holiday-opacity, 0.82);
   }
   55% {
     transform: translate3d(var(--holiday-drift, 14px), -50vh, 0) scale(1);
-    opacity: 0.76;
+    opacity: calc(var(--holiday-opacity, 0.82) * 0.9);
   }
   88% {
-    opacity: 0.5;
+    opacity: calc(var(--holiday-opacity, 0.82) * 0.62);
   }
   100% {
     transform: translate3d(calc(var(--holiday-drift, 14px) * -0.5), -96vh, 0) scale(1.15);

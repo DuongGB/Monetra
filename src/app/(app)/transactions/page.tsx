@@ -4,7 +4,7 @@ import { listCategories } from '@/features/categories/service';
 import { TransactionsView } from '@/features/transactions/components/transactions-view';
 import { normalizeSearchQuery, parseAmountSearchParam } from '@/features/transactions/filters';
 import { transactionTypeSchema, type TransactionFilters } from '@/features/transactions/schema';
-import { listTransactions } from '@/features/transactions/service';
+import { getLastUsedCategoryIds, listTransactions } from '@/features/transactions/service';
 import { listWalletOptions } from '@/features/wallets/service';
 import { parseMonthRange } from '@/lib/date';
 import { getSessionUserId } from '@/lib/session';
@@ -59,7 +59,7 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
     maxAmount,
   };
 
-  const [result, wallets, categories] = await Promise.all([
+  const [result, wallets, categories, lastUsedCategoryIds] = await Promise.all([
     listTransactions(userId, {
       start,
       end,
@@ -73,6 +73,7 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
     }),
     listWalletOptions(userId, true),
     listCategories(userId, { includeArchived: true }),
+    getLastUsedCategoryIds(userId),
   ]);
 
   return (
@@ -81,6 +82,7 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
       initialCursor={result.nextCursor}
       wallets={wallets}
       categories={categories}
+      lastUsedCategoryIds={lastUsedCategoryIds}
       filters={filters}
     />
   );

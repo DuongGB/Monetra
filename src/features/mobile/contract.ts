@@ -60,4 +60,8 @@ export interface Overview {
     defaultTransactionType: 'expense' | 'income';
   };
   lastUsedWalletId: string | null;
+  lastUsedCategoryIds: {
+    expense: string | null;
+    income: string | null;
+  };
 }

@@ -94,4 +94,16 @@ describe('seasonal auth card, particles, and native chrome safeguards', () => {
     expect(mobileAppTsx).toContain('backgroundColor={effectiveBackground}');
     expect(mobileWebsiteTsx).toContain('style={{ backgroundColor: webViewBackground }}');
   });
+
+  it('scopes desktop .auth-seasonal-panel wash to >= 1024px and avoids 540px mobile pillarbox', () => {
+    expect(globalsCss).toMatch(
+      /@media \(min-width: 1024px\)\s*\{[\s\S]*?\.auth-seasonal-panel\[data-holiday='christmas'\]/,
+    );
+    expect(authShellTsx).not.toContain('max-w-[540px]');
+  });
+
+  it('resets ready flag in showConnectionError and resets chrome on untrusted origin for iOS & Android', () => {
+    expect(mobileWebsiteTsx).toMatch(/function showConnectionError\(\)\s*\{[\s\S]*?ready\.current = false/);
+    expect(mobileWebsiteTsx).toMatch(/if \(!destination \|\| destination\.origin !== origin\)/);
+  });
 });

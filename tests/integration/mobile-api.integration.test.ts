@@ -123,7 +123,26 @@ describe('mobile ledger API', () => {
         expect.objectContaining({ id: origin.id, balance: 100_000 }),
         expect.objectContaining({ id: destination.id, balance: 20_500 }),
       ]),
+      lastUsedCategoryIds: { expense: null, income: null },
       recent: [expect.objectContaining({ id: tx.id })],
+    });
+
+    const food = await createCategory('mobile-one', {
+      name: 'Ăn uống',
+      kind: 'expense',
+      icon: 'utensils',
+      color: '#ef4444',
+    });
+    await createTransaction('mobile-one', {
+      type: 'expense',
+      amount: 10_000,
+      walletId: origin.id,
+      categoryId: food.id,
+      occurredAt: '2026-11-29T10:00:00.000Z',
+    });
+    const overviewWithCategory = await getOverview(request(overviewPath, { headers: { cookie } }));
+    expect(await overviewWithCategory.json()).toMatchObject({
+      lastUsedCategoryIds: { expense: food.id, income: null },
     });
     const query = await list(
       request(`${transactionsPath}?month=2026-12&walletId=${destination.id}`, {

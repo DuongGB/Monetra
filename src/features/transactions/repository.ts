@@ -5,7 +5,7 @@ import { db, type Db } from '@/db';
 import { categories, mobileTransactionCreates, transactions, wallets } from '@/db/schema';
 import { AppError } from '@/lib/result';
 import { escapeLikePattern } from './filters';
-import type { ListTransactionsResult, TransactionType } from './schema';
+import type { LastUsedCategoryIds, ListTransactionsResult, TransactionType } from './schema';
 
 const toWallets = alias(wallets, 'to_wallets');
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -152,6 +152,36 @@ export async function findLastUsedWalletId(userId: string): Promise<string | nul
     .orderBy(desc(transactions.createdAt))
     .limit(1);
   return row?.walletId ?? null;
+}
+
+async function findLastUsedCategoryIdForKind(
+  userId: string,
+  kind: 'expense' | 'income',
+): Promise<string | null> {
+  const [row] = await db
+    .select({ categoryId: transactions.categoryId })
+    .from(transactions)
+    .innerJoin(categories, eq(transactions.categoryId, categories.id))
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        eq(transactions.type, kind),
+        eq(categories.userId, userId),
+        eq(categories.kind, kind),
+        isNull(categories.archivedAt),
+      ),
+    )
+    .orderBy(desc(transactions.createdAt), desc(transactions.id))
+    .limit(1);
+  return row?.categoryId ?? null;
+}
+
+export async function findLastUsedCategoryIds(userId: string): Promise<LastUsedCategoryIds> {
+  const [expense, income] = await Promise.all([
+    findLastUsedCategoryIdForKind(userId, 'expense'),
+    findLastUsedCategoryIdForKind(userId, 'income'),
+  ]);
+  return { expense, income };
 }
 
 export async function insertTransaction(

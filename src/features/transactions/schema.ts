@@ -123,3 +123,8 @@ export interface ListTransactionsResult {
   items: TransactionDto[];
   nextCursor: string | null;
 }
+
+export interface LastUsedCategoryIds {
+  expense: string | null;
+  income: string | null;
+}
