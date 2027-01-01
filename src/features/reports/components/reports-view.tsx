@@ -2,7 +2,8 @@
 
 import { ArrowDownLeft, ArrowUpRight, PiggyBank, Scale } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ReportTabs } from './report-tabs';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/empty-state';
@@ -42,6 +43,7 @@ function formatDelta(val: number | null): string {
 
 export function ReportsView({ report, wallets, preset, from, to, walletId }: ReportsViewProps) {
   const router = useRouter();
+  const search = useSearchParams();
   const [prevPreset, setPrevPreset] = useState(preset);
   const [customOpen, setCustomOpen] = useState(preset === 'custom');
   const [viewingTx, setViewingTx] = useState<TransactionDetailItem | null>(null);
@@ -53,6 +55,10 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
 
   function navigate(nextPreset: PeriodPreset, nextWalletId?: string, nextFrom?: string, nextTo?: string) {
     const params = new URLSearchParams();
+    for (const key of ['date','categoryId']) {
+      const value = search.get(key);
+      if (value) params.set(key,value);
+    }
     params.set('preset', nextPreset);
     if (nextWalletId) params.set('walletId', nextWalletId);
     if (nextPreset === 'custom' && nextFrom && nextTo) {
@@ -87,6 +93,7 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           ))}
         </select>
       </header>
+      <ReportTabs />
 
       <div className="space-y-3">
         <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">

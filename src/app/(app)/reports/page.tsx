@@ -2,13 +2,18 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { ReportsView } from '@/features/reports/components/reports-view';
 import { periodPresetSchema, reportFilterSchema } from '@/features/reports/schema';
-import { getReportData } from '@/features/reports/service';
+import { getCalendarData, getReportData } from '@/features/reports/service';
+import { CalendarView } from '@/features/reports/components/calendar-view';
+import { listCategories } from '@/features/categories/service';
 import { listWalletOptions } from '@/features/wallets/service';
-import { isValidYmd, type PeriodPreset } from '@/lib/date';
+import { formatDateYmd, isValidYmd, type PeriodPreset } from '@/lib/date';
 import { getSessionUserId } from '@/lib/session';
 
 interface PageProps {
   searchParams: Promise<{
+    view?: string | string[];
+    date?: string | string[];
+    categoryId?: string | string[];
     preset?: string | string[];
     from?: string | string[];
     to?: string | string[];
@@ -31,7 +36,18 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   const preset: PeriodPreset = parsedPreset.success ? parsedPreset.data : 'this_month';
 
   const parsedWallet = uuidSchema.safeParse(firstParam(sp.walletId));
-  const walletId = parsedWallet.success ? parsedWallet.data : undefined;
+  const calendar = firstParam(sp.view) === 'calendar';
+  const wallets = await listWalletOptions(userId, true);
+  const walletId = wallets.find((w) => w.id === parsedWallet.data)?.id;
+
+  if (calendar) {
+    const categories = await listCategories(userId, { includeArchived: true });
+    const categoryId = categories.find((c) => c.id === firstParam(sp.categoryId))?.id;
+    const rawDate = firstParam(sp.date);
+    const date = isValidYmd(rawDate) ? rawDate : formatDateYmd(new Date());
+    const data = await getCalendarData(userId, date, walletId, categoryId);
+    return <CalendarView data={data} date={date} wallets={wallets} categories={categories} />;
+  }
 
   const rawFrom = firstParam(sp.from);
   const rawTo = firstParam(sp.to);
@@ -46,15 +62,12 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   const validated = reportFilterSchema.safeParse(candidate);
   const filter = validated.success ? validated.data : { preset: 'this_month' as const };
 
-  const [report, wallets] = await Promise.all([
-    getReportData(userId, filter),
-    listWalletOptions(userId),
-  ]);
+  const report = await getReportData(userId, filter);
 
   return (
     <ReportsView
       report={report}
-      wallets={wallets}
+      wallets={wallets.filter((w) => !w.archivedAt || w.id === walletId)}
       preset={filter.preset}
       from={filter.from}
       to={filter.to}

@@ -3,7 +3,8 @@ export type CalendarMonth = ReturnType<typeof buildCalendar>;
 
 export function buildCalendar(date: string, today: string, points: Point[]) {
   const prefix = date.slice(0, 7);
-  const [year, month] = prefix.split('-').map(Number);
+  const year = Number(prefix.slice(0, 4));
+  const month = Number(prefix.slice(5));
   const count = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const offset = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
   const buckets = new Map(points.map((p) => [p.bucket, p]));
