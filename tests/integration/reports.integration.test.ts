@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
 import { closeDb } from '@/db';
 import { createCategory } from '@/features/categories/service';
-import { getDashboardSummary, getReportData } from '@/features/reports/service';
+import { getCalendarData, getDashboardSummary, getReportData } from '@/features/reports/service';
 import { createTransaction } from '@/features/transactions/service';
 import { createWallet } from '@/features/wallets/service';
 import { createTestUser, resetTestDb } from '../helpers/db';
@@ -16,6 +16,38 @@ describe('reports service', () => {
     await closeDb();
   });
 
+  it('splits at local new year and keeps totals independent of the day cursor', async () => {
+    const id = await createTestUser();
+    const wallet = await createWallet(id, { name: 'Test', type: 'cash', openingBalance: 0 });
+    const options = { icon: 'tag', color: '#64748b' };
+    const expense = await createCategory(id, { ...options, name: 'Food', kind: 'expense' });
+    const income = await createCategory(id, { ...options, name: 'Pay', kind: 'income' });
+    const item = {
+      walletId: wallet.id,
+      categoryId: expense.id,
+      type: 'expense' as const,
+      amount: 25,
+    };
+    await createTransaction(id, { ...item, occurredAt: new Date('2026-12-31T16:59:59Z') });
+    await createTransaction(id, {
+      ...item,
+      type: 'income',
+      categoryId: income.id,
+      amount: 100,
+      occurredAt: new Date('2026-12-31T17:00:00Z'),
+    });
+    expect((await getCalendarData(id, '2026-12-31')).month.expense).toBe(25);
+    const january = await getCalendarData(id, '2027-01-01');
+    expect(january.month).toMatchObject({ income: 100, expense: 0 });
+    expect(january.transactions.items).toHaveLength(1);
+    for (let i = 0; i < 51; i++)
+      await createTransaction(id, { ...item, occurredAt: new Date('2027-02-01T05:00:00Z') });
+    const feb = await getCalendarData(id, '2027-02-01');
+    expect(feb.transactions.items).toHaveLength(50);
+    expect(feb.transactions.nextCursor).toBeTruthy();
+    expect(feb.month.expense).toBe(1275);
+  });
+
   it('excludes transfers, respects Asia/Ho_Chi_Minh month boundary, groups <3% into Khác, and sums to 100%', async () => {
     const u1 = await createTestUser('u1');
     const u2 = await createTestUser('u2');
@@ -24,11 +56,36 @@ describe('reports service', () => {
     const w2 = await createWallet(u1, { name: 'Tiền mặt', type: 'cash', openingBalance: 0 });
     const wU2 = await createWallet(u2, { name: 'Other', type: 'cash', openingBalance: 0 });
 
-    const catSalary = await createCategory(u1, { name: 'Lương', kind: 'income', icon: 'briefcase', color: '#16a34a' });
-    const catFood = await createCategory(u1, { name: 'Ăn uống', kind: 'expense', icon: 'utensils', color: '#ef4444' });
-    const catShop = await createCategory(u1, { name: 'Mua sắm', kind: 'expense', icon: 'shopping-bag', color: '#f97316' });
-    const catTiny = await createCategory(u1, { name: 'Lặt vặt', kind: 'expense', icon: 'tag', color: '#64748b' });
-    const catU2 = await createCategory(u2, { name: 'Ăn uống', kind: 'expense', icon: 'utensils', color: '#ef4444' });
+    const catSalary = await createCategory(u1, {
+      name: 'Lương',
+      kind: 'income',
+      icon: 'briefcase',
+      color: '#16a34a',
+    });
+    const catFood = await createCategory(u1, {
+      name: 'Ăn uống',
+      kind: 'expense',
+      icon: 'utensils',
+      color: '#ef4444',
+    });
+    const catShop = await createCategory(u1, {
+      name: 'Mua sắm',
+      kind: 'expense',
+      icon: 'shopping-bag',
+      color: '#f97316',
+    });
+    const catTiny = await createCategory(u1, {
+      name: 'Lặt vặt',
+      kind: 'expense',
+      icon: 'tag',
+      color: '#64748b',
+    });
+    const catU2 = await createCategory(u2, {
+      name: 'Ăn uống',
+      kind: 'expense',
+      icon: 'utensils',
+      color: '#ef4444',
+    });
 
     // March 2026 transactions (+07:00)
     await createTransaction(u1, {
@@ -84,8 +141,30 @@ describe('reports service', () => {
       occurredAt: new Date('2026-03-10T05:00:00Z'),
     });
 
-    const report = await getReportData(u1, { preset: 'this_month' }, new Date('2026-03-20T05:00:00Z'));
+    const report = await getReportData(
+      u1,
+      { preset: 'this_month' },
+      new Date('2026-03-20T05:00:00Z'),
+    );
 
+    const calendar = await getCalendarData(u1, '2026-03-12');
+    expect(calendar.month.income).toBe(report.summary.income);
+    expect(calendar.month.expense).toBe(report.summary.expense);
+    expect(calendar.transactions.items.map((t) => t.type)).toEqual(['transfer']);
+    for (const walletId of [w1.id, w2.id]) {
+      const day = await getCalendarData(u1, '2026-03-12', walletId);
+      const scoped = await getReportData(
+        u1,
+        { preset: 'this_month', walletId },
+        new Date('2026-03-12'),
+      );
+      expect(day.month.expense).toBe(scoped.summary.expense);
+      expect(day.transactions.items).toHaveLength(1);
+    }
+    const filtered = await getCalendarData(u1, '2026-03-12', w1.id, catFood.id);
+    expect(filtered.transactions.items).toHaveLength(0);
+    expect(filtered.month.expense).toBe(6_000_000);
+    expect((await getCalendarData(u1, '2026-03-10', w2.id, catFood.id)).month.expense).toBe(0);
     expect(report.summary.income).toBe(10_000_000);
     expect(report.summary.expense).toBe(10_000_000);
     expect(report.summary.net).toBe(0);
@@ -118,8 +197,18 @@ describe('reports service', () => {
     const u1 = await createTestUser('u1');
     const w1 = await createWallet(u1, { name: 'VCB', type: 'bank', openingBalance: 0 });
     const w2 = await createWallet(u1, { name: 'Tiền mặt', type: 'cash', openingBalance: 0 });
-    const catSalary = await createCategory(u1, { name: 'Lương', kind: 'income', icon: 'briefcase', color: '#16a34a' });
-    const catFood = await createCategory(u1, { name: 'Ăn uống', kind: 'expense', icon: 'utensils', color: '#ef4444' });
+    const catSalary = await createCategory(u1, {
+      name: 'Lương',
+      kind: 'income',
+      icon: 'briefcase',
+      color: '#16a34a',
+    });
+    const catFood = await createCategory(u1, {
+      name: 'Ăn uống',
+      kind: 'expense',
+      icon: 'utensils',
+      color: '#ef4444',
+    });
 
     // Previous month (Feb 2026): w1 income 8M, expense 2M
     await createTransaction(u1, {
@@ -200,7 +289,11 @@ describe('reports service', () => {
 
   it('returns null savingsRate when income is 0', async () => {
     const u1 = await createTestUser('u1');
-    const report = await getReportData(u1, { preset: 'this_month' }, new Date('2026-03-20T05:00:00Z'));
+    const report = await getReportData(
+      u1,
+      { preset: 'this_month' },
+      new Date('2026-03-20T05:00:00Z'),
+    );
     expect(report.summary.savingsRate).toBeNull();
     expect(report.summary.incomeChangePercent).toBeNull();
   });
@@ -209,9 +302,24 @@ describe('reports service', () => {
     const u1 = await createTestUser('u1');
     const w1 = await createWallet(u1, { name: 'VCB', type: 'bank', openingBalance: 0 });
     const w2 = await createWallet(u1, { name: 'Tiền mặt', type: 'cash', openingBalance: 0 });
-    const catSalary = await createCategory(u1, { name: 'Lương', kind: 'income', icon: 'briefcase', color: '#16a34a' });
-    const catFood = await createCategory(u1, { name: 'Ăn uống', kind: 'expense', icon: 'utensils', color: '#ef4444' });
-    const catTiny = await createCategory(u1, { name: 'Lặt vặt', kind: 'expense', icon: 'tag', color: '#64748b' });
+    const catSalary = await createCategory(u1, {
+      name: 'Lương',
+      kind: 'income',
+      icon: 'briefcase',
+      color: '#16a34a',
+    });
+    const catFood = await createCategory(u1, {
+      name: 'Ăn uống',
+      kind: 'expense',
+      icon: 'utensils',
+      color: '#ef4444',
+    });
+    const catTiny = await createCategory(u1, {
+      name: 'Lặt vặt',
+      kind: 'expense',
+      icon: 'tag',
+      color: '#64748b',
+    });
 
     await createTransaction(u1, {
       type: 'income',

@@ -4,7 +4,7 @@ import { categories, transactions, wallets } from '@/db/schema';
 import { APP_TIMEZONE } from '@/lib/date';
 import type { TopExpenseItem, TrendPoint } from './schema';
 
-function baseScope(userId: string, start: Date, end: Date, walletId?: string) {
+function baseScope(userId: string, start: Date, end: Date, walletId?: string, categoryId?: string) {
   const conds = [
     eq(transactions.userId, userId),
     ne(transactions.type, 'transfer'),
@@ -12,6 +12,7 @@ function baseScope(userId: string, start: Date, end: Date, walletId?: string) {
     lt(transactions.occurredAt, end),
   ];
   if (walletId) conds.push(eq(transactions.walletId, walletId));
+  if (categoryId) conds.push(eq(transactions.categoryId, categoryId));
   return and(...conds);
 }
 
@@ -125,6 +126,7 @@ export async function getTrendSeries(
   end: Date,
   granularity: 'day' | 'month',
   walletId?: string,
+  categoryId?: string,
 ): Promise<TrendPoint[]> {
   const fmt = granularity === 'day' ? 'YYYY-MM-DD' : 'YYYY-MM';
   const bucketExpr = sql<string>`to_char(date_trunc(${sql.raw(`'${granularity}'`)}, ${transactions.occurredAt} AT TIME ZONE ${sql.raw(`'${APP_TIMEZONE}'`)}), ${sql.raw(`'${fmt}'`)})`;
@@ -136,7 +138,7 @@ export async function getTrendSeries(
       expense: sql<string>`COALESCE(SUM(CASE WHEN ${transactions.type} = 'expense' THEN ${transactions.amount} ELSE 0 END), 0)`,
     })
     .from(transactions)
-    .where(baseScope(userId, start, end, walletId))
+    .where(baseScope(userId, start, end, walletId, categoryId))
     .groupBy(bucketExpr)
     .orderBy(bucketExpr);
 

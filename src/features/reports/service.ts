@@ -1,4 +1,6 @@
-import { getPeriodRange } from '@/lib/date';
+import { formatDateYmd, getPeriodRange, isValidYmd } from '@/lib/date';
+import { listTransactions } from '@/features/transactions/service';
+import { buildCalendar } from './calendar';
 import { allocatePercentages, calcChangePercent, calcSavingsRate } from '@/lib/percent';
 import * as repo from './repository';
 import {
@@ -8,6 +10,19 @@ import {
   type ReportFilter,
   reportFilterSchema,
 } from './schema';
+
+export async function getCalendarData(userId: string, date: string, walletId?: string, categoryId?: string) {
+  if (!isValidYmd(date)) throw new Error('Ngày không hợp lệ');
+  const { start, end } = getPeriodRange('custom', undefined, { from: date, to: date });
+  const range = getPeriodRange('this_month', start);
+  const query = { start, end, walletId, categoryId, limit: 50 };
+  const [points, transactions] = await Promise.all([
+    repo.getTrendSeries(userId, range.start, range.end, 'day', walletId, categoryId),
+    listTransactions(userId, query),
+  ]);
+  const today = formatDateYmd(new Date());
+  return { month: buildCalendar(date, today, points), today, transactions, query };
+}
 
 function attachPercents(
   rows: { categoryId: string; name: string; icon: string; color: string; amount: number; count: number }[],
