@@ -115,12 +115,12 @@ export function AlertDialog({
           onClose();
         }
       }}
-      className="animate-overlay-in fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-[4px]"
+      className="animate-overlay-in fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-md"
     >
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="sheet-surface animate-dialog-in w-full max-w-sm rounded-2xl border border-[var(--border)] p-5 sm:p-6"
+        className="sheet-surface animate-dialog-in w-full max-w-sm rounded-[24px] border border-[var(--glass-border)] p-5 sm:p-6"
       >
         <div className="flex items-start gap-3.5">
           <div

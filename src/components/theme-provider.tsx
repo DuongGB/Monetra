@@ -130,7 +130,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         toastOptions={{
           classNames: {
             toast:
-              'rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] shadow-xl font-sans text-sm',
+              'rounded-2xl border border-[var(--glass-border)] bg-[var(--surface-elevated)] backdrop-blur-2xl shadow-xl font-sans text-sm',
             title: 'font-semibold tracking-tight',
             description: 'text-xs opacity-90',
           },

@@ -10,7 +10,7 @@ import type { InAppNotificationDto, NotificationInboxResponse } from '../contrac
 interface NotificationBellProps {
   viewerId: string;
   size?: 'sm' | 'md';
-  variant?: 'ghost' | 'surface';
+  variant?: 'ghost' | 'surface' | 'sidebar' | 'sidebar-rail';
   align?: 'left' | 'right';
   tabIndex?: number;
 }
@@ -50,6 +50,7 @@ export function NotificationBell({
 
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const requestVersionRef = useRef(0);
 
   const fetchInbox = useCallback(async (showSpinner = false) => {
@@ -87,11 +88,25 @@ export function NotificationBell({
     const button = buttonRef.current;
     if (!button) return;
     const rect = button.getBoundingClientRect();
+    const isSidebarVariant = variant === 'sidebar' || variant === 'sidebar-rail';
+    if (isSidebarVariant) {
+      const left = Math.min(
+        rect.right + 14,
+        Math.max(VIEWPORT_MARGIN, window.innerWidth - POPOVER_WIDTH - VIEWPORT_MARGIN),
+      );
+      const estimatedHeight = 420;
+      const top = Math.max(
+        VIEWPORT_MARGIN,
+        Math.min(rect.top - 12, window.innerHeight - estimatedHeight - VIEWPORT_MARGIN),
+      );
+      setPopoverCoords({ top, left });
+      return;
+    }
     const preferredLeft = align === 'left' ? rect.left : rect.right - POPOVER_WIDTH;
     const maxLeft = Math.max(VIEWPORT_MARGIN, window.innerWidth - POPOVER_WIDTH - VIEWPORT_MARGIN);
     const left = Math.min(Math.max(VIEWPORT_MARGIN, preferredLeft), maxLeft);
     setPopoverCoords({ top: rect.bottom + 8, left });
-  }, [align]);
+  }, [align, variant]);
 
   useEffect(() => {
     let active = true;
@@ -130,7 +145,8 @@ export function NotificationBell({
       const target = event.target as Node;
       if (
         buttonRef.current?.contains(target) ||
-        popoverRef.current?.contains(target)
+        popoverRef.current?.contains(target) ||
+        sheetRef.current?.contains(target)
       ) {
         return;
       }
@@ -211,11 +227,15 @@ export function NotificationBell({
   }
 
   const buttonClass =
-    variant === 'surface'
-      ? size === 'sm'
-        ? 'btn-luxury-secondary relative inline-flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center rounded-xl text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400'
-        : 'btn-luxury-secondary relative inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-xl text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400'
-      : 'relative inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-xl text-[var(--muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400';
+    variant === 'sidebar'
+      ? 'group relative flex min-h-9 w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[var(--text-secondary)] transition-all hover:bg-black/[0.045] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:hover:bg-white/[0.08]'
+      : variant === 'sidebar-rail'
+        ? 'group relative inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-full text-[var(--text-secondary)] transition-all hover:bg-black/[0.05] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:hover:bg-white/[0.10]'
+        : variant === 'surface'
+          ? size === 'sm'
+            ? 'btn-luxury-secondary relative inline-flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center rounded-xl text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400'
+            : 'btn-luxury-secondary relative inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-xl text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400'
+          : 'relative inline-flex h-9 w-9 shrink-0 touch-manipulation items-center justify-center rounded-xl text-[var(--muted)] transition-colors hover:bg-[var(--surface-subtle)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400';
 
   const badgeLabel = unreadCount > 9 ? '9+' : String(unreadCount);
 
@@ -338,7 +358,7 @@ export function NotificationBell({
 
   return (
     <>
-      <button
+        <button
         ref={buttonRef}
         type="button"
         onClick={handleToggle}
@@ -349,14 +369,43 @@ export function NotificationBell({
         title="Thông báo"
         className={buttonClass}
       >
-        <Bell className="h-[18px] w-[18px]" />
-        {unreadCount > 0 && (
-          <span
-            aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-700 px-1 text-[10px] leading-none font-semibold tabular-nums text-white ring-2 ring-[var(--surface)] dark:bg-accent-400 dark:text-[#052419]"
-          >
-            {badgeLabel}
-          </span>
+        {variant === 'sidebar' ? (
+          <>
+            <span className="flex min-w-0 items-center gap-2.5">
+              <Bell className="h-4 w-4 shrink-0 text-[var(--muted)] transition-colors group-hover:text-[var(--text)]" />
+              <span className="truncate">Thông báo</span>
+            </span>
+            {unreadCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-accent-600 px-1.5 text-[10px] leading-none font-semibold tabular-nums text-white shadow-[0_0_10px_color-mix(in_srgb,var(--accent-400)_55%,transparent)] dark:bg-accent-400 dark:text-[#041510]"
+              >
+                {badgeLabel}
+              </span>
+            )}
+          </>
+        ) : variant === 'sidebar-rail' ? (
+          <>
+            <Bell className="h-4 w-4" />
+            {unreadCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="glass-accent-dot absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full"
+              />
+            )}
+          </>
+        ) : (
+          <>
+            <Bell className="h-[18px] w-[18px]" />
+            {unreadCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-700 px-1 text-[10px] leading-none font-semibold tabular-nums text-white ring-2 ring-[var(--surface-solid)] dark:bg-accent-400 dark:text-[#052419]"
+              >
+                {badgeLabel}
+              </span>
+            )}
+          </>
         )}
       </button>
 
@@ -371,7 +420,7 @@ export function NotificationBell({
                 role="dialog"
                 aria-label="Hộp thư thông báo"
                 style={{ top: popoverCoords.top, left: popoverCoords.left, width: POPOVER_WIDTH }}
-                className="card-surface animate-dialog-in fixed z-[70] hidden overflow-hidden rounded-2xl border border-[var(--border)] md:block"
+                className="sheet-surface animate-dialog-in fixed z-[70] hidden overflow-hidden rounded-[22px] border border-[var(--glass-border)] md:block"
               >
                 {panelBody}
               </div>
@@ -385,6 +434,7 @@ export function NotificationBell({
                 className="animate-overlay-in absolute inset-0 bg-black/45 backdrop-blur-[2px]"
               />
               <div
+                ref={sheetRef}
                 role="dialog"
                 aria-modal="true"
                 aria-label="Hộp thư thông báo"

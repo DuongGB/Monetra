@@ -1,12 +1,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HOLIDAY_SEASONS } from '@/lib/holiday-season';
 import { HOLIDAY_THEMES } from '@/lib/holiday-theme';
 
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
 describe('HOLIDAY_THEMES', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('greets the incoming year across midnight in Vietnam', () => {
+    vi.useFakeTimers();
+    const theme = HOLIDAY_THEMES['new-year'];
+    vi.setSystemTime(new Date('2026-12-31T16:59:59Z'));
+    expect(theme.greeting).toBe('Chúc mừng năm mới 2027');
+    vi.setSystemTime(new Date('2026-12-31T17:00:00Z'));
+    expect(theme.greeting).toBe('Chúc mừng năm mới 2027');
+    vi.setSystemTime(new Date('2027-12-26T17:00:00Z'));
+    expect(theme.greeting).toBe('Chúc mừng năm mới 2028');
+  });
+
   it('defines complete metadata for every holiday season', () => {
     for (const season of HOLIDAY_SEASONS) {
       const theme = HOLIDAY_THEMES[season];

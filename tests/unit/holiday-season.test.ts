@@ -5,7 +5,12 @@ describe('getHolidaySeason', () => {
   it.each([
     ['2026-12-07T16:59:59Z', null],
     ['2026-12-07T17:00:00Z', 'christmas'],
-    ['2026-12-26T17:00:00Z', null],
+    ['2026-12-26T16:59:59Z', 'christmas'],
+    ['2026-12-26T17:00:00Z', 'new-year'],
+    ['2027-01-01T04:00:00Z', 'new-year'],
+    ['2027-01-05T16:59:59Z', 'new-year'],
+    ['2027-01-05T17:00:00Z', null],
+    ['2036-12-31T17:00:00Z', 'new-year'],
     ['2027-01-27T04:00:00Z', 'tet'],
     ['2030-01-23T04:00:00Z', 'tet'],
     ['2028-02-06T04:00:00Z', null],
@@ -22,6 +27,7 @@ describe('getHolidaySeason', () => {
 describe('resolveHolidayPreview', () => {
   it('returns matching season or null outside production', () => {
     expect(resolveHolidayPreview('christmas', 'development')).toBe('christmas');
+    expect(resolveHolidayPreview('new-year', 'development')).toBe('new-year');
     expect(resolveHolidayPreview('tet', 'test')).toBe('tet');
     expect(resolveHolidayPreview('mid-autumn', 'development')).toBe('mid-autumn');
     expect(resolveHolidayPreview('halloween', 'development')).toBe('halloween');

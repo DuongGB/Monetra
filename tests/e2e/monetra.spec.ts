@@ -28,7 +28,7 @@ test('register, manage wallets, record income/expense/transfer, and verify repor
   // Add an expense (50k) from Vietcombank via quick-add button
   await page.getByRole('button', { name: 'Thêm giao dịch' }).first().click();
   await page.getByLabel(/Số tiền/).fill('50k');
-  await page.getByLabel('Ví', { exact: true }).selectOption({ label: 'Vietcombank' });
+  await page.getByRole('combobox', { name: 'Ví', exact: true }).selectOption({ label: 'Vietcombank' });
   await page.getByRole('button', { name: 'Lưu giao dịch' }).click();
   await expect(page.getByText('Đã lưu giao dịch.').first()).toBeVisible();
   await expect(vcbCard.getByText('950.000 ₫', { exact: true })).toBeVisible();
@@ -37,7 +37,7 @@ test('register, manage wallets, record income/expense/transfer, and verify repor
   await page.getByRole('button', { name: 'Thêm giao dịch' }).first().click();
   await page.getByRole('tab', { name: 'Thu nhập' }).click();
   await page.getByLabel(/Số tiền/).fill('200k');
-  await page.getByLabel('Ví', { exact: true }).selectOption({ label: 'Vietcombank' });
+  await page.getByRole('combobox', { name: 'Ví', exact: true }).selectOption({ label: 'Vietcombank' });
   await page.getByRole('button', { name: 'Lưu giao dịch' }).click();
   await expect(vcbCard.getByText('1.150.000 ₫', { exact: true })).toBeVisible();
 

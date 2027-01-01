@@ -1,7 +1,7 @@
 import { millisecondsInDay } from 'date-fns/constants';
 import { formatDateYmd } from '@/lib/date';
 
-export const HOLIDAY_SEASONS = ['tet', 'mid-autumn', 'halloween', 'christmas'] as const;
+export const HOLIDAY_SEASONS = ['tet', 'mid-autumn', 'halloween', 'christmas', 'new-year'] as const;
 export type HolidaySeason = (typeof HOLIDAY_SEASONS)[number];
 
 const HOLIDAY_SEASON_SET = new Set<string>(HOLIDAY_SEASONS);
@@ -45,6 +45,7 @@ export function getHolidaySeason(now: Date = new Date()): HolidaySeason | null {
   const year = localDate.slice(0, 4);
   const monthDay = localDate.slice(5);
 
+  if (monthDay >= '12-27' || monthDay <= '01-05') return 'new-year';
   if (monthDay >= '12-08' && monthDay <= '12-26') return 'christmas';
   if (monthDay >= '10-24' && monthDay <= '10-31') return 'halloween';
 

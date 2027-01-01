@@ -87,6 +87,14 @@ const RISING_MOTES: Record<'mid-autumn' | 'halloween', readonly FallingParticle[
 };
 
 const STARS_BY_SEASON: Record<HolidaySeason, readonly StarParticle[]> = {
+  'new-year': [
+    { id: 'n1', left: '64%', top: '16%', size: 10, duration: '4s', delay: '-2s', color: '#ffde97' },
+    { id: 'n2', left: '87%', top: '58%', size: 13, duration: '5s', delay: '-1s', color: '#fff3ce' },
+    { id: 'n3', left: '47%', top: '76%', size: 8, duration: '6s', delay: '-4s', color: '#ffd483' },
+    { id: 'n4', left: '95%', top: '26%', size: 7, duration: '5s', delay: '-3s', color: '#fff3ce' },
+    { id: 'n5', left: '12%', top: '35%', size: 12, duration: '4s', delay: '-1s', color: '#ffd483' },
+    { id: 'n6', left: '22%', top: '12%', size: 8, duration: '6s', delay: '-2s', color: '#fff3ce' },
+  ],
   christmas: [
     { id: 'cs1', left: '16%', top: '14%', size: 8, duration: '4.6s', delay: '-0.8s', color: '#fff7d6' },
     { id: 'cs2', left: '42%', top: '20%', size: 6, duration: '5.4s', delay: '-2.1s', color: '#e0f2fe' },
@@ -157,6 +165,13 @@ export function HolidayParticles({ season, density = 'compact' }: HolidayParticl
         <SparkleStar key={star.id} star={star} />
       ))}
 
+      {season === 'new-year' && (
+        <>
+          <span className="holiday-firework" />
+          <span className="holiday-firework holiday-firework-secondary" />
+        </>
+      )}
+
       {season === 'christmas' &&
         SNOW_PARTICLES.slice(0, density === 'full' ? 14 : 8).map((p) => (
           <span
@@ -177,7 +192,7 @@ export function HolidayParticles({ season, density = 'compact' }: HolidayParticl
           />
         ))}
 
-      {season === 'tet' &&
+      {(season === 'tet' || season === 'new-year') &&
         PETAL_PARTICLES.slice(0, density === 'full' ? 12 : 7).map((p) => (
           <span
             key={p.id}
@@ -187,7 +202,8 @@ export function HolidayParticles({ season, density = 'compact' }: HolidayParticl
                 left: p.left,
                 width: `${p.size}px`,
                 height: `${Math.round(p.size * 0.65)}px`,
-                backgroundColor: p.color,
+                backgroundColor: season === 'new-year' ? '#ffe3a1' : p.color,
+                borderRadius: season === 'new-year' ? '1px' : undefined,
                 opacity: p.opacity,
                 animationDuration: p.duration,
                 animationDelay: p.delay,

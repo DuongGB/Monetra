@@ -100,16 +100,16 @@ export function Dialog({
           onClose();
         }
       }}
-      className={`animate-overlay-in fixed inset-0 z-[60] flex justify-center bg-stone-950/55 backdrop-blur-[4px] ${
+      className={`animate-overlay-in fixed inset-0 z-[60] flex justify-center bg-slate-950/55 backdrop-blur-md ${
         mobileSheet ? 'items-end p-0 sm:items-center sm:p-5' : 'items-center p-4 sm:p-5'
       }`}
     >
       <div
         ref={panelRef}
-        className={`sheet-surface flex w-full ${maxWidthClass} flex-col overflow-hidden border-[var(--border)] ${
+        className={`sheet-surface flex w-full ${maxWidthClass} flex-col overflow-hidden border-[var(--glass-border)] ${
           mobileSheet
-            ? 'animate-sheet-in sm:animate-dialog-in max-h-[92dvh] rounded-t-[28px] border-t sm:max-h-[85dvh] sm:rounded-2xl sm:border'
-            : 'animate-dialog-in max-h-[86dvh] rounded-2xl border'
+            ? 'animate-sheet-in sm:animate-dialog-in max-h-[92dvh] rounded-t-[28px] border-t sm:max-h-[85dvh] sm:rounded-[24px] sm:border'
+            : 'animate-dialog-in max-h-[86dvh] rounded-[24px] border'
         }`}
       >
         {/* Native iOS Sheet Grabber Handle */}
