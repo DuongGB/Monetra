@@ -6,11 +6,12 @@ import { getUserPreferences } from '@/features/settings/service';
 import { getLastUsedCategoryIds, getLastUsedWalletId } from '@/features/transactions/service';
 import { listWalletOptions } from '@/features/wallets/service';
 import { getHolidaySeason } from '@/lib/holiday-season';
-import { getSessionUserId } from '@/lib/session';
+import { getSessionUser } from '@/lib/session';
 
 export default async function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
-  const userId = await getSessionUserId();
-  if (!userId) redirect('/login');
+  const user = await getSessionUser();
+  if (!user) redirect('/login');
+  const userId = user.id;
 
   const holidaySeason = getHolidaySeason();
 
@@ -27,6 +28,8 @@ export default async function AuthenticatedLayout({ children }: { children: Reac
     <UserPreferencesProvider initialPreferences={preferences}>
       <AppShell
         viewerId={userId}
+        viewerName={user.name}
+        viewerEmail={user.email}
         wallets={wallets}
         categories={categories}
         lastUsedWalletId={lastUsedWalletId}

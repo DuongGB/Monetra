@@ -1,4 +1,5 @@
 import type { HolidaySeason } from '@/lib/holiday-season';
+import { formatDateYmd } from '@/lib/date';
 
 export interface HolidayTheme {
   season: HolidaySeason;
@@ -12,6 +13,21 @@ export interface HolidayTheme {
 }
 
 export const HOLIDAY_THEMES: Record<HolidaySeason, HolidayTheme> = {
+  'new-year': {
+    season: 'new-year',
+    authImage: '/holidays/new-year-auth.webp',
+    heroImage: '/holidays/new-year-hero.webp',
+    get greeting() {
+      const date = formatDateYmd(new Date());
+      const year = Number(date.slice(0, 4));
+      return `Chúc mừng năm mới ${date.slice(5, 7) === '12' ? year + 1 : year}`;
+    },
+    skyTopHex: '#07142e',
+    skyBottomHex: '#17345e',
+    surfaceBadgeClass:
+      'border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-200/25 dark:bg-amber-950/50 dark:text-amber-100',
+    heroBadgeClass: 'border-amber-200/40 bg-slate-950/50 text-amber-100',
+  },
   christmas: {
     season: 'christmas',
     authImage: '/holidays/christmas-auth.webp',

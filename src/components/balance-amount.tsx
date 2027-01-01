@@ -25,7 +25,7 @@ export function BalanceAmount({ amount, className }: BalanceAmountProps) {
 
 interface PrivacyToggleButtonProps {
   variant?: 'icon' | 'hero';
-  size?: 'sm' | 'md';
+  size?: 'xs' | 'sm' | 'md';
 }
 
 export function PrivacyToggleButton({ variant = 'icon', size = 'md' }: PrivacyToggleButtonProps) {
@@ -47,7 +47,13 @@ export function PrivacyToggleButton({ variant = 'icon', size = 'md' }: PrivacyTo
     );
   }
 
-  const sizeClass = size === 'sm' ? 'h-10 w-10 sm:h-9 sm:w-9' : 'h-10 w-10 sm:h-9 sm:w-9';
+  const sizeClass =
+    size === 'xs'
+      ? 'h-8 w-8 rounded-full'
+      : size === 'sm'
+        ? 'h-10 w-10 rounded-xl sm:h-9 sm:w-9'
+        : 'h-10 w-10 rounded-xl sm:h-9 sm:w-9';
+  const iconClass = size === 'xs' ? 'h-3.5 w-3.5' : 'h-[17px] w-[17px]';
 
   return (
     <button
@@ -56,9 +62,9 @@ export function PrivacyToggleButton({ variant = 'icon', size = 'md' }: PrivacyTo
       aria-label={label}
       aria-pressed={balancesHidden}
       title={label}
-      className={`btn-luxury-secondary inline-flex ${sizeClass} shrink-0 touch-manipulation items-center justify-center rounded-xl text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400`}
+      className={`btn-luxury-secondary inline-flex ${sizeClass} shrink-0 touch-manipulation items-center justify-center text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700 dark:focus-visible:ring-accent-400`}
     >
-      {balancesHidden ? <Eye className="h-[17px] w-[17px]" /> : <EyeOff className="h-[17px] w-[17px]" />}
+      {balancesHidden ? <Eye className={iconClass} /> : <EyeOff className={iconClass} />}
     </button>
   );
 }

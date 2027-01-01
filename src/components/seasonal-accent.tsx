@@ -13,8 +13,18 @@ interface SeasonalBadgeProps {
   className?: string;
 }
 
+function NewYearSpark({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
+      <path d="M10 3Q11 12 20 13Q11 14 10 23Q9 14 0 13Q9 12 10 3ZM19 0Q20 4 24 5Q20 6 19 10Q18 6 14 5Q18 4 19 0Z" />
+    </svg>
+  );
+}
+
 function BrandEmblemSvg({ season }: { season: HolidaySeason }) {
   switch (season) {
+    case 'new-year':
+      return <NewYearSpark className="h-full w-full text-amber-300 drop-shadow-md" />;
     case 'christmas':
       // Sculpted crimson-velvet Santa hat with ivory trim
       return (
@@ -109,6 +119,8 @@ function BrandEmblemSvg({ season }: { season: HolidaySeason }) {
 
 function BadgeMiniIcon({ season }: { season: HolidaySeason }) {
   switch (season) {
+    case 'new-year':
+      return <NewYearSpark className="h-3.5 w-3.5 shrink-0" />;
     case 'christmas':
       return (
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className="h-3.5 w-3.5 shrink-0">

@@ -1,6 +1,47 @@
 import { expect, test } from '@playwright/test';
 import { register } from './register';
 
+test.describe('mobile notification inbox', () => {
+  test.use({ viewport: { width: 382, height: 833 }, hasTouch: true, isMobile: true });
+
+  const item = {
+    id: '11111111-1111-4111-8111-111111111111',
+    title: 'Monetra · Tổng kết 24/12',
+    body: 'Thu 0 ₫',
+    createdAt: new Date().toISOString(),
+    readAt: null,
+    href: '/reports?preset=custom&from=2026-12-24&to=2026-12-24',
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/api/notifications/inbox', route =>
+      route.fulfill({ json: { items: [item], unreadCount: 1 } }),
+    );
+    await page.route('**/api/notifications/inbox/read', route =>
+      route.fulfill({ json: { unreadCount: 0 } }),
+    );
+    await register(page, `inbox-${Date.now()}@example.com`, 'Mobile Inbox', 'test passphrase 123');
+    await page.getByRole('button', { name: 'Thông báo (1 chưa đọc)' }).tap();
+  });
+
+  test('tapping a notification sends its ID and opens its report', async ({ page }) => {
+    const inbox = page.getByRole('dialog', { name: 'Hộp thư thông báo' });
+    const read = page.waitForRequest('**/api/notifications/inbox/read');
+    await inbox.getByText(item.title).tap();
+    expect((await read).postDataJSON()).toEqual({ id: item.id });
+    await expect(page).toHaveURL(item.href);
+  });
+
+  test('marking all read clears the badge and keeps the inbox open', async ({ page }) => {
+    const inbox = page.getByRole('dialog', { name: 'Hộp thư thông báo' });
+    const read = page.waitForRequest('**/api/notifications/inbox/read');
+    await inbox.getByRole('button', { name: 'Đọc tất cả' }).tap();
+    expect((await read).postDataJSON()).toEqual({ all: true });
+    await expect(page.getByRole('button', { name: 'Thông báo', exact: true })).toBeVisible();
+    await expect(inbox).toBeVisible();
+  });
+});
+
 test('notification controls preserve consent and account privacy on desktop and phone', async ({ page }) => {
   await page.addInitScript(() => {
     let calls = 0;
