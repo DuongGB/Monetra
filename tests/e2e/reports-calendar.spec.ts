@@ -1,6 +1,59 @@
 import { expect, test } from '@playwright/test';
 import { register } from './register';
 
+test('creates, moves and deletes a filtered transaction from a day', async ({ page }) => {
+  await register(
+    page,
+    'calendar-edit-' + Date.now() + '@example.com',
+    'Calendar Test',
+    'test passphrase 123',
+  );
+  await page.goto('/reports?view=calendar&date=2026-12-15');
+  const panel = page.getByRole('region', { name: 'Giao dịch trong ngày' });
+  const wallet = page.getByLabel('Lọc theo ví');
+  await wallet.selectOption({ label: 'Tiền mặt' });
+  await expect(page).toHaveURL(/walletId=/);
+  const category = page.getByLabel('Lọc theo danh mục');
+  const id = await category
+    .locator('option')
+    .filter({ hasText: /^−/ })
+    .last()
+    .getAttribute('value');
+  await category.selectOption(id!);
+  await expect(page).toHaveURL(/categoryId=/);
+  await panel.getByRole('button', { name: 'Thêm', exact: true }).click({ timeout: 5000 });
+  await expect(page.locator('#tx-date')).toHaveValue(/^15\/12\/2026/);
+  await expect(page.locator('#tx-category')).toHaveValue(id!);
+  await expect(page.locator('#tx-wallet')).toHaveValue(await wallet.inputValue());
+  const amount = page.getByLabel(/Số tiền/);
+  await amount.fill('0');
+  await page.locator('#tx-note').fill('Calendar coffee');
+  const save = page.getByRole('button', { name: 'Lưu giao dịch' });
+  await save.click();
+  await expect(page.locator('#tx-note')).toHaveValue('Calendar coffee');
+  await amount.fill('35k');
+  await save.click();
+  const row = panel.getByText('Calendar coffee');
+  await expect(panel.getByText('Chi 35.000 ₫')).toBeVisible();
+  await row.click();
+  await page.getByRole('button', { name: 'Sửa', exact: true }).click();
+  await page.locator('#tx-date').fill('01/01/2027 09:00');
+  await page.getByRole('button', { name: 'Cập nhật', exact: true }).click();
+  await expect(row).toHaveCount(0);
+  await expect(panel.getByText('Chi 0 ₫')).toBeVisible();
+  await expect(page).toHaveURL(/date=2026-12-15/);
+  await page.getByRole('button', { name: 'Tháng sau' }).click();
+  await page.getByRole('button', { name: /^01\/01\/2027/ }).click();
+  for (const confirm of ['Hủy', 'Xóa giao dịch']) {
+    await row.click();
+    await page.getByRole('button', { name: 'Xóa', exact: true }).click();
+    await page.getByRole('button', { name: confirm, exact: true }).click();
+  }
+  await expect(row).toHaveCount(0);
+  await expect(panel.getByText('Chi 0 ₫')).toBeVisible();
+  await expect(page.getByText('Chưa có khoản chi')).toBeVisible();
+});
+
 test('keeps paginated transactions scoped to the selected wallet', async ({ page }) => {
   const email = 'calendar-pages-' + Date.now() + '@example.com';
   await register(page, email, 'Calendar Pages', 'test passphrase 123');
@@ -23,6 +76,13 @@ test('keeps paginated transactions scoped to the selected wallet', async ({ page
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 320, height: 720 });
   await expect(more).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  expect(
+    await page
+      .locator('[aria-pressed=true]')
+      .filter({ hasText: '15' })
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
   expect(await page.locator('body').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   let release!: () => void;
   const delay = new Promise<void>((resolve) => {

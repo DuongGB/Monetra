@@ -27,6 +27,7 @@ interface TransactionFormSheetProps {
   defaultWalletId: string | null;
   defaultCategoryIds?: LastUsedCategoryIds;
   defaultTransactionType?: DefaultTransactionType;
+  initialDate?: string;
   editing?: TransactionDto | null;
 }
 
@@ -67,6 +68,7 @@ function TransactionFormBody({
   defaultWalletId,
   defaultCategoryIds,
   defaultTransactionType,
+  initialDate,
   editing,
 }: TransactionFormSheetProps) {
   const router = useRouter();
@@ -89,9 +91,11 @@ function TransactionFormBody({
   const [walletId, setWalletId] = useState(initialWalletId);
   const [toWalletId, setToWalletId] = useState(initialToWalletId);
   const [categoryId, setCategoryId] = useState(initialCategoryId);
-  const [occurredAt, setOccurredAt] = useState(() =>
-    toLocalDateTimeInput(editing ? new Date(editing.occurredAt) : new Date()),
-  );
+  const [occurredAt, setOccurredAt] = useState(() => {
+    if (editing) return toLocalDateTimeInput(new Date(editing.occurredAt));
+    const now = toLocalDateTimeInput(new Date());
+    return initialDate ? initialDate + now.slice(10) : now;
+  });
   const [note, setNote] = useState(editing?.note ?? '');
   const [quickNotesOverrides, setQuickNotesOverrides] = useState<Record<string, string[]>>({});
   const [pending, setPending] = useState(false);
