@@ -2,9 +2,9 @@ import { and, desc, eq, gte, lt, ne, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { categories, transactions, wallets } from '@/db/schema';
 import { APP_TIMEZONE } from '@/lib/date';
-import type { TopExpenseItem, TrendPoint } from './schema';
+import type { ActivityFilters, TopExpenseItem, TrendPoint } from './schema';
 
-function baseScope(userId: string, start: Date, end: Date, walletId?: string, categoryId?: string) {
+function baseScope(userId: string, start: Date, end: Date, { walletId, categoryId }: ActivityFilters) {
   const conds = [
     eq(transactions.userId, userId),
     ne(transactions.type, 'transfer'),
@@ -28,7 +28,7 @@ export async function getPeriodTotals(
       total: sql<string>`COALESCE(SUM(${transactions.amount}), 0)`,
     })
     .from(transactions)
-    .where(baseScope(userId, start, end, walletId))
+    .where(baseScope(userId, start, end, { walletId }))
     .groupBy(transactions.type);
 
   let income = 0;
@@ -67,7 +67,7 @@ export async function getCategoryBreakdowns(
     })
     .from(transactions)
     .innerJoin(categories, eq(transactions.categoryId, categories.id))
-    .where(baseScope(userId, start, end, walletId))
+    .where(baseScope(userId, start, end, { walletId }))
     .groupBy(transactions.type, categories.id)
     .orderBy(desc(sql`SUM(${transactions.amount})`));
 
@@ -113,7 +113,7 @@ export async function getTopExpenses(
     .from(transactions)
     .innerJoin(categories, eq(transactions.categoryId, categories.id))
     .innerJoin(wallets, eq(transactions.walletId, wallets.id))
-    .where(and(baseScope(userId, start, end, walletId), eq(transactions.type, 'expense')))
+    .where(and(baseScope(userId, start, end, { walletId }), eq(transactions.type, 'expense')))
     .orderBy(desc(transactions.amount), desc(transactions.occurredAt))
     .limit(limit);
 
@@ -125,8 +125,7 @@ export async function getTrendSeries(
   start: Date,
   end: Date,
   granularity: 'day' | 'month',
-  walletId?: string,
-  categoryId?: string,
+  filters: ActivityFilters = {},
 ): Promise<TrendPoint[]> {
   const fmt = granularity === 'day' ? 'YYYY-MM-DD' : 'YYYY-MM';
   const bucketExpr = sql<string>`to_char(date_trunc(${sql.raw(`'${granularity}'`)}, ${transactions.occurredAt} AT TIME ZONE ${sql.raw(`'${APP_TIMEZONE}'`)}), ${sql.raw(`'${fmt}'`)})`;
@@ -138,7 +137,7 @@ export async function getTrendSeries(
       expense: sql<string>`COALESCE(SUM(CASE WHEN ${transactions.type} = 'expense' THEN ${transactions.amount} ELSE 0 END), 0)`,
     })
     .from(transactions)
-    .where(baseScope(userId, start, end, walletId, categoryId))
+    .where(baseScope(userId, start, end, filters))
     .groupBy(bucketExpr)
     .orderBy(bucketExpr);
 

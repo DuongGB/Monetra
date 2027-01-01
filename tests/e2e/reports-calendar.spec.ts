@@ -1,6 +1,49 @@
 import { expect, test } from '@playwright/test';
 import { register } from './register';
 
+test('keeps peak-day labels readable in both themes', async ({ page }) => {
+  const email = 'calendar-contrast-' + Date.now() + '@example.com';
+  await register(page, email, 'Calendar Contrast', 'test passphrase 123');
+  const { db } = await import('../../src/db');
+  const { sql } = await import('drizzle-orm');
+  await db.execute(sql`insert into transactions (user_id,wallet_id,category_id,type,amount,occurred_at)
+    select w.user_id,w.id,c.id,c.kind::text::transaction_type,35000,timestamptz '2099-03-15 10:00+07'
+    from wallets w join "user" u on w.user_id=u.id join categories c on c.user_id=u.id
+    where u.email=${email} and w.name='Tiền mặt'`);
+  await page.goto('/reports?view=calendar&date=2099-03-01');
+  const peak = page.getByRole('button', { name: /^15\/03\/2099/ });
+  for (const dark of [false, true]) {
+    await page.evaluate((dark) => document.documentElement.classList.toggle('dark', dark), dark);
+    const ratios = await peak.evaluate(async (button) => {
+      await Promise.all(
+        button.getAnimations({ subtree: true }).map((animation) => animation.finished),
+      );
+      // Resolve CSS colors (including color-mix) to sRGB before computing WCAG contrast.
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      function luminance(color: string) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        return [0.2126, 0.7152, 0.0722].reduce((total, weight, i) => {
+          const channel = ctx.getImageData(0, 0, 1, 1).data[i]! / 255;
+          return (
+            total +
+            weight * (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+          );
+        }, 0);
+      }
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, 1, 1);
+      const bg = luminance(getComputedStyle(button).backgroundColor);
+      return Array.from(button.children, (child) => {
+        const fg = luminance(getComputedStyle(child).color);
+        return (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05);
+      });
+    });
+    expect(ratios).toHaveLength(3);
+    expect.soft(Math.min(...ratios), JSON.stringify({ dark, ratios })).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
 test('creates, moves and deletes a filtered transaction from a day', async ({ page }) => {
   await register(
     page,
@@ -110,6 +153,11 @@ test('switches report views and selects a day without losing filters', async ({ 
   await page.goto('/reports?preset=last_month');
   await page.getByRole('link', { name: 'Lịch', exact: true }).click({ timeout: 5000 });
   await expect(page.getByRole('button', { name: 'Hôm nay' })).toBeVisible();
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(
+    new Date(),
+  );
+  expect.soft(new URL(page.url()).searchParams.get('date')).toBe(today);
+  expect(new URL(page.url()).searchParams.get('preset')).toBe('last_month');
   await page.goto('/reports?view=calendar&preset=last_month&date=2026-12-15');
   await page.getByLabel('Lọc theo ví').selectOption({ label: 'Tiền mặt' });
   await expect(page).toHaveURL(/walletId=/);
@@ -134,4 +182,5 @@ test('switches report views and selects a day without losing filters', async ({ 
   );
   await expect(page.getByLabel('Lọc theo ví')).toHaveValue('');
   await expect(page.locator('[aria-current=date]')).toHaveAttribute('aria-pressed', 'true');
+  expect(new URL(page.url()).searchParams.get('date')).toBe(today);
 });

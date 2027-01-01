@@ -16,6 +16,12 @@ import { formatYmdVi, formatTimeVi } from '@/lib/date';
 import { formatVnd } from '@/lib/money';
 import type { CalendarProps } from './calendar-view';
 
+const transactionStyles = {
+  transfer: { Icon: ArrowLeftRight, color: 'text-[var(--text-secondary)]', sign: '' },
+  income: { Icon: ArrowDownLeft, color: 'text-[var(--income)]', sign: '+' },
+  expense: { Icon: ArrowUpRight, color: 'text-[var(--expense)]', sign: '−' },
+};
+
 export function CalendarDay({
   date,
   wallets,
@@ -100,13 +106,7 @@ export function CalendarDay({
         )}
         {page.items.map((tx) => {
           const transfer = tx.type === 'transfer';
-          const income = tx.type === 'income';
-          const Icon = transfer ? ArrowLeftRight : income ? ArrowDownLeft : ArrowUpRight;
-          const color = transfer
-            ? 'text-[var(--text-secondary)]'
-            : income
-              ? 'text-[var(--income)]'
-              : 'text-[var(--expense)]';
+          const { Icon, color, sign } = transactionStyles[tx.type];
           const title = transfer ? 'Chuyển ví' : tx.categoryName;
           return (
             <button
@@ -124,7 +124,7 @@ export function CalendarDay({
                 </span>
               </span>
               <span className={'ml-auto font-semibold tabular-nums ' + color}>
-                {transfer ? '' : income ? '+' : '−'}
+                {sign}
                 {formatVnd(tx.amount)}
               </span>
             </button>

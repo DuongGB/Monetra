@@ -37,15 +37,25 @@ export default async function ReportsPage({ searchParams }: PageProps) {
 
   const parsedWallet = uuidSchema.safeParse(firstParam(sp.walletId));
   const calendar = firstParam(sp.view) === 'calendar';
-  const wallets = await listWalletOptions(userId, true);
+  const rawDate = firstParam(sp.date);
+  const date = isValidYmd(rawDate) ? rawDate : formatDateYmd(new Date());
+  if (calendar && sp.date !== date) {
+    const params = new URLSearchParams({ view: 'calendar', date });
+    for (const key of ['preset', 'from', 'to', 'walletId', 'categoryId'] as const) {
+      const value = firstParam(sp[key]);
+      if (value) params.set(key, value);
+    }
+    redirect('/reports?' + params);
+  }
+  const [wallets, categories] = await Promise.all([
+    listWalletOptions(userId, true),
+    calendar ? listCategories(userId, { includeArchived: true }) : [],
+  ]);
   const walletId = wallets.find((w) => w.id === parsedWallet.data)?.id;
 
   if (calendar) {
-    const categories = await listCategories(userId, { includeArchived: true });
     const categoryId = categories.find((c) => c.id === firstParam(sp.categoryId))?.id;
-    const rawDate = firstParam(sp.date);
-    const date = isValidYmd(rawDate) ? rawDate : formatDateYmd(new Date());
-    const data = await getCalendarData(userId, date, walletId, categoryId);
+    const data = await getCalendarData(userId, date, { walletId, categoryId });
     return <CalendarView data={data} date={date} wallets={wallets} categories={categories} />;
   }
 
@@ -66,6 +76,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
 
   return (
     <ReportsView
+      calendarDate={date}
       report={report}
       wallets={wallets.filter((w) => !w.archivedAt || w.id === walletId)}
       preset={filter.preset}

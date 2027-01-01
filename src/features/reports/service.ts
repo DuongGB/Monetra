@@ -4,6 +4,7 @@ import { buildCalendar } from './calendar';
 import { allocatePercentages, calcChangePercent, calcSavingsRate } from '@/lib/percent';
 import * as repo from './repository';
 import {
+  type ActivityFilters,
   type CategoryBreakdownItem,
   type DashboardSummary,
   type ReportData,
@@ -11,13 +12,13 @@ import {
   reportFilterSchema,
 } from './schema';
 
-export async function getCalendarData(userId: string, date: string, walletId?: string, categoryId?: string) {
+export async function getCalendarData(userId: string, date: string, filters: ActivityFilters = {}) {
   if (!isValidYmd(date)) throw new Error('Ngày không hợp lệ');
   const { start, end } = getPeriodRange('custom', undefined, { from: date, to: date });
   const range = getPeriodRange('this_month', start);
-  const query = { start, end, walletId, categoryId, limit: 50 };
+  const query = { start, end, walletId: filters.walletId, categoryId: filters.categoryId, limit: 50 };
   const [points, transactions] = await Promise.all([
-    repo.getTrendSeries(userId, range.start, range.end, 'day', walletId, categoryId),
+    repo.getTrendSeries(userId, range.start, range.end, 'day', filters),
     listTransactions(userId, query),
   ]);
   const today = formatDateYmd(new Date());
@@ -80,7 +81,7 @@ export async function getReportData(
     repo.getPeriodTotals(userId, range.prevStart, range.prevEnd, filter.walletId),
     repo.getCategoryBreakdowns(userId, range.start, range.end, filter.walletId),
     repo.getTopExpenses(userId, range.start, range.end, filter.walletId, 5),
-    repo.getTrendSeries(userId, range.start, range.end, range.granularity, filter.walletId),
+    repo.getTrendSeries(userId, range.start, range.end, range.granularity, { walletId: filter.walletId }),
   ]);
 
   const currIncome = breakdowns.income.reduce((sum, r) => sum + r.amount, 0);

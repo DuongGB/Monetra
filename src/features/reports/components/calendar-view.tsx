@@ -38,8 +38,7 @@ export function CalendarView(props: CalendarProps) {
     categories,
     data: { today, month, query },
   } = props;
-  const year = Number(date.slice(0, 4));
-  const number = Number(date.slice(5, 7));
+  const { year, monthNumber } = month;
   const router = useRouter();
   const search = useSearchParams();
   const [pending, startTransition] = useTransition();
@@ -79,7 +78,7 @@ export function CalendarView(props: CalendarProps) {
   }
 
   function arrow(delta: number) {
-    const first = new Date(Date.UTC(year, number - 1 + delta, 1)).toISOString().slice(0, 10);
+    const first = new Date(Date.UTC(year, monthNumber - 1 + delta, 1)).toISOString().slice(0, 10);
     const target = first.slice(0, 7) === today.slice(0, 7) ? today : first;
     const Icon = delta < 0 ? ChevronLeft : ChevronRight;
     return (
@@ -113,7 +112,7 @@ export function CalendarView(props: CalendarProps) {
     <div className="space-y-4 text-[var(--text)] sm:space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-editorial text-3xl font-medium sm:text-4xl">Báo cáo</h1>
-        <ReportTabs />
+        <ReportTabs date={date} />
       </header>
       <fieldset
         disabled={pending}
@@ -126,7 +125,7 @@ export function CalendarView(props: CalendarProps) {
               aria-live="polite"
               className="min-w-24 text-center text-sm sm:min-w-32 sm:text-base"
             >
-              Tháng {number}/{year}
+              Tháng {monthNumber}/{year}
             </strong>
             {arrow(1)}
           </div>
@@ -247,7 +246,7 @@ export function CalendarView(props: CalendarProps) {
                         !active && day.expense
                           ? 'color-mix(in srgb, var(--expense) ' +
                             (4 + day.intensity * 20) +
-                            '%, transparent)'
+                            '%, var(--surface-solid))'
                           : undefined,
                     }}
                     className={
@@ -259,14 +258,16 @@ export function CalendarView(props: CalendarProps) {
                       (current ? ' ring-2 ring-accent-500 ring-inset' : '')
                     }
                   >
-                    <span className={!active && day.date > today ? 'text-[var(--muted)]' : ''}>
+                    <span
+                      className={!active && day.date > today ? 'text-[var(--text-secondary)]' : ''}
+                    >
                       {i + 1}
                     </span>
                     {day.expense > 0 && (
                       <span
                         className={
                           'text-[10px] leading-tight sm:text-xs ' +
-                          (active ? 'text-rose-200' : 'text-[var(--expense)]')
+                          (active ? 'text-rose-200' : 'text-rose-900 dark:text-rose-200')
                         }
                       >
                         −{compact(day.expense)}
@@ -276,7 +277,7 @@ export function CalendarView(props: CalendarProps) {
                       <span
                         className={
                           'text-[10px] leading-tight sm:text-xs ' +
-                          (active ? 'text-emerald-200' : 'text-[var(--income)]')
+                          (active ? 'text-emerald-200' : 'text-emerald-900 dark:text-emerald-200')
                         }
                       >
                         +{compact(day.income)}

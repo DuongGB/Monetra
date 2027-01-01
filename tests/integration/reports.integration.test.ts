@@ -152,7 +152,7 @@ describe('reports service', () => {
     expect(calendar.month.expense).toBe(report.summary.expense);
     expect(calendar.transactions.items.map((t) => t.type)).toEqual(['transfer']);
     for (const walletId of [w1.id, w2.id]) {
-      const day = await getCalendarData(u1, '2026-03-12', walletId);
+      const day = await getCalendarData(u1, '2026-03-12', { walletId });
       const scoped = await getReportData(
         u1,
         { preset: 'this_month', walletId },
@@ -161,10 +161,16 @@ describe('reports service', () => {
       expect(day.month.expense).toBe(scoped.summary.expense);
       expect(day.transactions.items).toHaveLength(1);
     }
-    const filtered = await getCalendarData(u1, '2026-03-12', w1.id, catFood.id);
+    const filtered = await getCalendarData(u1, '2026-03-12', {
+      walletId: w1.id,
+      categoryId: catFood.id,
+    });
     expect(filtered.transactions.items).toHaveLength(0);
     expect(filtered.month.expense).toBe(6_000_000);
-    expect((await getCalendarData(u1, '2026-03-10', w2.id, catFood.id)).month.expense).toBe(0);
+    expect(
+      (await getCalendarData(u1, '2026-03-10', { walletId: w2.id, categoryId: catFood.id })).month
+        .expense,
+    ).toBe(0);
     expect(report.summary.income).toBe(10_000_000);
     expect(report.summary.expense).toBe(10_000_000);
     expect(report.summary.net).toBe(0);

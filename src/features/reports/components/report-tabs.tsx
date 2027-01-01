@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CalendarDays, ChartPie } from 'lucide-react';
 
-export function ReportTabs() {
+export function ReportTabs({ date }: { date: string }) {
   const search = useSearchParams();
   const calendar = search.get('view') === 'calendar';
   const params = new URLSearchParams(search);
+  params.set('date', date);
   if (calendar) params.delete('view');
   else params.set('view', 'calendar');
   const href = '/reports?' + params;

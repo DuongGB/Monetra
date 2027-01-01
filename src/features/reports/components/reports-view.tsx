@@ -19,6 +19,7 @@ import { formatVnd } from '@/lib/money';
 import { DynamicExpenseDonut, DynamicTrendBarChart } from './dynamic-charts';
 
 interface ReportsViewProps {
+  calendarDate: string;
   report: ReportData;
   wallets: WalletOptionDto[];
   preset: PeriodPreset;
@@ -41,7 +42,7 @@ function formatDelta(val: number | null): string {
   return `${val > 0 ? '+' : ''}${val}%`;
 }
 
-export function ReportsView({ report, wallets, preset, from, to, walletId }: ReportsViewProps) {
+export function ReportsView({ report, wallets, preset, from, to, walletId, calendarDate }: ReportsViewProps) {
   const router = useRouter();
   const search = useSearchParams();
   const [prevPreset, setPrevPreset] = useState(preset);
@@ -93,7 +94,7 @@ export function ReportsView({ report, wallets, preset, from, to, walletId }: Rep
           ))}
         </select>
       </header>
-      <ReportTabs />
+      <ReportTabs date={calendarDate} />
 
       <div className="space-y-3">
         <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">

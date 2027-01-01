@@ -1,12 +1,13 @@
-type Point = { bucket: string; income: number; expense: number };
+import type { TrendPoint } from './schema';
+
 export type CalendarMonth = ReturnType<typeof buildCalendar>;
 
-export function buildCalendar(date: string, today: string, points: Point[]) {
+export function buildCalendar(date: string, today: string, points: TrendPoint[]) {
   const prefix = date.slice(0, 7);
   const year = Number(prefix.slice(0, 4));
-  const month = Number(prefix.slice(5));
-  const count = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const offset = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
+  const monthNumber = Number(prefix.slice(5));
+  const count = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const offset = (new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay() + 6) % 7;
   const buckets = new Map(points.map((p) => [p.bucket, p]));
   const maximum = Math.max(0, ...points.map((p) => p.expense));
   const days = Array.from({ length: count }, (_, i) => {
@@ -18,6 +19,8 @@ export function buildCalendar(date: string, today: string, points: Point[]) {
   const expense = days.reduce((total, d) => total + d.expense, 0);
   const elapsed = days.filter((d) => d.date <= today);
   return {
+    year,
+    monthNumber,
     days,
     offset,
     income,

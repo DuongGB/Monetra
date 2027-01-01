@@ -12,6 +12,8 @@ it('counts elapsed days only but totals the full month and breaks ties by date',
     })),
   );
   expect(month).toMatchObject({
+    year: 2026,
+    monthNumber: 12,
     offset: 1,
     income: 50,
     expense: 225,

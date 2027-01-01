@@ -29,6 +29,11 @@ export const reportFilterSchema = z
 
 export type ReportFilter = z.input<typeof reportFilterSchema>;
 
+export interface ActivityFilters {
+  walletId?: string;
+  categoryId?: string;
+}
+
 export interface CategoryBreakdownItem {
   categoryId: string;
   name: string;
