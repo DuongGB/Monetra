@@ -6,11 +6,11 @@ Monetra là ứng dụng web quản lý tài chính cá nhân bằng tiếng Vi�
 
 ## Video giới thiệu
 
-<a href="docs/media/monetra.mp4"><img src="docs/media/monetra.avif" width="100%" alt="Demo Monetra với thao tác ghi thu chi, xem báo cáo, chọn màu nhấn và chuyển giao diện sáng tối"></a>
+<a href="docs/media/monetra.mp4"><img src="docs/media/monetra.avif" width="100%" alt="Demo Monetra v3.0 với giao diện kính mờ, ghi thu chi 280k, báo cáo lịch thu chi theo ngày, chọn 5 màu nhấn và chuyển giao diện sáng tối"></a>
 
-[Xem video Full HD · 1 phút 15 giây](docs/media/monetra.mp4)
+[Xem video Full HD · 1 phút](docs/media/monetra.mp4)
 
-Video dùng dữ liệu minh họa để trình bày cách ghi khoản mua sách 280.000 ₫, tìm lại giao dịch và xem báo cáo tháng. Từ **00:50**, bạn có thể xem cách thử cả năm màu nhấn và chuyển giữa giao diện sáng và tối.
+Video dùng dữ liệu minh họa trên giao diện kính mờ **v3.0** để trình bày cách ẩn số dư, ghi nhanh khoản mua sách 280.000 ₫, tìm lại giao dịch không dấu và xem **Báo cáo & Lịch thu chi theo ngày**. Từ **00:37**, bạn có thể xem cách thử cả năm màu nhấn, quét chuyển giữa giao diện sáng và tối, cùng giao diện trên điện thoại.
 
 ## Tính năng
 
